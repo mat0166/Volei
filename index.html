@@ -1592,7 +1592,7 @@ function rec(evs, opts = {}) {
   }
   if (st.set.done && !wasDone || st.cur !== nSet && before.sets[nSet]?.done !== st.sets[nSet]?.done) {
     const s = st.sets[nSet] || st.set;
-    if (s.done) { FX.play("set"); FX.say(`Fim do set. ${s.win === "us" ? SIDE_NAME("us") : SIDE_NAME("them")}, ${Math.max(s.us, s.them)} a ${Math.min(s.us, s.them)}`); }
+    if (s.done) { FX.play("set"); FX.say(`Fim do set. ${s.win === "us" ? SIDE_NAME("us") : SIDE_NAME("them")}, ${Math.max(s.us, s.them)} a ${Math.min(s.us, s.them)}`); A.ui.setLastG = m.events[m.events.length - 1].g; }
   }
   if (st.finished && !wasFin) setTimeout(matchEndSheet, 400);
   rerender();
@@ -2111,6 +2111,12 @@ function matchEndSheet() {
     <p class="mute">${st.sets.map((s) => `${s.us}–${s.them}`).join(" · ")}</p>
     <div class="row" style="margin-top:14px"><button class="btn grow" data-a="undoClose">${ic("undo")} Desfazer último ponto</button><button class="btn pri grow" data-a="finishNow">${ic("chart")} Salvar e ver relatório</button></div>`, { sticky: true });
 }
+ACT.setDiscard = () => {
+  const m = M(); const last = m?.events[m.events.length - 1];
+  const expected = A.ui.setLastG; A.ui.setLastG = null;
+  if (!last || !expected || last.g !== expected) { toast("Só dá para não salvar logo após o fim do set"); closeSheet(); return; }
+  closeSheet(); undoLast();
+};
 ACT.undoClose = () => { closeSheet(); undoLast(); };
 ACT.finishNow = () => finishMatch();
 
@@ -2130,6 +2136,8 @@ function setStartSheet() {
       <div class="field"><span>Nossa rotação inicial (levantador em)</span><div class="seg">${[1, 6, 5, 4, 3, 2].map((n) => `<button class="${ns.lu.start === n ? "on" : ""}" data-a="nsStart" data-n="${n}">P${n}</button>`).join("")}</div></div>
       <details><summary class="small mute" style="cursor:pointer">Mudar atletas da escalação</summary><div class="lsel" style="margin-top:10px">${(ns.lu.single ? ["S", "O1", "M1", "OP", "O2"] : E.ROLES).concat("L").map((r) => `<label class="field"><span>${E.ROLE_NAME[r]}</span><select data-c="nsLu" data-r="${r}">${opts(ns.lu[r])}</select></label>`).join("")}</div></details>
       <label class="sw"><span>Trocar o lado da quadra na tela</span><input type="checkbox" id="nsFlip" ${ns.flip ? "checked" : ""}></label>
+      <p class="small mute" style="text-align:center">O set ${st.cur + 1} já está salvo. Se foi engano, pode não salvar.</p>
+      <button class="btn wide" data-a="setDiscard">${ic("undo")} Não salvar o set ${st.cur + 1}</button>
       <button class="btn pri wide" data-a="nsGo">${ic("play")} Começar o set ${st.cur + 2}</button>
     </div><style>.lsel{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}</style>`;
   };
