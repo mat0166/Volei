@@ -3027,12 +3027,20 @@ async function downloadSession(sid) {
   await saveFile(`${slug(m?.title || "gravacao")}-completo-${tag}.${extOf(b.type)}`, b, b.type);
 }
 /* apaga o vídeo completo do app, mantendo só os pedaços usados nos cortes */
-async function trimSession(sid) {
-  const keep = new Set([0]);
-  for (const c of S.get("va_cuts", []).filter((x) => x.sid === sid)) for (let n = c.from; n <= c.to; n++) keep.add(n);
+/* Libera espaço de uma gravação cujo vídeo completo foi apagado: mantém só os pedaços dos trechos que ainda existem.
+   Sem nenhum trecho, apaga a gravação inteira. */
+async function sweepSession(sid) {
+  const s = sessOf(sid); if (!s?.trimmed) return;
+  const cuts = S.get("va_cuts", []).filter((x) => x.sid === sid);
+  const keep = new Set(cuts.length ? [0] : []);
+  for (const c of cuts) for (let n = c.from; n <= c.to; n++) keep.add(n);
   const cs = await VDB.list("ch:" + sid);
   for (const c of cs) if (!keep.has(c.n)) await VDB.del(c.id).catch(() => {});
+  if (!cuts.length) S.set("va_sess", S.get("va_sess", []).filter((x) => x.id !== sid));
+}
+async function trimSession(sid) {
   S.set("va_sess", S.get("va_sess", []).map((x) => (x.id === sid ? { ...x, trimmed: true } : x)));
+  await sweepSession(sid);
 }
 /* intervalo de pedaços de um rali */
 function rallyRange(m, st, r) {
@@ -3132,6 +3140,7 @@ function trimApply() {
   const st = from > 0 ? s.ts[from - 1] : s.t0;
   Object.assign(c, { from, to, sec: Math.max(1, Math.round((s.ts[to] - st) / 1000)), t0: st, t1: s.ts[to] });
   S.set("va_cuts", cuts);
+  sweepSession(c.sid);
   return c;
 }
 const trimClose = () => { if (A.ui.trim?.url) URL.revokeObjectURL(A.ui.trim.url); A.ui.trim = null; closeSheet(); rerender(); };
@@ -3365,7 +3374,7 @@ ACT.dlQ = async (d) => {
 };
 ACT.delOldQ = async () => { if (!(await ask("Apagar os vídeos antigos do telão?", "Os vídeos gravados ponto a ponto serão apagados do aparelho. Não dá para recuperar.", "Apagar", true))) return; for (const c of S.get("va_qclips", [])) await VDB.del(c.id).catch(() => {}); S.set("va_qclips", []); toast("Vídeos antigos apagados"); rerender(); };
 ACT.delQ = async (d) => { await VDB.del(d.i).catch(() => {}); S.set("va_qclips", S.get("va_qclips", []).filter((x) => x.id !== d.i)); rerender(); };
-ACT.delCut = async (d) => { if (!(await ask("Apagar este trecho?", "O vídeo completo continua salvo.", "Apagar", true))) return; S.set("va_cuts", S.get("va_cuts", []).filter((x) => x.id !== d.i)); toast("Trecho apagado"); rerender(); };
+ACT.delCut = async (d) => { const c0 = S.get("va_cuts", []).find((x) => x.id === d.i); const full = c0?.sid && !sessOf(c0.sid)?.trimmed; if (!(await ask("Apagar este trecho?", full ? "O vídeo completo continua salvo." : "O espaço dele no celular é liberado.", "Apagar", true))) return; S.set("va_cuts", S.get("va_cuts", []).filter((x) => x.id !== d.i)); if (c0?.sid) await sweepSession(c0.sid); toast("Trecho apagado"); rerender(); };
 ACT.playAll = () => { const btns = [...document.querySelectorAll("[data-a=playR]")].map((b) => +b.dataset.i); playQueue(btns.reverse().length ? btns.sort((a, b) => a - b) : []); };
 ACT.dlR = async (d) => {
   const m = getMatch(A.ui.vidId); const st = E.replay(m); const r = st.rallies.find((x) => x.i === +d.i);
