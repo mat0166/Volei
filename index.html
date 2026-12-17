@@ -3277,6 +3277,22 @@ ACT.wipe = async () => {
   if (r && VIEWS[r] && !["relatorio", "lances"].includes(r)) A.route = r;
   if (A.route === "jogo" && !A.live) A.route = "inicio";
   render(true);
+  /* botão Voltar do celular: volta para o início do app; no início, pergunta antes de sair */
+  if (!IN_FRAME) {
+    const arm = () => { try { history.pushState({ va: 1 }, "", location.hash || "#" + A.route); } catch {} };
+    try { history.replaceState({ va: 0 }, "", location.hash || "#" + A.route); } catch {}
+    arm();
+    let leaving = false;
+    addEventListener("popstate", async () => {
+      if (leaving) return;
+      if ($("#scrim")) { closeSheet(); arm(); return; }
+      if (A.route === "placar") { ACT.qExit(); arm(); return; }
+      if (A.route === "jogo") { ACT.leaveGame(); arm(); return; }
+      if (A.route !== "inicio") { go("inicio"); arm(); return; }
+      if (await ask("Sair do app?", "Seus jogos e vídeos ficam salvos no aparelho.", "Sair", true)) { leaving = true; history.back(); }
+      else arm();
+    });
+  }
   document.addEventListener("pointerdown", () => FX.unlock(), { once: true });
   if (!IN_FRAME && "serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
   window.claude?.hot?.ready?.(() => {});
