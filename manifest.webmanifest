@@ -1,6 +1,6 @@
 {
-  "name": "Vôlei Marcador",
-  "short_name": "Marcador",
+  "name": "Vôlei",
+  "short_name": "Vôlei",
   "description": "Marcador de vôlei: placar telão, rodízio 5x1, voz, relatórios e vídeo por rali.",
   "start_url": "./#inicio",
   "scope": "./",
