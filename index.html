@@ -3552,6 +3552,18 @@ VIEWS.truco = {
       .trwin h3{font-family:Georgia,serif;font-weight:500;font-size:26px;margin:0;color:#0F4D33}
       .trqd{display:flex;justify-content:center;gap:6px;align-items:center}.trqd i{width:16px;height:16px;border-radius:50%;border:2px solid #9A8B6A}.trqd i.a{background:#0F4D33;border-color:#0F4D33}.trqd i.b{background:#B3261E;border-color:#B3261E}
       @media (orientation:landscape) and (max-height:380px){.trw.game .trside .trfan{display:none}.trw.game .trgames{font-size:12px}}
+      .tral button.cx{grid-column:1/-1;min-height:36px;background:transparent;color:#7A6A48;font-weight:600;font-size:14px}
+      .tr:has(.trw.game){height:100dvh;overflow:hidden}
+      .trw.game{height:100%;min-height:0}
+      .trw.game .trp{flex:1 1 0;min-height:0;overflow:hidden;align-content:space-between}
+      .trw.game .trv{font-size:clamp(40px,9.5dvh,96px)}
+      .trw.game .trpm button{height:clamp(40px,6.2dvh,54px)}
+      .trw.game .trtb{min-height:clamp(38px,5.4dvh,46px);font-size:clamp(15px,2.2dvh,18px)}
+      .trw.game .tralw{position:fixed;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:30}
+      .trw.game .tralw .tral{box-shadow:0 12px 36px rgba(0,0,0,.5)}
+      @media (orientation:portrait) and (max-height:760px){.trw.game .trhead .trfan{width:90px;height:46px}.trw.game .trhead .trcd{width:26px;height:38px;left:calc(var(--i) * 20px)}.trw.game .trhead .c{font-size:14px}.trw.game .trhead .r{font-size:8px}.trw.game{gap:7px}}
+      @media (orientation:portrait) and (max-height:620px){.trw.game .trhead .trfan{display:none}.trw.game .trhead{min-height:34px}.trw.game .trsticks{display:none}.trw.game .trbar{font-size:12px}}
+      @media (orientation:portrait){.trw.game .trp{container-type:size}.trw.game .trv{font-size:clamp(40px,9.5dvh,96px);font-size:clamp(40px,44cqh,170px)}}
       .lsonly{display:none}.trhead{position:relative}.trhead .trclock{position:absolute;right:0;top:4px}
       .trclock{display:inline-flex;align-items:center;gap:5px;background:#0B3D28;border:1px solid #1E6B48;border-radius:999px;padding:5px 10px;font-size:14px;font-weight:700;color:#F2C84B;font-variant-numeric:tabular-nums}.trclock .ico{width:15px;height:15px}.trgames{text-align:center;font-size:13px;color:#9CC6AF}
       @media (orientation:landscape) and (max-height:560px){
@@ -3605,7 +3617,7 @@ VIEWS.truco = {
       const p = t.ask, q = TR.oth(p);
       al = `<div class="tral"><b>${esc(TR.nm(p))} pediu ${TR.NAMES[t.r]}!</b><span style="font-size:14px">Vale ${lad[t.r + 1]}. Resposta de ${esc(TR.nm(q))}:</span>
         <div class="bt"><button data-a="trAcc">${esc(TR.nm(q))} aceitou</button><button class="o" data-a="trRun">${esc(TR.nm(q))} correu (+${v} ${esc(TR.nm(p))})</button>
-        ${lad[t.r + 2] ? `<button class="up" data-a="trRaise">${esc(TR.nm(q))} pediu ${TR.NAMES[t.r + 1]}! (vale ${lad[t.r + 2]})</button>` : ""}</div></div>`;
+        ${lad[t.r + 2] ? `<button class="up" data-a="trRaise">${esc(TR.nm(q))} pediu ${TR.NAMES[t.r + 1]}! (vale ${lad[t.r + 2]})</button>` : ""}<button class="cx" data-a="trCancel">Cancelar pedido</button></div></div>`;
     } else if (m === "ferro") al = `<div class="tral"><b>Mão de ferro</b><span style="font-size:14px">As duas duplas com 11. Cartas viradas, vale ${lad[0]}, sem truco.</span></div>`;
     else if (m && !t.m11) {
       const o = TR.oth(m);
@@ -3649,6 +3661,7 @@ ACT.trPt = (d) => {
   TR.save(); rerender();
 };
 ACT.trAsk = (d) => { const t = TR.st(); TR.snap(); t.ask = d.s; FX.play("neutral"); TR.save(); rerender(); };
+ACT.trCancel = () => { const t = TR.st(); TR.snap(); t.ask = null; TR.save(); rerender(); };
 ACT.trAcc = () => { const t = TR.st(); TR.snap(); t.r = Math.min(4, t.r + 1); t.ask = null; TR.save(); rerender(); };
 ACT.trRaise = () => { const t = TR.st(); TR.snap(); t.r = Math.min(4, t.r + 1); t.ask = TR.oth(t.ask); FX.play("neutral"); TR.save(); rerender(); };
 ACT.trRun = () => { const t = TR.st(); const p = t.ask; TR.snap(); t[p] = Math.min(12, t[p] + TR.val()); t.r = 0; t.ask = null; FX.play(p === "us" ? "us" : "them"); trCheckWin(p); TR.save(); rerender(); };
