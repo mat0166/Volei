@@ -2477,6 +2477,8 @@ VIEWS.placar = {
         <span class="qci small">${q.sets.map((s) => (q.swapped ? `${s[1]}–${s[0]}` : `${s[0]}–${s[1]}`)).join("  ")}</span>
         <div class="qbtns">
           <button data-a="qUndo" aria-label="Desfazer">${ic("undo")}</button>
+          <button data-a="qCut" data-s="30" aria-label="Cortar 30 segundos">30s</button>
+          <button data-a="qCut" data-s="60" aria-label="Cortar 60 segundos">60s</button>
           <button data-a="qReset" aria-label="Zerar placar">${ic("trash")}</button>
           <button data-a="qSwap" aria-label="Trocar lados">${ic("swap")}</button>
           <button data-a="qRec" class="${CAM.isQuick() ? "on" : ""}" aria-label="Gravar vídeo dos pontos">${ic("video")}</button>
@@ -2501,6 +2503,7 @@ VIEWS.placar = {
         y0 = null;
         if (dy > 60 && dx < 120) qAdd(el.dataset.side);
         else if (dy < -60 && dx < 120) qMinus(el.dataset.side);
+        else if (Math.abs(dy) < 25 && dx < 25 && Date.now() - t0 < 900) qAdd(el.dataset.side);
       };
       el.addEventListener("pointerup", end);
       el.addEventListener("pointercancel", () => { y0 = null; el.classList.remove("press"); });
@@ -2565,6 +2568,7 @@ ACT.qChk = (d, el) => { Q()[d.k] = el.checked; qsSave(); };
 ACT.qStart = () => { const q = Q(); FX.unlock(); q.started = true; if (!q.us && !q.them && !q.sets.length) q.serve = q.fs; qsSave(); SCREEN.full(true); rerender(); };
 ACT.qReset = async () => { if (!(await ask("Zerar o placar?", "Pontos e sets voltam a zero.", "Zerar", true))) return; const q = Q(); Object.assign(q, { us: 0, them: 0, sets: [], hist: [], swapped: false, serve: q.fs }); qsSave(); rerender(); };
 ACT.qUndo = () => qUndo();
+ACT.qCut = (d) => CAM.cutLast(+d.s || 60);
 ACT.qSwap = () => { const q = Q(); q.swapped = !q.swapped; qsSave(); rerender(); };
 ACT.qCfg = () => { Q().started = false; qsSave(); SCREEN.exitFull(); rerender(); };
 ACT.qExit = () => { const q = Q(); q.started = false; qsSave(); MIC.stop(); if (CAM.isQuick()) CAM.stop(); SCREEN.exitFull(); SCREEN.release(); go("inicio"); };
@@ -2921,7 +2925,7 @@ function qSection() {
   if (!clips.length && !cuts.length) return "";
   const clipRows = clips.slice().sort((a, b) => b.t0 - a.t0).map((c) => `<div class="row"><span class="grow small">${esc(c.label)} · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playQ" data-i="${esc(c.id)}" aria-label="Assistir">${ic("play")}</button><button class="btn sm" data-a="dlQ" data-i="${esc(c.id)}" aria-label="Baixar">${ic("down")}</button><button class="btn sm ghost" data-a="delQ" data-i="${esc(c.id)}" aria-label="Apagar">${ic("trash")}</button></div>`).join("");
   const cutRows = cuts.map((c) => `<div class="row"><span class="grow small">Corte de ${c.sec} s · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} Assistir</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}">${ic("down")} Baixar</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}">${ic("trash")}</button></div>`).join("");
-  return `<div class="card stack"><b>Gravações do telão</b><p class="small mute">Cada ponto do telão virou um vídeo.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${clipRows}${cuts.length ? `<b>Cortes do telão</b>${cutRows}` : ""}</div>`;
+  return `<div class="card stack"><b>Pontos do telão (automático)</b><p class="small mute">Cada ponto gravado vira um vídeo, separado por ponto. Zerar ou tirar ponto não apaga.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${clipRows}${cuts.length ? `<b>Cortes do telão (manual: voz ou botão 30s/60s)</b>${cutRows}` : ""}</div>`;
 }
 VIEWS.videos = {
   html() {
