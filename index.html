@@ -75,6 +75,18 @@ input[type=text],input[type=number],input[type=search],select,textarea{width:100
 .sheet h3{margin-bottom:12px}
 
 body[data-route=jogo] #toasts,body[data-route=placar] #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top))}
+
+/* mini tela da câmera */
+#camFloat{position:fixed;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(38vw,180px);aspect-ratio:16/9;z-index:60;border-radius:12px;overflow:hidden;background:#000;border:2px solid #FF5A4E;box-shadow:0 8px 24px rgba(0,0,0,.5);touch-action:none;cursor:grab}
+#camFloat.big{width:min(86vw,560px)}
+@media (orientation:portrait){#camFloat{aspect-ratio:9/16;width:min(30vw,130px)}#camFloat.big{width:min(70vw,340px)}}
+#camFloat video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+#camFloat .cfrec{position:absolute;left:6px;top:5px;font:700 11px/1 var(--ui,system-ui);color:#fff;background:rgba(0,0,0,.55);padding:3px 6px;border-radius:6px}
+#camFloat .cfrec,#camPill{color:#fff}#camFloat .cfrec{color:#FF6B5E}#camFloat .cfrec b{color:#fff}
+#camFloat button{position:absolute;top:4px;width:28px;height:28px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;display:grid;place-items:center}
+#camFloat .cfx{right:4px}#camFloat .cfbig{right:36px}
+#camFloat.hid,#camPill.hid{display:none}
+#camPill{position:fixed;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:#B3261E;color:#fff;font:700 13px/1 var(--ui,system-ui);padding:10px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 </style>
 </head>
 <body>
@@ -1839,7 +1851,6 @@ VIEWS.jogo = {
       </section>
       <section class="pz" data-keep="pz">${gs.sel ? panelPlayer(st, selSide, gs.sel) : panelIdle(st)}</section>
       <button class="big them" data-a="quick" data-to="them">${ic("plus")}<span>Eles</span></button>
-      <video id="camPrev" class="campv ${CAM.on() && gs.camShow !== false ? "" : "hid"}" muted playsinline autoplay></video>
     </main>
     <style>${GAME_CSS}</style>`;
   },
@@ -1928,7 +1939,7 @@ body[data-route=jogo]{overflow:hidden}
 .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tool{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:var(--arena3);font-size:12px;font-weight:700;min-height:64px;position:relative}
 .tool b{position:absolute;top:4px;right:8px;font-size:15px;color:var(--ball)}
-.campv{position:fixed;right:10px;bottom:90px;width:150px;border-radius:12px;border:2px solid var(--them);z-index:40;background:#000}.campv.hid{display:none}
+
 .recchip{background:var(--themd)}
 @media (orientation:landscape) and (min-width:640px){
   .game{grid-template-columns:96px minmax(0,1fr) minmax(300px,42%) 96px;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"sb sb sb sb" "msg msg msg msg" "bu cz pz bt"}
@@ -2083,7 +2094,7 @@ ACT.menu = () => {
     <button class="btn" data-a="lrSwap">${ic("swap")} Quadra à ${G().flipLR ? "direita" : "esquerda"}</button>
     ${CAM.supported() && !CAM.on() ? vqSeg() : ""}
     ${CAM.supported() ? `<button class="btn ${CAM.on() ? "no" : ""}" data-a="camToggle">${ic("video")} ${CAM.on() ? "Parar gravação" : "Gravar vídeo da partida"}</button>` : `<p class="small mute">Gravação de vídeo: disponível no app instalado (fora do Claude).</p>`}
-    ${CAM.on() ? `<button class="btn" data-a="camPrevT">${ic("eye")} ${G().camShow === false ? "Mostrar" : "Esconder"} câmera</button>` : ""}
+    ${CAM.on() ? `<button class="btn" data-a="camPrevT">${ic("eye")} ${A.ui.camHidden ? "Mostrar" : "Esconder"} câmera</button>` : ""}
     <button class="btn" data-a="nav" data-r="voz">${ic("mic")} Comandos de voz</button>
     <button class="btn" data-a="endSetAsk">${ic("flag")} Encerrar set agora</button>
     <button class="btn no" data-a="endMatchAsk">${ic("flag")} Encerrar partida</button>
@@ -2317,10 +2328,30 @@ const CAM = (() => {
     };
     rec.onstop = () => { const s = my; setTimeout(() => { const all = sessions().filter((x) => x.id !== s.id); s.t1 = s.ts.at(-1) || Date.now(); S.set("va_sess", [...all, s]); waiters.splice(0).forEach((fn) => fn()); afterStop(s); }, 400); };
     rec.start(1000);
-    on = true; warned = false; saveSess();
+    on = true; warned = false; saveSess(); floatShow();
     navigator.storage?.persist?.().catch(() => {});
     return st;
   }
+  /* ---------- mini tela da câmera: flutua sobre o app, não interfere na gravação ---------- */
+  let floatTimer = null;
+  function floatShow() {
+    floatRemove();
+    const f = document.createElement("div"); f.id = "camFloat";
+    f.innerHTML = `<video muted playsinline autoplay></video><span class="cfrec">● <b>0:00</b></span><button class="cfbig" data-a="camFloatBig" aria-label="Aumentar ou diminuir">⤢</button><button class="cfx" data-a="camFloatHide" aria-label="Fechar a mini tela">✕</button>`;
+    const p = document.createElement("button"); p.id = "camPill"; p.dataset.a = "camFloatShow"; p.innerHTML = `● Gravando <b>0:00</b> · ver câmera`;
+    document.body.append(f, p);
+    const v = f.querySelector("video"); v.srcObject = stream; v.play?.().catch(() => {});
+    floatSync();
+    // arrastar a mini tela
+    let drag = null;
+    f.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; drag = { x: e.clientX, y: e.clientY, r: f.getBoundingClientRect() }; f.setPointerCapture(e.pointerId); e.stopPropagation(); });
+    f.addEventListener("pointermove", (e) => { if (!drag) return; const L = Math.min(innerWidth - drag.r.width, Math.max(0, drag.r.left + e.clientX - drag.x)), T = Math.min(innerHeight - drag.r.height, Math.max(0, drag.r.top + e.clientY - drag.y)); f.style.left = L + "px"; f.style.top = T + "px"; f.style.right = "auto"; f.style.bottom = "auto"; });
+    f.addEventListener("pointerup", () => { drag = null; });
+    const t0 = Date.now();
+    floatTimer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000), txt = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; document.querySelectorAll("#camFloat .cfrec b, #camPill b").forEach((b) => (b.textContent = txt)); }, 1000);
+  }
+  function floatSync() { const f = $("#camFloat"), p = $("#camPill"); if (!f) return; f.classList.toggle("hid", !!A.ui.camHidden); f.classList.toggle("big", !!A.ui.camBig); p.classList.toggle("hid", !A.ui.camHidden); }
+  function floatRemove() { clearInterval(floatTimer); $("#camFloat")?.remove(); $("#camPill")?.remove(); }
   function checkSpace() {
     navigator.storage?.estimate?.().then((e) => {
       const free = (e.quota - e.usage) / 1048576;
@@ -2369,13 +2400,13 @@ const CAM = (() => {
       if (!on) return; on = false; quick = false;
       try { rec?.stop(); } catch {}
       stream?.getTracks().forEach((t) => t.stop());
-      stream = null; rec = null; sess = null;
+      stream = null; rec = null; sess = null; floatRemove();
     },
     onPoint() {},
     quickPoint() {},
     cutLast,
     isQuick: () => on && quick,
-    attachPreview() { const v = $("#camPrev"); if (v && stream && v.srcObject !== stream) { v.srcObject = stream; v.play?.().catch(() => {}); } },
+    attachPreview() { floatSync(); },
   };
   return api;
 })();
@@ -2390,7 +2421,10 @@ function vqSeg() {
 ACT.vNoAudio = (d, el) => { A.settings.vNoAudio = el.checked; saveSettings(); toast(el.checked ? "Vídeos sem som: o microfone fica só para a voz" : "Vídeos com som"); };
 ACT.vqSet = (d) => { A.settings.vq = d.v; saveSettings(); const sh = $("#scrim .sheet"); if (sh && A.route === "jogo") { closeSheet(); ACT.menu?.(); } else rerender(); };
 ACT.camToggle = async () => { closeSheet(); if (CAM.on()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos dos ralis."); } else await CAM.start(); rerender(); };
-ACT.camPrevT = () => { G().camShow = G().camShow === false; closeSheet(); rerender(); };
+ACT.camFloatHide = () => { A.ui.camHidden = true; CAM.attachPreview(); toast("Mini tela fechada. A gravação continua."); };
+ACT.camFloatShow = () => { A.ui.camHidden = false; CAM.attachPreview(); };
+ACT.camFloatBig = () => { A.ui.camBig = !A.ui.camBig; CAM.attachPreview(); };
+ACT.camPrevT = () => { closeSheet(); A.ui.camHidden ? ACT.camFloatShow() : ACT.camFloatHide(); };
 
 /* ===================== PLACAR TELÃO ===================== */
 const QS0 = { nameUs: "Nós", nameThem: "Eles", us: 0, them: 0, sets: [], bo: 3, target: 25, decider: 15, rule: "margin", capPlus: 3, fs: "us", serve: "us", swapped: false, autoSwap: true, theme: "bright", hist: [], started: false };
