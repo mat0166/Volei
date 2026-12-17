@@ -719,7 +719,7 @@ const V = (() => {
   /* ---------------------------- comandos ---------------------------- */
   const RX = {
     undo: /^(desfaz|desfazer|desfaca|errei|anula|anular|volta|voltar|volta lance|cancela|cancelar|apaga|apagar|corrige)( (isso|o ultimo|ultimo|a ultima|lance|ponto))?$/,
-    cut: /^(corta|cortar|corte)( (\d{1,3}))?( (segundos|segundo|s))?$/,
+    cut: /^(corta|cortar|corte|clipe|clip|video|vídeo|gravou|grava)( (\d{1,3}))?( (segundos|segundo|s))?$/,
     yes: /^(confirma|confirmo|confirmar|confirmado|sim|isso|pode|positivo|isso mesmo|certo|correto)$/,
     no: /^(nao|negativo|errado nao|deixa|esquece)$/,
     endMatch: /\b((encerra|encerrar|finaliza|finalizar|termina|terminar|fecha|fechar|acaba|acabar) (o |a )?(partida|jogo)|fim (de|do|da) (jogo|partida)|(jogo|partida) (acabou|acabo|terminou|encerrou)|acabou (o |a )?(jogo|partida))\b/,
@@ -740,6 +740,7 @@ const V = (() => {
     if (RX.yes.test(text)) return exec({ type: "yes" }, "Confirmado", text);
     if (RX.no.test(text)) return exec({ type: "no" }, "Cancelado", text);
     if (RX.undo.test(text)) return exec({ type: "undo" }, "Desfazer último lance", text);
+    if (/^(filma|filmar|filmagem|comeca a filmar|comeca a gravar|liga a camera|ligar a camera)$/.test(text)) return exec({ type: "camOn" }, "Ligar a câmera e gravar", text);
     const cm = text.match(RX.cut);
     if (cm) { const sec = cm[3] ? +cm[3] : 60; return exec({ type: "cut", sec }, `Cortar os últimos ${sec} s`, text); }
 
@@ -2248,6 +2249,7 @@ function runVoice(cmds) {
       case "score": rec([{ t: "fix", us: c.us, them: c.them }], { silent: true }); toast(`Placar ${c.us} × ${c.them}`); break;
       case "rot": rec([{ t: "rot", side: c.side, n: 1 }], { silent: true }); toast("Rodízio girado"); break;
       case "cut": CAM.cutLast(Math.min(120, Math.max(10, c.sec || 60))); break;
+      case "camOn": if (A.route === "placar") { if (!CAM.isQuick()) CAM.startQuick(); } else if (!CAM.on()) CAM.start(); break;
       case "alert": G().alertAt = c.target; FX.say(c.target ? `Aviso aos ${c.target}` : "Aviso cancelado"); toast(c.target ? `Aviso aos ${c.target} pontos` : "Aviso cancelado"); rerender(); break;
       case "query": { const ans = answerQuery(c); FX.say(ans, true); toast(ans, "", 6000); break; }
     }
@@ -2512,7 +2514,7 @@ body[data-route=placar]{overflow:hidden;background:#000}
 .qs.dark .qh.us{background:#04130C;color:#2CF29F}.qs.dark .qh.them{background:#180403;color:#FF5A4E}
 .qn{font-family:var(--num);font-weight:800;font-size:clamp(26px,7vh,60px);line-height:1;display:flex;align-items:center;gap:12px;max-width:100%;text-align:center}
 .qsv .ico{width:clamp(28px,7vh,54px);height:clamp(28px,7vh,54px);stroke-width:2.5}
-.qv{font-weight:800;line-height:.8;font-size:min(70vh,44vw);letter-spacing:-.04em}
+.qv{font-weight:800;line-height:.8;font-size:min(92vh,52vw);letter-spacing:-.04em}
 .qsets{display:flex;gap:10px}.qsets i{width:clamp(14px,3.4vh,26px);aspect-ratio:1;border-radius:50%;border:3px solid currentColor;opacity:.55}.qsets i.on{background:currentColor;opacity:1}
 .qc{background:#0A1733;color:#fff;display:grid;align-content:center;justify-items:center;gap:8px;padding:10px 12px;min-width:120px}
 .qcs{font-size:clamp(34px,9vh,64px);font-weight:800}.qcs span{opacity:.5;margin:0 6px;font-size:.6em}
@@ -2524,7 +2526,7 @@ body[data-route=placar]{overflow:hidden;background:#000}
 .qflash b{font-family:var(--num);font-size:clamp(34px,10vh,80px)}.qflash span{font-size:clamp(60px,22vh,180px);font-weight:800;color:var(--ball)}
 @media (orientation:portrait){
   .qs{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
-  .qv{font-size:min(34vh,62vw)}.qc{grid-auto-flow:column;min-width:0;gap:12px}.qbtns{grid-auto-flow:column}.qbtns button{width:44px;height:44px}
+  .qv{font-size:min(46vh,78vw)}.qc{grid-auto-flow:column;min-width:0;gap:12px}.qbtns{grid-auto-flow:column}.qbtns button{width:44px;height:44px}
 }`;
 function qsSetup() {
   const q = Q();
