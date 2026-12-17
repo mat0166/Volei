@@ -1315,7 +1315,7 @@ VIEWS.inicio = {
     <main class="home">
       <section class="hero">
         <div>
-          <h1>Vôlei Análise</h1>
+          <h1>Vôlei</h1>
           <p>Placar, rodízio 5×1, scout por toque ou voz e vídeo de cada rali. Feito para a beira da quadra, com uma mão.</p>
           ${liveCard}
           <div class="main2">
@@ -1702,9 +1702,10 @@ function courtHTML(st, side) {
     let lab = "";
     if (nm) {
       const w = nm.length * 1.75 + 3, h = 4.6;
-      const off = 4.5, mx = (x1 + x2) / 2 + px * off, my = (y1 + y2) / 2 + py * off;
+      const off = 4.5; let mx = x1 + (x2 - x1) * 0.35 + px * off, my = y1 + (y2 - y1) * 0.35 + py * off; // perto da origem, longe do atleta de destino
+      if (L < 22) { const side = x2 > 50 ? -1 : 1; mx = x2 + side * (w / 2 + 9); my = y2; } // movimento curto: ao lado do atleta, para dentro da quadra
       const lx = Math.min(Math.max(mx, w / 2 + 1), 99 - w / 2), ly = Math.min(Math.max(my, h / 2 + 1), 99 - h / 2);
-      lab = `<g class="mvl"><rect x="${lx - w / 2}" y="${ly - h / 2}" width="${w}" height="${h}" rx="2.3"/><text x="${lx}" y="${ly}" dominant-baseline="central" text-anchor="middle">${esc(nm)}</text></g>`;
+      lab = `<g class="mvl"><rect x="${lx - w / 2}" y="${ly - h / 2}" width="${w}" height="${h}" rx="2.3"/><text x="${lx}" y="${ly}" dominant-baseline="central" text-anchor="middle" textLength="${w - 2.6}" lengthAdjust="spacingAndGlyphs">${esc(nm)}</text></g>`;
     }
     return `<g class="mv"><circle cx="${x1}" cy="${y1}" r="1.9"/><line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}"/><polygon points="${tx},${ty} ${bx + px * hw},${by + py * hw} ${bx - px * hw},${by - py * hw}"/></g>${lab}`;
   }).join("");
@@ -1851,6 +1852,7 @@ VIEWS.jogo = {
     CAM.attachPreview();
     bindLongPress();
     const st = ST();
+    if (!st.sets[st.cur]?.done && gs.setPrompt === st.cur) gs.setPrompt = null; // set reaberto (desfazer ou 'Não salvar')
     if (st.waitingSet && st.cur >= 0 && st.sets[st.cur]?.done && !st.finished && gs.setPrompt !== st.cur && !$("#scrim")) { gs.setPrompt = st.cur; setTimeout(setStartSheet, 250); }
     if (MIC.isOn()) MIC.retarget(handleVoice, voicePartial);
   },
@@ -2105,7 +2107,7 @@ function finishMatch() {
   go("relatorio");
 }
 function matchEndSheet() {
-  const st = ST(); const m = M(); if (!m || !st.finished) return;
+  const m = M(); if (!m) return; const st = ST(); if (!st.finished) return;
   const w = st.won.us > st.won.them;
   FX.say(`Fim de jogo. ${w ? m.teams.us.name : m.teams.them.name} venceu por ${Math.max(st.won.us, st.won.them)} a ${Math.min(st.won.us, st.won.them)}`);
   sheet(`<h3>Fim de jogo</h3><p class="num" style="font-size:44px;margin:6px 0"><span class="us">${st.won.us}</span> × <span class="them">${st.won.them}</span></p>
@@ -2116,7 +2118,7 @@ ACT.setDiscard = () => {
   const m = M(); const last = m?.events[m.events.length - 1];
   const expected = A.ui.setLastG; A.ui.setLastG = null;
   if (!last || !expected || last.g !== expected) { toast("Só dá para não salvar logo após o fim do set"); closeSheet(); return; }
-  closeSheet(); undoLast();
+  closeSheet(); G().setPrompt = null; undoLast();
 };
 ACT.undoClose = () => { closeSheet(); undoLast(); };
 ACT.finishNow = () => finishMatch();
@@ -3260,7 +3262,7 @@ ACT.importJson = async () => {
     if (d.settings?.custom) for (const c of d.settings.custom) if (!A.settings.custom.some((x) => x.phrase === c.phrase)) A.settings.custom.push(c);
     saveTeams(); saveSettings();
     toast(`Restaurado: ${nt} times e ${nm} partidas`, "good"); rerender();
-  } catch { toast("Arquivo não é um backup do Vôlei Análise", "bad"); }
+  } catch { toast("Arquivo não é um backup do app Vôlei", "bad"); }
 };
 ACT.wipe = async () => {
   if (!(await ask("Apagar todos os dados?", "Times, partidas, vídeos e ajustes deste aparelho. Não dá para desfazer.", "Apagar tudo", true))) return;
