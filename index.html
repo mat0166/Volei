@@ -2355,9 +2355,7 @@ const CAM = (() => {
   async function afterStop(s) {
     if (!s.ts.length) return;
     const min = Math.round((s.t1 - s.t0) / 60000);
-    if (!A.settings.autoFull && A.settings.autoFull !== undefined) return;
-    toast(`Salvando o vídeo completo (${min || 1} min) em Downloads…`, "", 4000);
-    await downloadSession(s.id);
+    toast(`Vídeo completo (${min || 1} min) salvo no app. Para passar ao PC, toque em Baixar completo em Vídeos.`, "good", 5000);
   }
   const api = {
     supported, on: () => on, mode: () => "jogo", quality, sessions,
@@ -2986,7 +2984,7 @@ function qSection() {
   const cuts = S.get("va_cuts", []).filter((c) => String(c.matchId).startsWith("q")).sort((a, b) => b.t0 - a.t0);
   const qs = S.get("va_sess", []).filter((x) => String(x.owner).startsWith("q"));
   const rec = `<div class="card stack"><b>Gravar agora</b>${CAM.isQuick() ? "" : vqSeg()}<p class="small mute">Toque para começar. Ou diga “filma” para começar, e “corta”, “clipe”, “gravou”, “gravo”, “gravação” ou “corte” para cortar 45 segundos.</p><button class="btn ${CAM.isQuick() ? "no" : "pri"} wide" data-a="recToggle">${ic("video")} ${CAM.isQuick() ? "Parar gravação" : "Começar gravação"}</button></div>`;
-  const full = qs.length ? `<div class="card stack"><b>Vídeos completos</b><p class="small mute">Ao parar a gravação, o vídeo completo vai para Downloads. Depois de passar para o PC, use a lixeira para liberar espaço no app (os cortes ficam).</p>${sessRows(qs)}</div>` : "";
+  const full = qs.length ? `<div class="card stack"><b>Vídeos completos</b><p class="small mute">O vídeo completo fica salvo no app. Para passar ao PC, toque em Baixar completo. Depois, a lixeira libera espaço (os cortes ficam).</p>${sessRows(qs)}</div>` : "";
   if (!cuts.length && !clips.length) return rec + full;
   const oldBtn = clips.length ? `<div class="row"><span class="grow small mute">${clips.length} vídeos antigos por ponto ocupam espaço no aparelho.</span><button class="btn sm no" data-a="delOldQ">${ic("trash")} Apagar antigos</button></div>` : "";
   const cutRows = cuts.map((c) => `<div class="row"><span class="grow small">Corte de ${c.sec} s · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} Assistir</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}">${ic("down")} Baixar</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}">${ic("trash")}</button></div>`).join("");
@@ -3020,7 +3018,7 @@ VIEWS.videos = {
           <div class="row"><b class="grow">${ms.length ? "Jogo gravado pelo app" : clips.length ? `${clips.length} ralis gravados pelo app` : "Sem gravação do app nesta partida"}</b>
             <button class="btn sm" data-a="extPick">${ic("video")} ${ext ? "Trocar vídeo" : "Usar vídeo da câmera do celular"}</button></div>
           ${ms.length ? sessRows(ms) : ""}
-          <p class="small mute">${ms.length ? "Cada rali abaixo sai da gravação do jogo. O vídeo completo foi para Downloads ao parar a gravação." : clips.length ? "Cada rali já está separado em um arquivo." : CAM.supported() ? "Para gravar pelo app, abra o menu do jogo e toque em “Gravar vídeo da partida”." : "A gravação pelo app funciona no app instalado. Aqui você pode usar um vídeo filmado com a câmera do celular."}
+          <p class="small mute">${ms.length ? "Cada rali abaixo sai da gravação do jogo. O vídeo completo fica no app; toque em Baixar completo para passar ao PC." : clips.length ? "Cada rali já está separado em um arquivo." : CAM.supported() ? "Para gravar pelo app, abra o menu do jogo e toque em “Gravar vídeo da partida”." : "A gravação pelo app funciona no app instalado. Aqui você pode usar um vídeo filmado com a câmera do celular."}
             ${ext ? (synced ? " Vídeo externo sincronizado." : " Agora sincronize: pause o vídeo no exato momento em que um ponto termina e escolha esse ponto abaixo.") : ""}</p>
           <video id="vplayer" controls playsinline style="width:100%;max-height:56dvh;background:#000;border-radius:12px;${ext || A.ui.playing ? "" : "display:none"}"></video>
           ${ext && !synced ? `<label class="field"><span>Esse momento do vídeo é o fim de qual ponto?</span><select id="syncSel">${st.rallies.map((r) => `<option value="${r.i}">Set ${r.set + 1} · ${r.after.us}–${r.after.them} · ponto ${r.win === "us" ? "nosso" : "deles"}</option>`).join("")}</select></label><button class="btn pri" data-a="syncDo">Sincronizar aqui</button>` : ""}
