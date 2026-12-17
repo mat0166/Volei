@@ -1018,6 +1018,7 @@ const IC = {
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
   play: '<path d="M7 4l13 8-13 8z"/>', flag: '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   rotate: '<path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   cut: '<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5L20 19M8.5 15.5L20 5"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   down: '<path d="M12 4v12M6 11l6 6 6-6M4 20h16"/>', check: '<path d="M5 12l5 5L20 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', rec: '<circle cx="12" cy="12" r="7" fill="currentColor"/>',
@@ -3510,6 +3511,8 @@ const TR = {
   oth: (s) => (s === "us" ? "th" : "us"),
   snap() { const t = TR.st(); t.h.push(JSON.stringify([t.us, t.th, t.r, t.ask, t.w, t.done])); if (t.h.length > 200) t.h.shift(); },
   fan(cls = "") { return `<div class="trfan ${cls}" aria-hidden="true">${TR.CARDS.map(([r, s, red], i) => `<span class="trcd ${red ? "red" : ""}" style="--i:${i}"><span class="r">${r}<br>${s}</span><span class="c">${s}</span></span>`).join("")}</div>`; },
+  dur(ms) { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; },
+  clock() { const t = TR.st(); return t.t0 ? `<span class="trclock" data-trclock>${ic("clock")} ${TR.dur(Date.now() - t.t0)}</span>` : ""; },
   sticks(n) { let o = "", k = 0; while (k < n) { const g = Math.min(3, n - k); o += `<span class="trgrp">${'<i class="trstk"></i>'.repeat(g)}</span>`; k += g; } return `<div class="trsticks">${o}</div>`; },
 };
 
@@ -3548,7 +3551,9 @@ VIEWS.truco = {
       .trwin{background:#FBF6EA;color:#2A1E0E;border-radius:18px;padding:18px;display:grid;gap:10px;text-align:center}
       .trwin h3{font-family:Georgia,serif;font-weight:500;font-size:26px;margin:0;color:#0F4D33}
       .trqd{display:flex;justify-content:center;gap:6px;align-items:center}.trqd i{width:16px;height:16px;border-radius:50%;border:2px solid #9A8B6A}.trqd i.a{background:#0F4D33;border-color:#0F4D33}.trqd i.b{background:#B3261E;border-color:#B3261E}
-      .lsonly{display:none}.trgames{text-align:center;font-size:13px;color:#9CC6AF}
+      @media (orientation:landscape) and (max-height:380px){.trw.game .trside .trfan{display:none}.trw.game .trgames{font-size:12px}}
+      .lsonly{display:none}.trhead{position:relative}.trhead .trclock{position:absolute;right:0;top:4px}
+      .trclock{display:inline-flex;align-items:center;gap:5px;background:#0B3D28;border:1px solid #1E6B48;border-radius:999px;padding:5px 10px;font-size:14px;font-weight:700;color:#F2C84B;font-variant-numeric:tabular-nums}.trclock .ico{width:15px;height:15px}.trgames{text-align:center;font-size:13px;color:#9CC6AF}
       @media (orientation:landscape) and (max-height:560px){
         .tr{border-width:6px;padding:8px}
         .trw.game{display:grid;grid-template-columns:minmax(0,1fr) 124px minmax(0,1fr);max-width:none;min-height:calc(100dvh - 28px);gap:8px;align-items:stretch;align-content:start}
@@ -3581,6 +3586,7 @@ VIEWS.truco = {
         <div class="trwin"><span style="font-size:14px;color:#7A6A48">${t.bo === 3 ? "Melhor de 3" : "Jogo único"}</span>
           <h3>${esc(nm)} ${over ? "ganhou a partida" : "venceu o jogo"}</h3>
           <div style="font-family:Georgia,serif;font-size:52px;color:#2A1E0E">${t.us} × ${t.th}</div>
+          <div style="font-size:14px;color:#5C4E33">Este jogo: <b>${TR.dur((t.doneAt || Date.now()) - (t.g0 || t.t0 || Date.now()))}</b>${t.bo === 3 ? ` · Partida: <b>${TR.dur((t.doneAt || Date.now()) - (t.t0 || Date.now()))}</b>` : ""}</div>
           ${t.bo === 3 ? `<div class="trqd">${[0, 1].map((i) => `<i class="${t.w.us > i ? "a" : ""}"></i>`).join("")}<span style="margin:0 6px">×</span>${[0, 1].map((i) => `<i class="${t.w.th > i ? "b" : ""}"></i>`).join("")}</div>` : ""}
           <div class="trsg" style="margin-top:6px"><button style="background:transparent;color:#0F4D33;border-color:#0F4D33" data-a="trUndo">Desfazer</button><button class="on" data-a="trNext">${over ? "Nova partida" : "Próximo jogo"}</button></div>
         </div>
@@ -3609,10 +3615,10 @@ VIEWS.truco = {
     const ladH = `<div class="trlad">${lad.map((x, i) => `<span class="${i === t.r ? "on" : ""}">${x}</span>`).join("")}</div>`;
     const tools = `<div class="trtools"><button data-a="trUndo">${ic("undo")} Desfazer</button><button data-a="trReset">${ic("trash")} Zerar</button><button data-a="trMenu">${ic("gear")} Ajustes</button></div>`;
     return `${css}<main class="tr"><div class="trw game">
-      <div class="ptonly">${TR.fan()}</div>
+      <div class="ptonly trhead">${TR.fan()}${TR.clock()}</div>
       ${panel("us", "#F2C84B")}
       <div class="ptonly trbar">Esta mão vale ${ladH}</div>
-      <div class="lsonly trside">${TR.fan("sm")}<span style="font-size:12px;color:#9CC6AF">Mão vale</span>${ladH}${tools}</div>
+      <div class="lsonly trside">${TR.fan("sm")}${TR.clock()}<span style="font-size:12px;color:#9CC6AF">Mão vale</span>${ladH}${tools}</div>
       ${panel("th", "#C8381F")}
       ${al ? `<div class="tralw">${al}</div>` : ""}
       <div class="ptonly">${tools}</div>
@@ -3626,14 +3632,15 @@ VIEWS.truco = {
     if (b) b.oninput = () => { t.b = b.value.trim() || "Eles"; TR.save(); };
   },
 };
+setInterval(() => { if (A.route !== "truco") return; const t = TR.st(); if (!t.t0 || t.done) return; document.querySelectorAll("[data-trclock]").forEach((el) => { const sv = el.querySelector("svg")?.outerHTML || ""; el.innerHTML = sv + " " + TR.dur(Date.now() - t.t0); }); }, 1000);
 if (!window.__trRot) { window.__trRot = true; matchMedia("(orientation:landscape)").addEventListener?.("change", () => A.route === "truco" && rerender()); }
 
 ACT.goTruco = () => { TR.st(); go("truco"); };
 ACT.trSet = (d) => { const t = TR.st(); t[d.k] = d.k === "bo" ? +d.v : d.v; TR.save(); rerender(); };
-ACT.trStart = () => { FX.unlock?.(); const t = TR.st(); Object.assign(t, { setup: false, us: 0, th: 0, r: 0, ask: null, m11: false, w: { us: 0, th: 0 }, h: [], done: null }); TR.save(); rerender(); };
+ACT.trStart = () => { FX.unlock?.(); const t = TR.st(); Object.assign(t, { setup: false, us: 0, th: 0, r: 0, ask: null, m11: false, w: { us: 0, th: 0 }, h: [], done: null, t0: Date.now(), g0: Date.now(), doneAt: null }); TR.save(); rerender(); };
 function trCheckWin(s) {
   const t = TR.st();
-  if (t[s] >= 12) { t[s] = 12; t.w[s]++; t.done = s; FX.play("set"); }
+  if (t[s] >= 12) { t[s] = 12; t.w[s]++; t.done = s; t.doneAt = Date.now(); FX.play("set"); }
 }
 ACT.trPt = (d) => {
   const t = TR.st(); TR.snap();
@@ -3651,9 +3658,9 @@ ACT.trM11 = (d) => {
   else { const o = TR.oth(m); t[o] = Math.min(12, t[o] + TR.lad()[0]); t.r = 0; FX.play(o === "us" ? "us" : "them"); trCheckWin(o); }
   TR.save(); rerender();
 };
-ACT.trUndo = () => { const t = TR.st(); const x = t.h.pop(); if (!x) { toast("Nada para desfazer"); return; } const [us, th, r, ask, w, done] = JSON.parse(x); Object.assign(t, { us, th, r, ask, w, done, m11: false }); FX.play("undo"); TR.save(); rerender(); };
+ACT.trUndo = () => { const t = TR.st(); const x = t.h.pop(); if (!x) { toast("Nada para desfazer"); return; } const [us, th, r, ask, w, done] = JSON.parse(x); Object.assign(t, { us, th, r, ask, w, done, m11: false }); if (!done) t.doneAt = null; FX.play("undo"); TR.save(); rerender(); };
 ACT.trReset = async () => { if (!(await ask("Zerar o placar do truco?", "Os pontos deste jogo voltam para 0.", "Zerar", true))) return; const t = TR.st(); TR.snap(); Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null }); TR.save(); rerender(); };
-ACT.trNext = () => { const t = TR.st(); const over = t.bo === 1 || t.w[t.done] >= 2; Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null, h: [] }); if (over) t.w = { us: 0, th: 0 }; TR.save(); rerender(); };
+ACT.trNext = () => { const t = TR.st(); const over = t.bo === 1 || t.w[t.done] >= 2; Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null, h: [], g0: Date.now(), doneAt: null }); if (over) { t.w = { us: 0, th: 0 }; t.t0 = Date.now(); } TR.save(); rerender(); };
 ACT.trMenu = () => {
   const t = TR.st();
   sheet(`<h3>Ajustes do truco</h3>
