@@ -87,6 +87,10 @@ body[data-route=jogo] #toasts,body[data-route=placar] #toasts{bottom:auto;top:ma
 #camFloat .cfx{right:4px}#camFloat .cfbig{right:36px}
 #camFloat.hid,#camPill.hid{display:none}
 #camPill{position:fixed;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:#B3261E;color:#fff;font:700 13px/1 var(--ui,system-ui);padding:10px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+/* no telão, a mini tela começa no canto de cima para não cobrir os botões */
+body[data-route=placar] #camFloat,body[data-route=placar] #camPill{top:calc(8px + env(safe-area-inset-top));bottom:auto}
+@media (orientation:portrait){body[data-route=placar] #camFloat{width:min(24vw,110px)}}
+#camFloat .cfrec{top:auto;bottom:5px}
 </style>
 </head>
 <body>
