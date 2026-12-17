@@ -1187,7 +1187,7 @@ const MIC = (() => {
         if (alts.length) handler?.(alts);
       }
     };
-    rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { on = false; toast("Permita o microfone para usar a voz", "bad"); setState("off"); } else fails++; };
+    rec.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") document.querySelectorAll("[data-heard]").forEach((el) => (el.textContent = "Voz sem microfone (" + e.error + ")")); if (e.error === "not-allowed" || e.error === "service-not-allowed") { on = false; toast("Permita o microfone para usar a voz", "bad"); setState("off"); } else fails++; };
     rec.onend = () => { if (!on) return setState("off"); setState("wait"); timer = setTimeout(() => { try { rec.start(); setState("on"); } catch {} }, Math.min(200 * 2 ** Math.min(fails, 4), 3000)); };
     rec.start(); setState("on");
   }
@@ -2395,7 +2395,7 @@ function vqSeg() {
 }
 ACT.vNoAudio = (d, el) => { A.settings.vNoAudio = el.checked; saveSettings(); toast(el.checked ? "Vídeos sem som: o microfone fica só para a voz" : "Vídeos com som"); };
 ACT.vqSet = (d) => { A.settings.vq = d.v; saveSettings(); const sh = $("#scrim .sheet"); if (sh && A.route === "jogo") { closeSheet(); ACT.menu?.(); } else rerender(); };
-ACT.camToggle = async () => { closeSheet(); if (!CAM.on() && !MIC.isOn()) MIC.start(handleVoice, voicePartial); if (CAM.on()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos dos ralis."); } else await CAM.start(); rerender(); };
+ACT.camToggle = async () => { closeSheet(); if (CAM.on()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos dos ralis."); } else { await CAM.start(); if (MIC.isOn()) MIC.stop(); await new Promise((r) => setTimeout(r, 600)); await MIC.start(handleVoice, voicePartial); } rerender(); };
 ACT.camPrevT = () => { G().camShow = G().camShow === false; closeSheet(); rerender(); };
 
 /* ===================== PLACAR TELÃO ===================== */
@@ -2568,6 +2568,12 @@ ACT.qReset = async () => { if (!(await ask("Zerar o placar?", "Pontos e sets vol
 ACT.qUndo = () => qUndo();
 ACT.qCut = (d) => CAM.cutLast(+d.s || 60);
 function heard(t, final) { document.querySelectorAll("[data-heard]").forEach((el) => { if (t) el.textContent = (final ? "Ouvi: " : "Ouvindo: ") + t; }); }
+/* liga a voz depois da câmera: em vários Android quem abre o microfone por último fica com ele */
+async function voiceAfterCam(fn) {
+  if (MIC.isOn()) MIC.stop();
+  await new Promise((r) => setTimeout(r, 600));
+  await MIC.start(fn, (t) => heard(t));
+}
 function recVoice(alts) {
   heard(alts[0], true);
   const r = V.interpretBest(alts, { players: [] });
@@ -2580,8 +2586,8 @@ async function recStart() {
   FX.unlock();
   if (CAM.on()) { toast("Pare a gravação do jogo antes", "bad"); return; }
   if (!CAM.supported()) { toast("Gravação disponível no app instalado", "bad"); return; }
-  if (!MIC.isOn()) MIC.start(recVoice, (t) => heard(t));
   await CAM.startQuick();
+  await voiceAfterCam(recVoice);
   rerender();
 }
 ACT.recToggle = async () => { if (CAM.isQuick()) { CAM.stop(); MIC.stop(); toast("Gravação parada. Os cortes ficam na lista."); rerender(); return; } await recStart(); };
@@ -2603,7 +2609,7 @@ function qVoice(alts) {
   else FX.play("fail");
 }
 
-ACT.qRec = async () => { FX.unlock(); if (CAM.isQuick()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos, em Gravações do telão."); rerender(); return; } if (!CAM.supported()) { toast("Gravação disponível no app instalado", "bad"); return; } if (CAM.on()) { toast("Pare a gravação do jogo antes de gravar o telão", "bad"); return; } if (!MIC.isOn()) MIC.start(qVoice, (t) => heard(t)); await CAM.startQuick(); rerender(); };
+ACT.qRec = async () => { FX.unlock(); if (CAM.isQuick()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos, em Gravações do telão."); rerender(); return; } if (!CAM.supported()) { toast("Gravação disponível no app instalado", "bad"); return; } if (CAM.on()) { toast("Pare a gravação do jogo antes de gravar o telão", "bad"); return; } await CAM.startQuick(); await voiceAfterCam(qVoice); rerender(); };
 
 /* ===================== HISTÓRICO, RELATÓRIO, LANCES, VÍDEO, VOZ, AJUSTES ===================== */
 const getMatch = (id) => (A.live && A.live.id === id ? A.live : loadMatch(id));
