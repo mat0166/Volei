@@ -1046,6 +1046,8 @@ function deleteMatch(id) {
   S.get("va_segs", []).filter((x) => x.matchId === id).forEach((x) => VDB.del(x.id).catch(() => {}));
   S.set("va_segs", S.get("va_segs", []).filter((x) => x.matchId !== id));
   S.set("va_cuts", S.get("va_cuts", []).filter((x) => x.matchId !== id));
+  S.get("va_sess", []).filter((x) => x.owner === id).forEach((x) => VDB.list("ch:" + x.id).then((cs) => cs.forEach((c) => VDB.del(c.id))).catch(() => {}));
+  S.set("va_sess", S.get("va_sess", []).filter((x) => x.owner !== id));
 }
 if (A.liveId) { A.live = loadMatch(A.liveId); if (!A.live || A.live.finishedAt) { A.live = null; } }
 
@@ -1245,7 +1247,7 @@ async function saveFile(name, data, mime = "text/plain") {
   }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  setTimeout(() => URL.revokeObjectURL(url), 120000);
   return true;
 }
 function pickFile(accept) {
@@ -2082,7 +2084,7 @@ ACT.menu = () => {
     <button class="btn" data-a="log">${ic("list")} Lances e correções</button>
     <button class="btn" data-a="fixOpen">${ic("edit")} Ajustar placar / saque / rodízio</button>
     <button class="btn" data-a="lrSwap">${ic("swap")} Quadra à ${G().flipLR ? "direita" : "esquerda"}</button>
-    ${CAM.supported() && !CAM.on() ? `<div class="seg"><button class="${CAM.mode() === "rali" ? "on" : ""}" data-a="camMode" data-v="rali">Por rali</button><button class="${CAM.mode() === "jogo" ? "on" : ""}" data-a="camMode" data-v="jogo">Jogo inteiro</button></div>` : ""}
+    ${CAM.supported() && !CAM.on() ? vqSeg() : ""}
     ${CAM.supported() ? `<button class="btn ${CAM.on() ? "no" : ""}" data-a="camToggle">${ic("video")} ${CAM.on() ? "Parar gravação" : "Gravar vídeo da partida"}</button>` : `<p class="small mute">Gravação de vídeo: disponível no app instalado (fora do Claude).</p>`}
     ${CAM.on() ? `<button class="btn" data-a="camPrevT">${ic("eye")} ${G().camShow === false ? "Mostrar" : "Esconder"} câmera</button>` : ""}
     <button class="btn" data-a="nav" data-r="voz">${ic("mic")} Comandos de voz</button>
@@ -2286,156 +2288,112 @@ ACT.mic = async () => {
 
 /* ------------------------------ câmera por rali ------------------------------ */
 const CAM = (() => {
-  let stream = null, recd = null, chunks = [], seg = null, on = false, mime = "";
-  let segRec = null, segTimer = null, segN = 0, saved = 0, segOwner = null, pendingCuts = [];
-  /* guarda só os últimos ~2 min de trechos que não estão em nenhum corte, para não encher o aparelho */
-  function prune(ownerId) {
-    const keep = new Set(S.get("va_cuts", []).flatMap((c) => c.segs || []));
-    const mine = S.get("va_segs", []).filter((x) => x.matchId === ownerId).sort((a, b) => a.t0 - b.t0);
-    const old = mine.slice(0, Math.max(0, mine.length - 13)).filter((x) => !keep.has(x.id));
-    if (!old.length) return;
-    const drop = new Set(old.map((x) => x.id));
-    old.forEach((x) => VDB.del(x.id).catch(() => {}));
-    S.set("va_segs", S.get("va_segs", []).filter((x) => !drop.has(x.id)));
-  }
+  /* Uma gravação contínua por sessão, guardada em pedaços de ~1 s (cada um começa num quadro-chave).
+     O vídeo completo é a soma dos pedaços; cortes e ralis são intervalos desses pedaços. */
+  let stream = null, rec = null, on = false, sess = null, quick = false, waiters = [], lastSave = 0, warned = false;
   const supported = () => !IN_FRAME && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
-  const pickMime = () => ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
-  const mode = () => A.settings.camMode || "rali";
-  function begin() {
-    if (!stream) return;
-    const st = ST(); const m = M();
-    seg = { matchId: m.id, set: st.cur, rally: st.rallies.length, t0: Date.now() };
-    chunks = [];
-    try { recd = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2_500_000 } : undefined); } catch { recd = new MediaRecorder(stream); }
-    const my = seg, myChunks = chunks;
-    recd.ondataavailable = (e) => e.data.size && myChunks.push(e.data);
-    recd.onstop = () => {
-      if (!myChunks.length) return;
-      const blob = new Blob(myChunks, { type: recd?.mimeType || mime || "video/webm" });
-      VDB.put({ id: my.matchId + ":" + my.rally + ":" + my.t0, ...my, blob, mime: blob.type }).catch(() => toast("Sem espaço para salvar o vídeo", "bad"));
-    };
-    recd.start(1000);
+  const pickMime = () => ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
+  const QUAL = { max: { w: 3840, h: 2160 }, 1080: { w: 1920, h: 1080 }, 720: { w: 1280, h: 720 } };
+  const quality = () => A.settings.vq || "1080";
+  const bitrateFor = (h) => (h >= 2000 ? 16e6 : h >= 1000 ? 8e6 : 4e6);
+  const sessions = () => S.get("va_sess", []);
+  const saveSess = () => { if (!sess) return; const all = sessions().filter((x) => x.id !== sess.id); S.set("va_sess", [...all, sess]); lastSave = Date.now(); };
+  async function openCam() {
+    const q = QUAL[quality()] || QUAL[1080];
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: q.w }, height: { ideal: q.h }, frameRate: { ideal: 30 } }, audio: true });
+    return stream.getVideoTracks()[0].getSettings();
   }
-  function cut(r) {
-    if (!on || !recd || mode() === "jogo") return;
-    if (seg) { seg.t1 = Date.now(); seg.win = r?.win; seg.score = r?.after; seg.rallyIdx = r?.i; }
-    try { recd.stop(); } catch {}
-    setTimeout(begin, 60);
-  }
-  /* modo jogo: trechos contínuos de 10 s, cada um tocável sozinho */
-  function startSeg() {
-    const own = segOwner || { id: "avulso", set: 0 };
-    const n = ++segN, t0 = Date.now(), set = own.set;
-    const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2_500_000 } : undefined);
-    const parts = [];
-    rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
-    rec.onstop = () => {
-      if (!parts.length) return;
-      const blob = new Blob(parts, { type: rec.mimeType || mime || "video/webm" });
-      const id = "seg:" + own.id + ":" + String(n).padStart(6, "0") + ":" + t0;
-      const meta = { id, matchId: own.id, n, t0, t1: Date.now(), set, mime: blob.type };
-      VDB.put({ ...meta, kind: "seg", blob }).then(() => {
-        S.set("va_segs", [...S.get("va_segs", []), meta]);
-        pendingCuts.splice(0).forEach((fn) => fn());
-        prune(own.id);
-        if (++saved % 10 === 0 && navigator.storage?.estimate) navigator.storage.estimate().then((e) => { const free = (e.quota - e.usage) / 1048576; if (free < 300) toast(`Pouco espaço: ${Math.round(free)} MB livres`, "bad", 6000); }).catch(() => {});
-      }).catch(() => toast("Sem espaço para salvar o vídeo", "bad"));
+  async function begin(owner, set) {
+    const st = await openCam();
+    const mime = pickMime();
+    const h = Math.min(st.width || 0, st.height || 0) || 720;
+    const opts = { videoBitsPerSecond: bitrateFor(h), audioBitsPerSecond: 128000, videoKeyFrameIntervalDuration: 1000 };
+    if (mime) opts.mimeType = mime;
+    try { rec = new MediaRecorder(stream, opts); } catch { rec = new MediaRecorder(stream); }
+    sess = { id: "s" + Date.now(), owner, set: set || 0, t0: Date.now(), ts: [], mime: rec.mimeType || mime || "video/webm", w: st.width, h: st.height };
+    const my = sess;
+    rec.ondataavailable = (e) => {
+      if (!e.data.size) return;
+      const n = my.ts.length, t = Date.now();
+      my.ts.push(t); my.bytes = (my.bytes || 0) + e.data.size;
+      VDB.put({ id: "ch:" + my.id + ":" + String(n).padStart(6, "0"), kind: "ch", sid: my.id, n, t, blob: e.data })
+        .then(() => { if (my === sess && Date.now() - lastSave > 4000) saveSess(); waiters.splice(0).forEach((fn) => fn()); if (n % 60 === 59) checkSpace(); })
+        .catch(() => { toast("Sem espaço: gravação parada", "bad", 6000); api.stop(); });
     };
+    rec.onstop = () => { const s = my; setTimeout(() => { const all = sessions().filter((x) => x.id !== s.id); s.t1 = s.ts.at(-1) || Date.now(); S.set("va_sess", [...all, s]); waiters.splice(0).forEach((fn) => fn()); afterStop(s); }, 400); };
     rec.start(1000);
-    return rec;
+    on = true; warned = false; saveSess();
+    navigator.storage?.persist?.().catch(() => {});
+    return st;
   }
-  function rotate() {
-    if (!on) return;
-    const old = segRec;
-    segRec = startSeg();
-    try { old?.stop(); } catch {}
+  function checkSpace() {
+    navigator.storage?.estimate?.().then((e) => {
+      const free = (e.quota - e.usage) / 1048576;
+      if (free < 400) { toast("Pouco espaço no aparelho: gravação parada para não perder o vídeo", "bad", 7000); api.stop(); }
+      else if (free < 1500 && !warned) { warned = true; toast(`Pouco espaço: ${Math.round(free)} MB livres`, "bad", 6000); }
+    }).catch(() => {});
   }
-  function cutLast(sec = 60) {
-    /* grava o trecho atual antes de cortar, para o lance que acabou de acontecer entrar no corte */
-    if (on && segRec) {
-      toast("Cortando…", "", 1500);
-      pendingCuts.push(() => makeCut(sec));
-      clearInterval(segTimer); segTimer = setInterval(rotate, 10000);
-      rotate();
-      return;
-    }
-    makeCut(sec);
-  }
-  function makeCut(sec) {
-    const mid = segOwner?.id;
-    const all = S.get("va_segs", []).filter((x) => x.matchId === mid).sort((a, b) => a.t0 - b.t0);
-    const pick = all.slice(-Math.ceil(sec / 10));
-    if (!pick.length) { toast("Grave antes de cortar", "bad"); return; }
-    const c = { id: "cut:" + mid + ":" + Date.now(), matchId: mid, sec, t0: pick[0].t0, t1: pick.at(-1).t1, segs: pick.map((x) => x.id) };
-    S.set("va_cuts", [...S.get("va_cuts", []), c]);
-    FX.play("neutral"); toast(`Corte de ${sec} s salvo em Vídeos`, "good", 3000);
-  }
-  /* telão: cada ponto vira um vídeo, gravado em segundo plano enquanto o telão estiver aberto */
-  let qSess = null, qrec = null, qseg = null;
-  function qBegin() {
-    if (!qSess || !stream) return;
-    const sg = { qid: qSess.id, n: ++qSess.n, t0: Date.now() };
-    qseg = sg;
-    const parts = [];
-    let rr; try { rr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2_500_000 } : undefined); } catch { rr = new MediaRecorder(stream); }
-    qrec = rr;
-    rr.ondataavailable = (e) => e.data.size && parts.push(e.data);
-    rr.onstop = () => {
-      if (!parts.length) return;
-      const blob = new Blob(parts, { type: rr.mimeType || mime || "video/webm" });
-      const meta = { id: "qr:" + sg.qid + ":" + String(sg.n).padStart(5, "0") + ":" + sg.t0, qid: sg.qid, n: sg.n, t0: sg.t0, t1: sg.t1 || Date.now(), label: sg.label || "Trecho final", mime: blob.type };
-      VDB.put({ ...meta, kind: "qr", blob }).then(() => S.set("va_qclips", [...S.get("va_qclips", []), meta])).catch(() => toast("Sem espaço para salvar o vídeo", "bad"));
+  /* corte = os pedaços dos últimos `sec` segundos; espera o próximo pedaço chegar para incluir o lance que acabou de acontecer */
+  function cutLast(sec = 45) {
+    if (!on || !sess) { toast("Ligue a gravação antes de cortar", "bad"); return; }
+    const s = sess, now = Date.now();
+    toast("Cortando…", "", 1200);
+    let done = false;
+    const make = () => {
+      if (done) return; done = true;
+      const ts = s.ts; if (!ts.length) { toast("Espere 1 segundo de gravação e corte de novo", "bad"); return; }
+      let from = ts.findIndex((t) => t > now - sec * 1000); if (from < 0) from = 0;
+      const to = ts.length - 1;
+      const c = { id: "cut:" + s.owner + ":" + Date.now(), matchId: s.owner, sid: s.id, from, to, sec, t0: from ? ts[from - 1] : s.t0, t1: ts[to] };
+      saveSess();
+      S.set("va_cuts", [...S.get("va_cuts", []), c]);
+      FX.play("neutral"); toast(`Corte de ${sec} s salvo em Vídeos`, "good", 3000);
+      if (A.route === "videos") rerender();
     };
-    rr.start(1000);
+    waiters.push(make); setTimeout(make, 5000);
   }
-  function quickPoint(side, us, them) {
-    return; // sem vídeo por ponto: o telão grava em trechos contínuos e os cortes são feitos por voz ou botão
+  async function afterStop(s) {
+    if (!s.ts.length) return;
+    const min = Math.round((s.t1 - s.t0) / 60000);
+    if (!A.settings.autoFull && A.settings.autoFull !== undefined) return;
+    toast(`Salvando o vídeo completo (${min || 1} min) em Downloads…`, "", 4000);
+    await downloadSession(s.id);
   }
-  async function startQuick() {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: true });
-      mime = pickMime(); on = true;
-      navigator.storage?.persist?.().catch(() => {});
-      qSess = { id: "q" + Date.now(), n: 0 };
-      segOwner = { id: qSess.id, set: 0 };
-      segRec = startSeg(); segTimer = setInterval(rotate, 10000);
-      toast("Gravando o telão: cada ponto vira um vídeo", "good", 3500);
-    } catch { toast("Não foi possível abrir a câmera", "bad"); on = false; }
-  }
-  return {
-    supported, on: () => on, mode,
+  const api = {
+    supported, on: () => on, mode: () => "jogo", quality, sessions,
     async start() {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: true });
-        mime = pickMime(); on = true;
-        navigator.storage?.persist?.().catch(() => {});
-        if (mode() === "jogo") {
-          segOwner = { id: M().id, set: ST().cur };
-          segRec = startSeg(); segTimer = setInterval(rotate, 10000);
-          toast("Gravando o jogo inteiro. Toque em Cortar 60 s quando quiser.", "good", 4000);
-        } else { begin(); toast("Gravando: cada rali vira um vídeo separado", "good", 3500); }
-      } catch { toast("Não foi possível abrir a câmera", "bad"); on = false; }
+      if (on) return;
+      try { const st = await begin(M().id, ST().cur); toast(`Gravando o jogo em ${st.height >= 2000 || st.width >= 2000 ? (Math.max(st.width, st.height) >= 3800 ? "4K" : "alta resolução") : (Math.min(st.width, st.height) >= 1000 ? "Full HD" : "HD")}. Diga “corta” para guardar um lance.`, "good", 4500); }
+      catch { toast("Não foi possível abrir a câmera", "bad"); on = false; stream?.getTracks().forEach((t) => t.stop()); stream = null; }
+    },
+    async startQuick() {
+      if (on) return;
+      try { await begin("q" + Date.now(), 0); quick = true; toast("Gravando. Diga “corta” ou toque em 30s/60s para guardar um lance.", "good", 4000); }
+      catch { toast("Não foi possível abrir a câmera", "bad"); on = false; quick = false; stream?.getTracks().forEach((t) => t.stop()); stream = null; }
     },
     stop() {
-      if (!on) return; on = false;
-      clearInterval(segTimer); segTimer = null;
-      if (seg) seg.t1 = Date.now();
-      try { segRec?.stop(); } catch {}
-      try { recd?.stop(); } catch {}
-      if (qSess) { qSess = null; if (qseg) qseg.t1 = Date.now(); try { qrec?.stop(); } catch {} qrec = null; qseg = null; }
+      if (!on) return; on = false; quick = false;
+      try { rec?.stop(); } catch {}
       stream?.getTracks().forEach((t) => t.stop());
-      stream = null; recd = null; segRec = null;
+      stream = null; rec = null; sess = null;
     },
-    onPoint: cut,
+    onPoint() {},
+    quickPoint() {},
     cutLast,
-    startQuick,
-    quickPoint,
-    isQuick: () => !!qSess,
+    isQuick: () => on && quick,
     attachPreview() { const v = $("#camPrev"); if (v && stream && v.srcObject !== stream) { v.srcObject = stream; v.play?.().catch(() => {}); } },
   };
+  return api;
 })();
+
 ACT.camCut = (d) => CAM.cutLast(+d.s || 60);
 ACT.camMode = (d) => { A.settings.camMode = d.v; saveSettings(); rerender(); };
+const VQ = [["max", "Máxima (4K)", 7.2], ["1080", "Full HD", 3.6], ["720", "HD", 1.8]];
+function vqSeg() {
+  const q = CAM.quality();
+  return `<div class="field"><span>Qualidade do vídeo · cerca de ${String(VQ.find((x) => x[0] === q)?.[2] ?? 3.6).replace(".", ",")} GB por hora</span><div class="seg">${VQ.map(([v, l]) => `<button class="${q === v ? "on" : ""}" data-a="vqSet" data-v="${v}">${l}</button>`).join("")}</div>${q === "max" ? `<p class="small mute">4K só se a câmera do celular permitir; se não, usa a maior que ela tiver. Esquenta mais o aparelho.</p>` : ""}</div>`;
+}
+ACT.vqSet = (d) => { A.settings.vq = d.v; saveSettings(); const sh = $("#scrim .sheet"); if (sh && A.route === "jogo") { closeSheet(); ACT.menu?.(); } else rerender(); };
 ACT.camToggle = async () => { closeSheet(); if (!CAM.on() && !MIC.isOn()) MIC.start(handleVoice, voicePartial); if (CAM.on()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos dos ralis."); } else await CAM.start(); rerender(); };
 ACT.camPrevT = () => { G().camShow = G().camShow === false; closeSheet(); rerender(); };
 
@@ -2974,14 +2932,65 @@ ACT.evDel = async () => {
 };
 
 /* ------------------------------ VÍDEOS ------------------------------ */
+/* ---------- gravação contínua: vídeo completo, cortes e ralis saem dos mesmos pedaços ---------- */
+const sessOf = (sid) => S.get("va_sess", []).find((x) => x.id === sid);
+async function sessBlob(sid, from = 0, to = Infinity) {
+  const s = sessOf(sid); const cs = (await VDB.list("ch:" + sid)).sort((a, b) => a.n - b.n);
+  const parts = cs.filter((c) => c.n >= from && c.n <= to).map((c) => c.blob);
+  if (from > 0 && cs[0]?.n === 0) parts.unshift(cs[0].blob); // cabeçalho do vídeo
+  if (!parts.length || (from > 0 && cs[0]?.n !== 0)) return null;
+  return new Blob(parts, { type: s?.mime || cs[0]?.blob.type || "video/mp4" });
+}
+const extOf = (t) => (String(t).includes("mp4") ? "mp4" : "webm");
+const fmtMB = (b) => (b > 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : Math.max(1, Math.round((b || 0) / 1e6)) + " MB");
+async function downloadSession(sid) {
+  const s = sessOf(sid); if (!s) return;
+  if (s.trimmed) { toast("O vídeo completo desta gravação já foi apagado do app", "bad"); return; }
+  const b = await sessBlob(sid); if (!b) { toast("Vídeo não encontrado", "bad"); return; }
+  const m = getMatch(s.owner);
+  const when = new Date(s.t0); const tag = `${when.toISOString().slice(0, 10)}-${String(when.getHours()).padStart(2, "0")}h${String(when.getMinutes()).padStart(2, "0")}`;
+  await saveFile(`${slug(m?.title || "gravacao")}-completo-${tag}.${extOf(b.type)}`, b, b.type);
+}
+/* apaga o vídeo completo do app, mantendo só os pedaços usados nos cortes */
+async function trimSession(sid) {
+  const keep = new Set([0]);
+  for (const c of S.get("va_cuts", []).filter((x) => x.sid === sid)) for (let n = c.from; n <= c.to; n++) keep.add(n);
+  const cs = await VDB.list("ch:" + sid);
+  for (const c of cs) if (!keep.has(c.n)) await VDB.del(c.id).catch(() => {});
+  S.set("va_sess", S.get("va_sess", []).map((x) => (x.id === sid ? { ...x, trimmed: true } : x)));
+}
+/* intervalo de pedaços de um rali */
+function rallyRange(m, st, r) {
+  const prev = st.rallies[st.rallies.indexOf(r) - 1];
+  const start = Math.max((prev?.t1 ?? m.createdAt) + 1500, r.t1 - 30000) - (A.settings.pre || 0) * 1000;
+  const end = r.t1 + (A.settings.post || 3) * 1000;
+  for (const s of S.get("va_sess", []).filter((x) => x.owner === m.id && !x.trimmed)) {
+    if (!s.ts?.length || s.t0 > end || s.ts.at(-1) < start) continue;
+    let from = s.ts.findIndex((t) => t > start); if (from < 0) continue;
+    let to = s.ts.findIndex((t) => t >= end); if (to < 0) to = s.ts.length - 1;
+    return { sid: s.id, from, to };
+  }
+  return null;
+}
+function sessRows(list) {
+  return list.sort((a, b) => b.t0 - a.t0).map((s) => `<div class="row"><span class="grow small">${new Date(s.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · ${Math.max(1, Math.round(((s.t1 || s.ts?.at(-1) || s.t0) - s.t0) / 60000))} min${s.h ? ` · ${Math.max(s.w, s.h) >= 3800 ? "4K" : Math.min(s.w, s.h) >= 1000 ? "Full HD" : "HD"}` : ""} · ${s.trimmed ? "completo apagado" : fmtMB(s.bytes)}</span>${s.trimmed ? "" : `<button class="btn sm" data-a="dlSess" data-i="${s.id}">${ic("down")} Baixar completo</button><button class="btn sm ghost" data-a="trimSess" data-i="${s.id}" aria-label="Liberar espaço">${ic("trash")}</button>`}</div>`).join("");
+}
+ACT.dlSess = async (d) => { toast("Preparando o vídeo completo…", "", 2500); await downloadSession(d.i); };
+ACT.trimSess = async (d) => { if (!(await ask("Apagar o vídeo completo do app?", "Faça isso depois de baixar. Os cortes continuam salvos.", "Apagar", true))) return; await trimSession(d.i); toast("Espaço liberado. Os cortes continuam salvos."); rerender(); };
+async function cutBlob(c) {
+  if (c.sid) return sessBlob(c.sid, c.from, c.to);
+  return null;
+}
 function qSection() {
   const clips = S.get("va_qclips", []);
   const cuts = S.get("va_cuts", []).filter((c) => String(c.matchId).startsWith("q")).sort((a, b) => b.t0 - a.t0);
-  const rec = `<div class="card stack"><b>Gravar agora</b><p class="small mute">Toque para começar. Ou diga “filma” para começar, e “corta”, “clipe”, “gravou”, “gravo”, “gravação” ou “corte” para cortar 45 segundos.</p><button class="btn ${CAM.isQuick() ? "no" : "pri"} wide" data-a="recToggle">${ic("video")} ${CAM.isQuick() ? "Parar gravação" : "Começar gravação"}</button></div>`;
-  if (!cuts.length && !clips.length) return rec;
+  const qs = S.get("va_sess", []).filter((x) => String(x.owner).startsWith("q"));
+  const rec = `<div class="card stack"><b>Gravar agora</b>${CAM.isQuick() ? "" : vqSeg()}<p class="small mute">Toque para começar. Ou diga “filma” para começar, e “corta”, “clipe”, “gravou”, “gravo”, “gravação” ou “corte” para cortar 45 segundos.</p><button class="btn ${CAM.isQuick() ? "no" : "pri"} wide" data-a="recToggle">${ic("video")} ${CAM.isQuick() ? "Parar gravação" : "Começar gravação"}</button></div>`;
+  const full = qs.length ? `<div class="card stack"><b>Vídeos completos</b><p class="small mute">Ao parar a gravação, o vídeo completo vai para Downloads. Depois de passar para o PC, use a lixeira para liberar espaço no app (os cortes ficam).</p>${sessRows(qs)}</div>` : "";
+  if (!cuts.length && !clips.length) return rec + full;
   const oldBtn = clips.length ? `<div class="row"><span class="grow small mute">${clips.length} vídeos antigos por ponto ocupam espaço no aparelho.</span><button class="btn sm no" data-a="delOldQ">${ic("trash")} Apagar antigos</button></div>` : "";
   const cutRows = cuts.map((c) => `<div class="row"><span class="grow small">Corte de ${c.sec} s · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} Assistir</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}">${ic("down")} Baixar</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}">${ic("trash")}</button></div>`).join("");
-  return `${rec}<div class="card stack"><b>Cortes da gravação</b><p class="small mute">Cortes feitos por voz ou pelos botões 30s e 60s.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${cutRows}${oldBtn}</div>`;
+  return `${rec}<div class="card stack"><b>Cortes da gravação</b><p class="small mute">Cortes feitos por voz ou pelos botões 30s e 60s.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${cutRows}${oldBtn}</div>${full}`;
 }
 VIEWS.videos = {
   html() {
@@ -2996,7 +3005,8 @@ VIEWS.videos = {
     const clips = A.ui.clips || [];
     const segCount = S.get("va_segs", []).filter((x) => x.matchId === id).length;
     const cuts = S.get("va_cuts", []).filter((c) => c.matchId === id).sort((a, b) => b.t0 - a.t0);
-    const clipOf = (r) => clips.find((c) => c.rally === r.i);
+    const ms = S.get("va_sess", []).filter((x) => x.owner === id);
+    const clipOf = (r) => clips.find((c) => c.rally === r.i) || rallyRange(m, st, r);
     const ext = A.ui.extUrl && A.ui.extFor === id;
     const synced = m.video?.offset != null;
     const can = (r) => clipOf(r) || (ext && synced);
@@ -3007,9 +3017,10 @@ VIEWS.videos = {
         ${qSection()}
         ${cuts.length ? `<div class="card stack"><b>Cortes do jogo</b>${cuts.map((c) => `<div class="row"><span class="grow small">${c.sec} s · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} Assistir</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}">${ic("down")} Baixar</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}">${ic("trash")}</button></div>`).join("")}</div>` : ""}
         <div class="card stack">
-          <div class="row"><b class="grow">${clips.length ? `${clips.length} ralis gravados pelo app` : segCount ? `Jogo gravado: ${Math.round(segCount * 10 / 60)} min em trechos de 10 s` : "Sem gravação do app nesta partida"}</b>
+          <div class="row"><b class="grow">${ms.length ? "Jogo gravado pelo app" : clips.length ? `${clips.length} ralis gravados pelo app` : "Sem gravação do app nesta partida"}</b>
             <button class="btn sm" data-a="extPick">${ic("video")} ${ext ? "Trocar vídeo" : "Usar vídeo da câmera do celular"}</button></div>
-          <p class="small mute">${clips.length ? "Cada rali já está separado em um arquivo." : CAM.supported() ? "Para gravar pelo app, abra o menu do jogo e toque em “Gravar vídeo dos ralis”." : "A gravação pelo app funciona no app instalado. Aqui você pode usar um vídeo filmado com a câmera do celular."}
+          ${ms.length ? sessRows(ms) : ""}
+          <p class="small mute">${ms.length ? "Cada rali abaixo sai da gravação do jogo. O vídeo completo foi para Downloads ao parar a gravação." : clips.length ? "Cada rali já está separado em um arquivo." : CAM.supported() ? "Para gravar pelo app, abra o menu do jogo e toque em “Gravar vídeo da partida”." : "A gravação pelo app funciona no app instalado. Aqui você pode usar um vídeo filmado com a câmera do celular."}
             ${ext ? (synced ? " Vídeo externo sincronizado." : " Agora sincronize: pause o vídeo no exato momento em que um ponto termina e escolha esse ponto abaixo.") : ""}</p>
           <video id="vplayer" controls playsinline style="width:100%;max-height:56dvh;background:#000;border-radius:12px;${ext || A.ui.playing ? "" : "display:none"}"></video>
           ${ext && !synced ? `<label class="field"><span>Esse momento do vídeo é o fim de qual ponto?</span><select id="syncSel">${st.rallies.map((r) => `<option value="${r.i}">Set ${r.set + 1} · ${r.after.us}–${r.after.them} · ponto ${r.win === "us" ? "nosso" : "deles"}</option>`).join("")}</select></label><button class="btn pri" data-a="syncDo">Sincronizar aqui</button>` : ""}
@@ -3054,7 +3065,10 @@ async function playQueue(idxs) {
   const next = async () => {
     if (k >= idxs.length) { v.onended = null; v.ontimeupdate = null; toast("Fim da sequência"); return; }
     const r = st.rallies.find((x) => x.i === idxs[k++]);
-    const c = clips.find((x) => x.rally === r.i);
+    const c0 = clips.find((x) => x.rally === r.i);
+    const rg = c0 ? null : rallyRange(m, st, r);
+    const vb = rg ? await sessBlob(rg.sid, rg.from, rg.to) : null;
+    const c = c0 || (vb ? { blob: vb } : null);
     v.ontimeupdate = null; v.onended = null;
     if (c) {
       if (v.dataset.blob) URL.revokeObjectURL(v.dataset.blob);
@@ -3075,6 +3089,12 @@ ACT.playCut = async (d) => {
   const c = S.get("va_cuts", []).find((x) => x.id === d.i); const v = String(c?.matchId).startsWith("q") ? $("#vplayerQ") : $("#vplayer") || $("#vplayerQ");
   if (!c || !v) return;
   A.ui.playing = true; v.style.display = "";
+  if (c.sid) {
+    const b = await cutBlob(c); if (!b) { toast("Vídeo do corte não encontrado", "bad"); return; }
+    if (v.dataset.blob) URL.revokeObjectURL(v.dataset.blob);
+    const u = URL.createObjectURL(b); v.dataset.blob = u; v.src = u; v.onended = null; v.play().catch(() => {});
+    v.scrollIntoView({ behavior: "smooth", block: "center" }); return;
+  }
   let k = 0;
   const next = async () => {
     if (k >= c.segs.length) { v.onended = null; toast("Fim do corte"); return; }
@@ -3089,7 +3109,13 @@ ACT.playCut = async (d) => {
 };
 /* Exporta o corte como um único arquivo: toca os trechos em sequência e grava a saída do vídeo (tempo real). */
 ACT.dlCut = async (d) => {
-  const c = S.get("va_cuts", []).find((x) => x.id === d.i); if (!c || !c.segs.length) return;
+  const c = S.get("va_cuts", []).find((x) => x.id === d.i); if (!c) return;
+  if (c.sid) {
+    const b = await cutBlob(c); if (!b) { toast("Vídeo do corte não encontrado", "bad"); return; }
+    const m = getMatch(c.matchId); const when = new Date(c.t1 || Date.now()).toTimeString().slice(0, 5).replace(":", "h");
+    await saveFile(`${slug(m?.title || "gravacao")}-corte-${c.sec}s-${when}.${extOf(b.type)}`, b, b.type); return;
+  }
+  if (!c.segs?.length) return;
   if (typeof MediaRecorder === "undefined") { toast("Este navegador não exporta cortes", "bad"); return; }
   const type = ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "video/webm";
   const v = document.createElement("video");
@@ -3148,7 +3174,13 @@ ACT.delOldQ = async () => { if (!(await ask("Apagar os vídeos antigos do telão
 ACT.delQ = async (d) => { await VDB.del(d.i).catch(() => {}); S.set("va_qclips", S.get("va_qclips", []).filter((x) => x.id !== d.i)); rerender(); };
 ACT.delCut = (d) => { S.set("va_cuts", S.get("va_cuts", []).filter((x) => x.id !== d.i)); rerender(); };
 ACT.playAll = () => { const btns = [...document.querySelectorAll("[data-a=playR]")].map((b) => +b.dataset.i); playQueue(btns.reverse().length ? btns.sort((a, b) => a - b) : []); };
-ACT.dlR = async (d) => { const m = getMatch(A.ui.vidId); const c = (A.ui.clips || []).find((x) => x.rally === +d.i); if (!c) return; const ext = c.mime.includes("mp4") ? "mp4" : "webm"; await saveFile(`${slug(m.title)}-rali-${+d.i + 1}.${ext}`, c.blob, c.mime); };
+ACT.dlR = async (d) => {
+  const m = getMatch(A.ui.vidId); const st = E.replay(m); const r = st.rallies.find((x) => x.i === +d.i);
+  const c = (A.ui.clips || []).find((x) => x.rally === +d.i);
+  let blob = c?.blob; if (!blob && r) { const rg = rallyRange(m, st, r); if (rg) blob = await sessBlob(rg.sid, rg.from, rg.to); }
+  if (!blob) { toast("Vídeo do rali não encontrado", "bad"); return; }
+  await saveFile(`${slug(m.title)}-rali-${+d.i + 1}.${extOf(blob.type)}`, blob, blob.type);
+};
 ACT.dlAll = async () => { for (const b of document.querySelectorAll("[data-a=dlR]")) { await ACT.dlR(b.dataset); await new Promise((r) => setTimeout(r, 600)); } };
 
 /* ------------------------------ VOZ ------------------------------ */
