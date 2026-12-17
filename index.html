@@ -2467,15 +2467,14 @@ VIEWS.placar = {
     return `<main class="qs ${q.theme}">
       ${half(order[0])}
       <div class="qc">
+        <button class="qreset" data-a="qReset" aria-label="Zerar placar">${ic("trash")}</button>
         <b class="num qcs">${w[order[0]]}<span>×</span>${w[order[1]]}</b>
         <span class="qci">${over ? "Fim de jogo" : `Set ${q.sets.length + 1} · ${t}`}</span>
         ${CAM.isQuick() ? `<span class="qci">● Gravando os pontos</span>` : ""}
         <span class="qci small">${q.sets.map((s) => (q.swapped ? `${s[1]}–${s[0]}` : `${s[0]}–${s[1]}`)).join("  ")}</span>
         <div class="qbtns">
           <button data-a="qUndo" aria-label="Desfazer">${ic("undo")}</button>
-          <button data-a="qCut" data-s="30" aria-label="Cortar 30 segundos">30s</button>
-          <button data-a="qCut" data-s="60" aria-label="Cortar 60 segundos">60s</button>
-          <button data-a="qReset" aria-label="Zerar placar">${ic("trash")}</button>
+          <div class="qcut"><button data-a="qCut" data-s="30" aria-label="Cortar 30 segundos">30s</button><button data-a="qCut" data-s="60" aria-label="Cortar 60 segundos">60s</button></div>
           <button data-a="qSwap" aria-label="Trocar lados">${ic("swap")}</button>
           <button data-a="qRec" class="${CAM.isQuick() ? "on" : ""}" aria-label="Gravar vídeo dos pontos">${ic("video")}</button>
           <button data-a="qCfg" aria-label="Ajustes">${ic("gear")}</button>
@@ -2516,7 +2515,9 @@ body[data-route=placar]{overflow:hidden;background:#000}
 .qs.dark .qh.us{background:#04130C;color:#2CF29F}.qs.dark .qh.them{background:#180403;color:#FF5A4E}
 .qn{font-family:var(--num);font-weight:800;font-size:clamp(26px,7vh,60px);line-height:1;display:flex;align-items:center;gap:12px;max-width:100%;text-align:center}
 .qsv .ico{width:clamp(28px,7vh,54px);height:clamp(28px,7vh,54px);stroke-width:2.5}
-.qv{font-weight:800;line-height:.8;font-size:min(100vh,60vw);letter-spacing:-.04em}
+.qv{font-weight:800;line-height:1;font-size:min(72dvh,46vw);letter-spacing:-.04em;display:block;text-align:center}
+.qcut{display:flex;gap:6px}.qcut button{width:44px!important;height:44px!important;font-size:13px;font-weight:700}
+.qreset{width:44px;height:44px;border-radius:12px;background:#16305F;display:grid;place-items:center;color:#fff}
 .qsets{display:flex;gap:10px}.qsets i{width:clamp(14px,3.4vh,26px);aspect-ratio:1;border-radius:50%;border:3px solid currentColor;opacity:.55}.qsets i.on{background:currentColor;opacity:1}
 .qc{background:#0A1733;color:#fff;display:grid;align-content:center;justify-items:center;gap:8px;padding:10px 12px;min-width:120px}
 .qcs{font-size:clamp(34px,9vh,64px);font-weight:800}.qcs span{opacity:.5;margin:0 6px;font-size:.6em}
@@ -2528,7 +2529,7 @@ body[data-route=placar]{overflow:hidden;background:#000}
 .qflash b{font-family:var(--num);font-size:clamp(34px,10vh,80px)}.qflash span{font-size:clamp(60px,22vh,180px);font-weight:800;color:var(--ball)}
 @media (orientation:portrait){
   .qs{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
-  .qv{font-size:min(52vh,88vw)}.qc{grid-auto-flow:column;min-width:0;gap:12px}.qbtns{grid-auto-flow:column}.qbtns button{width:44px;height:44px}
+  .qv{font-size:min(44dvh,70vw)}.qc{grid-auto-flow:column;min-width:0;gap:12px}.qbtns{grid-auto-flow:column}.qbtns button{width:44px;height:44px}
 }`;
 function qsSetup() {
   const q = Q();
@@ -2565,6 +2566,22 @@ ACT.qStart = () => { const q = Q(); FX.unlock(); q.started = true; if (!q.us && 
 ACT.qReset = async () => { if (!(await ask("Zerar o placar?", "Pontos e sets voltam a zero.", "Zerar", true))) return; const q = Q(); Object.assign(q, { us: 0, them: 0, sets: [], hist: [], swapped: false, serve: q.fs }); qsSave(); rerender(); };
 ACT.qUndo = () => qUndo();
 ACT.qCut = (d) => CAM.cutLast(+d.s || 60);
+function recVoice(alts) {
+  const r = V.interpretBest(alts, { players: [] });
+  const c = r.cmds?.[0] || r.cmd;
+  if (!c || r.kind === "none") return;
+  if (c.type === "cut") CAM.cutLast(Math.min(120, Math.max(10, c.sec || 45)));
+  else if (c.type === "camOn") { if (!CAM.on() && !CAM.isQuick()) recStart(); }
+}
+async function recStart() {
+  FX.unlock();
+  if (CAM.on()) { toast("Pare a gravação do jogo antes", "bad"); return; }
+  if (!CAM.supported()) { toast("Gravação disponível no app instalado", "bad"); return; }
+  if (!MIC.isOn()) MIC.start(recVoice, () => {});
+  await CAM.startQuick();
+  rerender();
+}
+ACT.recToggle = async () => { if (CAM.isQuick()) { CAM.stop(); MIC.stop(); toast("Gravação parada. Os cortes ficam na lista."); rerender(); return; } await recStart(); };
 ACT.qSwap = () => { const q = Q(); q.swapped = !q.swapped; qsSave(); rerender(); };
 ACT.qCfg = () => { Q().started = false; qsSave(); SCREEN.exitFull(); rerender(); };
 ACT.qExit = () => { const q = Q(); q.started = false; qsSave(); MIC.stop(); if (CAM.isQuick()) CAM.stop(); SCREEN.exitFull(); SCREEN.release(); go("inicio"); };
@@ -2918,10 +2935,11 @@ ACT.evDel = async () => {
 function qSection() {
   const clips = S.get("va_qclips", []);
   const cuts = S.get("va_cuts", []).filter((c) => String(c.matchId).startsWith("q")).sort((a, b) => b.t0 - a.t0);
-  if (!cuts.length && !clips.length) return "";
+  const rec = `<div class="card stack"><b>Gravar agora</b><p class="small mute">Toque para começar. Ou diga “filma” para começar, e “corta”, “clipe”, “gravou”, “gravo”, “gravação” ou “corte” para cortar 45 segundos.</p><button class="btn ${CAM.isQuick() ? "no" : "pri"} wide" data-a="recToggle">${ic("video")} ${CAM.isQuick() ? "Parar gravação" : "Começar gravação"}</button></div>`;
+  if (!cuts.length && !clips.length) return rec;
   const oldBtn = clips.length ? `<div class="row"><span class="grow small mute">${clips.length} vídeos antigos por ponto ocupam espaço no aparelho.</span><button class="btn sm no" data-a="delOldQ">${ic("trash")} Apagar antigos</button></div>` : "";
   const cutRows = cuts.map((c) => `<div class="row"><span class="grow small">Corte de ${c.sec} s · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} Assistir</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}">${ic("down")} Baixar</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}">${ic("trash")}</button></div>`).join("");
-  return `<div class="card stack"><b>Cortes do telão</b><p class="small mute">Cortes feitos por voz (corta, clipe, corte, gravou, gravo, gravação: 45 s) ou pelos botões 30s e 60s.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${cutRows}${oldBtn}</div>`;
+  return `${rec}<div class="card stack"><b>Cortes da gravação</b><p class="small mute">Cortes feitos por voz ou pelos botões 30s e 60s.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${cutRows}${oldBtn}</div>`;
 }
 VIEWS.videos = {
   html() {
