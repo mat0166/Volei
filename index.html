@@ -719,7 +719,7 @@ const V = (() => {
   /* ---------------------------- comandos ---------------------------- */
   const RX = {
     undo: /^(desfaz|desfazer|desfaca|errei|anula|anular|volta|voltar|volta lance|cancela|cancelar|apaga|apagar|corrige)( (isso|o ultimo|ultimo|a ultima|lance|ponto))?$/,
-    cut: /^(corta|cortar|corte|clipe|clip|video|vídeo|gravou|grava)( (\d{1,3}))?( (segundos|segundo|s))?$/,
+    cut: /^(corta|cortar|corte|clipe|clip|gravou|gravo|gravacao)( (\d{1,3}))?( (segundos|segundo|s))?$/,
     yes: /^(confirma|confirmo|confirmar|confirmado|sim|isso|pode|positivo|isso mesmo|certo|correto)$/,
     no: /^(nao|negativo|errado nao|deixa|esquece)$/,
     endMatch: /\b((encerra|encerrar|finaliza|finalizar|termina|terminar|fecha|fechar|acaba|acabar) (o |a )?(partida|jogo)|fim (de|do|da) (jogo|partida)|(jogo|partida) (acabou|acabo|terminou|encerrou)|acabou (o |a )?(jogo|partida))\b/,
@@ -742,7 +742,7 @@ const V = (() => {
     if (RX.undo.test(text)) return exec({ type: "undo" }, "Desfazer último lance", text);
     if (/^(filma|filmar|filmagem|comeca a filmar|comeca a gravar|liga a camera|ligar a camera)$/.test(text)) return exec({ type: "camOn" }, "Ligar a câmera e gravar", text);
     const cm = text.match(RX.cut);
-    if (cm) { const sec = cm[3] ? +cm[3] : 60; return exec({ type: "cut", sec }, `Cortar os últimos ${sec} s`, text); }
+    if (cm) { const sec = cm[3] ? +cm[3] : 45; return exec({ type: "cut", sec }, `Cortar os últimos ${sec} s`, text); }
 
     // consultas
     if (RX.query.test(text)) return { kind: "exec", cmd: queryCmd(text, players, ctx), summary: "Consulta", text, conf: 0.9 };
@@ -2364,10 +2364,7 @@ const CAM = (() => {
     rr.start(1000);
   }
   function quickPoint(side, us, them) {
-    if (!qSess || !qseg) return;
-    qseg.t1 = Date.now(); qseg.label = `Ponto ${side === "us" ? "nosso" : "deles"} · ${us}×${them}`;
-    try { qrec?.stop(); } catch {}
-    setTimeout(qBegin, 60);
+    return; // sem vídeo por ponto: o telão grava em trechos contínuos e os cortes são feitos por voz ou botão
   }
   async function startQuick() {
     try {
@@ -2375,7 +2372,6 @@ const CAM = (() => {
       mime = pickMime(); on = true;
       navigator.storage?.persist?.().catch(() => {});
       qSess = { id: "q" + Date.now(), n: 0 };
-      qBegin();
       segOwner = { id: qSess.id, set: 0 };
       segRec = startSeg(); segTimer = setInterval(rotate, 10000);
       toast("Gravando o telão: cada ponto vira um vídeo", "good", 3500);
@@ -2920,12 +2916,10 @@ ACT.evDel = async () => {
 
 /* ------------------------------ VÍDEOS ------------------------------ */
 function qSection() {
-  const clips = S.get("va_qclips", []);
   const cuts = S.get("va_cuts", []).filter((c) => String(c.matchId).startsWith("q")).sort((a, b) => b.t0 - a.t0);
-  if (!clips.length && !cuts.length) return "";
-  const clipRows = clips.slice().sort((a, b) => b.t0 - a.t0).map((c) => `<div class="row"><span class="grow small">${esc(c.label)} · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playQ" data-i="${esc(c.id)}" aria-label="Assistir">${ic("play")}</button><button class="btn sm" data-a="dlQ" data-i="${esc(c.id)}" aria-label="Baixar">${ic("down")}</button><button class="btn sm ghost" data-a="delQ" data-i="${esc(c.id)}" aria-label="Apagar">${ic("trash")}</button></div>`).join("");
+  if (!cuts.length) return "";
   const cutRows = cuts.map((c) => `<div class="row"><span class="grow small">Corte de ${c.sec} s · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} Assistir</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}">${ic("down")} Baixar</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}">${ic("trash")}</button></div>`).join("");
-  return `<div class="card stack"><b>Pontos do telão (automático)</b><p class="small mute">Cada ponto gravado vira um vídeo, separado por ponto. Zerar ou tirar ponto não apaga.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${clipRows}${cuts.length ? `<b>Cortes do telão (manual: voz ou botão 30s/60s)</b>${cutRows}` : ""}</div>`;
+  return `<div class="card stack"><b>Cortes do telão</b><p class="small mute">Cortes feitos por voz (corta, clipe, corte, gravou, gravo, gravação: 45 s) ou pelos botões 30s e 60s.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${cutRows}</div>`;
 }
 VIEWS.videos = {
   html() {
