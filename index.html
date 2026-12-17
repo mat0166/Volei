@@ -2365,7 +2365,7 @@ const CAM = (() => {
     };
     rec.onstop = () => { const s = my; setTimeout(() => { const all = sessions().filter((x) => x.id !== s.id); s.t1 = s.ts.at(-1) || Date.now(); S.set("va_sess", [...all, s]); waiters.splice(0).forEach((fn) => fn()); afterStop(s); }, 400); };
     rec.start(1000);
-    on = true; warned = false; saveSess(); floatShow();
+    on = true; warned = false; saveSess(); floatShow(); SCREEN.keepOn(); // tela apagada pararia a gravação
     navigator.storage?.persist?.().catch(() => {});
     return st;
   }
@@ -2439,6 +2439,7 @@ const CAM = (() => {
       try { rec?.stop(); } catch {}
       stream?.getTracks().forEach((t) => t.stop());
       stream = null; rec = null; sess = null; floatRemove();
+      if (!["jogo", "placar", "truco"].includes(A.route)) SCREEN.release();
     },
     onPoint() {},
     quickPoint() {},
