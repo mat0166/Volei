@@ -91,6 +91,27 @@ input[type=text],input[type=number],input[type=search],select,textarea{width:100
 body[data-route=placar] #camFloat,body[data-route=placar] #camPill{top:calc(8px + env(safe-area-inset-top));bottom:auto}
 @media (orientation:portrait){body[data-route=placar] #camFloat{width:min(24vw,110px)}}
 #camFloat .cfrec{top:auto;bottom:5px}
+
+/* vídeos: qualidade, gravações e trechos */
+.vqbox{display:grid;gap:10px}
+.vqrow{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:8px}
+.vqlab{font-size:13px;font-weight:700;color:var(--mute)}
+.vqseg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.vqseg button{min-height:38px;padding:0 8px;font-size:14px}
+.vqhint{margin:0}
+.sess{display:grid;gap:10px;padding:14px;border-radius:14px;background:var(--arena);border:1px solid var(--edge)}
+.sess-h{display:flex;align-items:center;gap:8px}
+.sess-h .grow{display:grid;gap:2px;min-width:0}
+.ibtn{width:40px;height:40px;border-radius:10px;background:var(--arena3);display:grid;place-items:center;border:1px solid var(--edge);flex:none}
+.ibtn.ghost{background:transparent}
+.btn.wide{width:100%}
+.sess-c{display:grid;gap:6px}
+.cutgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.cutchip{display:grid;gap:2px;justify-items:start;padding:8px 10px;border-radius:10px;background:var(--arena2);border:1px solid var(--edge);text-align:left}
+.cutchip:active{background:var(--arena3)}
+.cc-t{display:flex;align-items:center;gap:5px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.cc-t .ico{width:14px;height:14px;color:var(--ball)}
+.cc-d{font-size:12px;color:var(--mute);font-weight:600}
 </style>
 </head>
 <body>
@@ -2305,22 +2326,23 @@ const CAM = (() => {
   const pickMime = () => ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
   const QUAL = { max: { w: 3840, h: 2160 }, 1080: { w: 1920, h: 1080 }, 720: { w: 1280, h: 720 } };
   const quality = () => A.settings.vq || "1080";
-  const bitrateFor = (h) => (h >= 2000 ? 16e6 : h >= 1000 ? 8e6 : 4e6);
+  const fps = () => (A.settings.vfps === 60 ? 60 : 30);
+  const bitrateFor = (h, f) => (h >= 2000 ? 16e6 : h >= 1000 ? 8e6 : 4e6) * (f >= 50 ? 1.5 : 1);
   const sessions = () => S.get("va_sess", []);
   const saveSess = () => { if (!sess) return; const all = sessions().filter((x) => x.id !== sess.id); S.set("va_sess", [...all, sess]); lastSave = Date.now(); };
   async function openCam() {
     const q = QUAL[quality()] || QUAL[1080];
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: q.w }, height: { ideal: q.h }, frameRate: { ideal: 30 } }, audio: true });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: q.w }, height: { ideal: q.h }, frameRate: { ideal: fps() } }, audio: true });
     return stream.getVideoTracks()[0].getSettings();
   }
   async function begin(owner, set) {
     const st = await openCam();
     const mime = pickMime();
     const h = Math.min(st.width || 0, st.height || 0) || 720;
-    const opts = { videoBitsPerSecond: bitrateFor(h), audioBitsPerSecond: 128000, videoKeyFrameIntervalDuration: 1000 };
+    const opts = { videoBitsPerSecond: bitrateFor(h, st.frameRate || fps()), audioBitsPerSecond: 128000, videoKeyFrameIntervalDuration: 1000 };
     if (mime) opts.mimeType = mime;
     try { rec = new MediaRecorder(stream, opts); } catch { rec = new MediaRecorder(stream); }
-    sess = { id: "s" + Date.now(), owner, set: set || 0, t0: Date.now(), ts: [], mime: rec.mimeType || mime || "video/webm", w: st.width, h: st.height };
+    sess = { id: "s" + Date.now(), owner, set: set || 0, t0: Date.now(), ts: [], mime: rec.mimeType || mime || "video/webm", w: st.width, h: st.height, fps: Math.round(st.frameRate || 0) || null };
     const my = sess;
     rec.ondataavailable = (e) => {
       if (!e.data.size) return;
@@ -2420,10 +2442,14 @@ ACT.camCut = (d) => CAM.cutLast(+d.s || 60);
 ACT.camMode = (d) => { A.settings.camMode = d.v; saveSettings(); rerender(); };
 const VQ = [["max", "Máxima (4K)", 7.2], ["1080", "Full HD", 3.6], ["720", "HD", 1.8]];
 function vqSeg() {
-  const q = CAM.quality();
-  return `<div class="field"><span>Qualidade do vídeo · cerca de ${String(VQ.find((x) => x[0] === q)?.[2] ?? 3.6).replace(".", ",")} GB por hora</span><div class="seg">${VQ.map(([v, l]) => `<button class="${q === v ? "on" : ""}" data-a="vqSet" data-v="${v}">${l}</button>`).join("")}</div>${q === "max" ? `<p class="small mute">4K só se a câmera do celular permitir; se não, usa a maior que ela tiver. Esquenta mais o aparelho.</p>` : ""}</div>`;
+  const q = CAM.quality(), f = A.settings.vfps === 60 ? 60 : 30;
+  const gb = (VQ.find((x) => x[0] === q)?.[2] ?? 3.6) * (f === 60 ? 1.5 : 1);
+  return `<div class="vqbox"><div class="vqrow"><span class="vqlab">Qualidade</span><div class="seg vqseg">${VQ.map(([v, l]) => `<button class="${q === v ? "on" : ""}" data-a="vqSet" data-v="${v}">${l.replace("Máxima (4K)", "4K")}</button>`).join("")}</div></div>
+    <div class="vqrow"><span class="vqlab">Fluidez</span><div class="seg vqseg"><button class="${f === 30 ? "on" : ""}" data-a="vfpsSet" data-v="30">30 qps</button><button class="${f === 60 ? "on" : ""}" data-a="vfpsSet" data-v="60">60 qps</button></div></div>
+    <p class="small mute vqhint">Cerca de ${gb.toFixed(1).replace(".", ",")} GB por hora.${f === 60 ? " 60 qps deixa ataques e saques mais nítidos ao pausar e em câmera lenta." : ""}${q === "max" ? " 4K só se a câmera permitir e esquenta mais o celular." : ""}${q === "max" && f === 60 ? " Poucos celulares fazem 4K a 60; o app usa o máximo que a câmera aceitar." : ""}</p></div>`;
 }
 ACT.vNoAudio = (d, el) => { A.settings.vNoAudio = el.checked; saveSettings(); toast(el.checked ? "Vídeos sem som: o microfone fica só para a voz" : "Vídeos com som"); };
+ACT.vfpsSet = (d) => { A.settings.vfps = +d.v; saveSettings(); const sh = $("#scrim .sheet"); if (sh && A.route === "jogo") { closeSheet(); ACT.menu?.(); } else rerender(); };
 ACT.vqSet = (d) => { A.settings.vq = d.v; saveSettings(); const sh = $("#scrim .sheet"); if (sh && A.route === "jogo") { closeSheet(); ACT.menu?.(); } else rerender(); };
 ACT.camToggle = async () => { closeSheet(); if (CAM.on()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos dos ralis."); } else await CAM.start(); rerender(); };
 ACT.camFloatHide = () => { A.ui.camHidden = true; CAM.attachPreview(); toast("Mini tela fechada. A gravação continua."); };
@@ -3012,17 +3038,27 @@ function rallyRange(m, st, r) {
 }
 const cutWhen = (c, short) => { const s = c.sid && sessOf(c.sid); return s && c.at ? (short ? mmss(c.at - s.t0) : `no minuto ${mmss(c.at - s.t0)} do vídeo`) : new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
 const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
-function cutChip(c) { return `<button class="btn sm cutchip" data-a="openCut" data-i="${esc(c.id)}">${ic("play")} ${cutWhen(c, true)} · ${c.sec} s</button>`; }
+function cutChip(c) { return `<button class="cutchip" data-a="openCut" data-i="${esc(c.id)}"><span class="cc-t">${ic("play")}${cutWhen(c, true)}</span><span class="cc-d">${c.sec} s</span></button>`; }
+function sessDay(t) { const d = new Date(t), n = new Date(); const same = d.toDateString() === n.toDateString(); const y = new Date(n - 864e5).toDateString() === d.toDateString(); return (same ? "Hoje" : y ? "Ontem" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })) + " · " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); }
 function sessRows(list) {
   const cuts = S.get("va_cuts", []);
-  return list.filter((s) => !s.trimmed).sort((a, b) => b.t0 - a.t0).map((s) => { const mine = cuts.filter((c) => c.sid === s.id).sort((a, b) => (a.at || a.t0) - (b.at || b.t0)); return `<div class="sess stack" style="gap:8px"><div class="row"><span class="grow small">${new Date(s.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · ${Math.max(1, Math.round(((s.t1 || s.ts?.at(-1) || s.t0) - s.t0) / 60000))} min${s.h ? ` · ${Math.max(s.w, s.h) >= 3800 ? "4K" : Math.min(s.w, s.h) >= 1000 ? "Full HD" : "HD"}` : ""} · ${fmtMB(s.bytes)}</span><button class="btn sm" data-a="playSess" data-i="${s.id}">${ic("play")} Assistir</button><button class="btn sm" data-a="dlSess" data-i="${s.id}" aria-label="Baixar completo">${ic("down")}</button><button class="btn sm ghost" data-a="trimSess" data-i="${s.id}" aria-label="Apagar vídeo completo">${ic("trash")}</button></div>
-    ${mine.length ? `<div class="row" style="flex-wrap:wrap;gap:6px"><span class="small mute">Trechos:</span>${mine.map(cutChip).join("")}</div>` : `<p class="small mute">Nenhum trecho marcado nesta gravação.</p>`}</div>`; }).join("");
+  return list.filter((s) => !s.trimmed).sort((a, b) => b.t0 - a.t0).map((s) => {
+    const mine = cuts.filter((c) => c.sid === s.id).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
+    const mins = Math.max(1, Math.round(((s.t1 || s.ts?.at(-1) || s.t0) - s.t0) / 60000));
+    const q = s.h ? (Math.max(s.w, s.h) >= 3800 ? "4K" : Math.min(s.w, s.h) >= 1000 ? "Full HD" : "HD") : "";
+    return `<div class="sess">
+      <div class="sess-h"><div class="grow"><b>${sessDay(s.t0)}</b><span class="small mute">${mins} min${q ? " · " + q : ""}${s.fps ? " · " + s.fps + " qps" : ""} · ${fmtMB(s.bytes)}</span></div>
+        <button class="ibtn" data-a="dlSess" data-i="${s.id}" aria-label="Baixar vídeo completo">${ic("down")}</button><button class="ibtn ghost" data-a="trimSess" data-i="${s.id}" aria-label="Apagar vídeo completo">${ic("trash")}</button></div>
+      <button class="btn sm wide" data-a="playSess" data-i="${s.id}">${ic("play")} Assistir vídeo completo</button>
+      ${mine.length ? `<div class="sess-c"><span class="small mute">${mine.length} ${mine.length === 1 ? "trecho" : "trechos"}</span><div class="cutgrid">${mine.map(cutChip).join("")}</div></div>` : `<p class="small mute" style="margin:0">Nenhum trecho marcado.</p>`}
+    </div>`;
+  }).join("");
 }
 /* trechos cujo vídeo completo já foi apagado continuam acessíveis */
 function orphanCuts(filter) {
   const live = new Set(S.get("va_sess", []).filter((x) => !x.trimmed).map((x) => x.id));
   const list = S.get("va_cuts", []).filter((c) => filter(c) && !(c.sid && live.has(c.sid))).sort((a, b) => b.t0 - a.t0);
-  return list.length ? `<div class="card stack"><b>Trechos guardados</b><p class="small mute">O vídeo completo destes trechos já foi apagado do app.</p><div class="row" style="flex-wrap:wrap;gap:6px">${list.map((c) => (c.sid ? cutChip(c) : `<span class="row" style="gap:6px"><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} ${c.sec} s</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}" aria-label="Baixar">${ic("down")}</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}" aria-label="Apagar">${ic("trash")}</button></span>`)).join("")}</div></div>` : "";
+  return list.length ? `<div class="card stack"><b>Trechos guardados</b><p class="small mute">O vídeo completo destes trechos já foi apagado do app.</p><div class="row" style="flex-wrap:wrap;gap:6px">${list.map((c) => (c.sid ? `<div class="cutgrid">${cutChip(c)}</div>` : `<span class="row" style="gap:6px"><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} ${c.sec} s</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}" aria-label="Baixar">${ic("down")}</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}" aria-label="Apagar">${ic("trash")}</button></span>`)).join("")}</div></div>` : "";
 }
 async function playSessAt(sid, sec) {
   const s = sessOf(sid); const v = String(s?.owner).startsWith("q") ? $("#vplayerQ") : $("#vplayer") || $("#vplayerQ");
@@ -3133,9 +3169,9 @@ async function cutBlob(c) {
 function qSection() {
   const clips = S.get("va_qclips", []);
   const qs = S.get("va_sess", []).filter((x) => String(x.owner).startsWith("q") && !x.trimmed);
-  const rec = `<div class="card stack"><b>Gravar agora</b>${CAM.isQuick() ? "" : vqSeg()}<p class="small mute">Grava o vídeo completo. Durante a gravação, toque em 30s ou 60s para marcar um trecho.</p>${CAM.isQuick() ? `<div class="row"><button class="btn grow" data-a="qCut" data-s="30">${ic("cut")} Cortar 30 s</button><button class="btn grow" data-a="qCut" data-s="60">${ic("cut")} Cortar 60 s</button></div>` : ""}<button class="btn ${CAM.isQuick() ? "no" : "pri"} wide" data-a="recToggle">${ic("video")} ${CAM.isQuick() ? "Parar gravação" : "Começar gravação"}</button></div>`;
+  const rec = `<div class="card stack"><b>Gravar agora</b>${CAM.isQuick() ? "" : vqSeg()}<p class="small mute" style="margin:0">Grava o jogo inteiro. Durante a gravação, toque em 30 s ou 60 s para marcar um trecho.</p>${CAM.isQuick() ? `<div class="row"><button class="btn grow" data-a="qCut" data-s="30">${ic("cut")} Cortar 30 s</button><button class="btn grow" data-a="qCut" data-s="60">${ic("cut")} Cortar 60 s</button></div>` : ""}<button class="btn ${CAM.isQuick() ? "no" : "pri"} wide" data-a="recToggle">${ic("video")} ${CAM.isQuick() ? "Parar gravação" : "Começar gravação"}</button></div>`;
   const oldBtn = clips.length ? `<div class="card row"><span class="grow small mute">${clips.length} vídeos antigos por ponto ocupam espaço no aparelho.</span><button class="btn sm no" data-a="delOldQ">${ic("trash")} Apagar antigos</button></div>` : "";
-  const full = qs.length ? `<div class="card stack"><b>Vídeos completos</b><p class="small mute">Toque num trecho para assistir, ajustar o tamanho ou baixar.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${sessRows(qs)}</div>` : "";
+  const full = qs.length ? `<div class="card stack"><div><b>Vídeos completos</b><p class="small mute" style="margin:4px 0 0">Toque num trecho para assistir, ajustar o tamanho ou baixar.</p></div><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${sessRows(qs)}</div>` : "";
   return rec + full + orphanCuts((c) => String(c.matchId).startsWith("q")) + oldBtn;
 }
 VIEWS.videos = {
