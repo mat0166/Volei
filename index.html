@@ -208,10 +208,12 @@ const E = (() => {
       st.waitingSet = false;
       openRally();
     };
+    const safeCourt = (s) => { try { return courtOf(st.lu[s], st.rot[s], st.serving === s, cfg).map((x) => x.pid || null); } catch { return []; } };
     const openRally = () => {
       st.rally = {
         i: st.rallies.length, set: st.cur, server: st.serving, evs: [],
         sp: { us: setterPos(st.lu.us.start, st.rot.us), them: setterPos(st.lu.them.start, st.rot.them) },
+        court: { us: safeCourt("us"), them: safeCourt("them") },
         before: { us: st.sets[st.cur].us, them: st.sets[st.cur].them },
       };
     };
@@ -472,6 +474,39 @@ const E = (() => {
     }
     return out;
   }
+  /** Erros que deram ponto ao adversário: não forçados (do próprio time) x forçados (pela jogada do adversário). */
+  function errorTypes(rallies, side) {
+    const o = { nf: {}, f: {}, nfT: 0, fT: 0 };
+    for (const r of rallies) {
+      if (r.win === side) continue;
+      const ev = r.evs.find((e) => e.id === r.endEv);
+      if (!ev || ev.t !== "act" || ev.side !== side || ev.r !== "e") continue;
+      let k, forced;
+      if (ev.sk === "Ataque" && ev.d === "bloqueado") { k = "Ataque bloqueado"; forced = true; }
+      else if (ev.sk === "Passe") { k = "Erro de recepção"; forced = true; }
+      else if (ev.sk === "Defesa") { k = "Erro de defesa"; forced = true; }
+      else if (ev.sk === "Saque") { k = "Erro de saque"; forced = false; }
+      else if (ev.sk === "Ataque") { k = ev.d === "rede" ? "Ataque na rede" : "Ataque fora"; forced = false; }
+      else if (ev.d === "falta") { k = "Faltas (rede, invasão, dois toques)"; forced = false; }
+      else { k = "Outros erros (" + ev.sk.toLowerCase() + ")"; forced = false; }
+      const b = forced ? o.f : o.nf; b[k] = (b[k] || 0) + 1; forced ? o.fT++ : o.nfT++;
+    }
+    return o;
+  }
+  /** Ações por posição de quadra (P1..P6) no momento do rali: ataque, recepção e saque. */
+  function zones(rallies, side) {
+    const z = {}; for (let p = 1; p <= 6; p++) z[p] = { atk: { p: 0, e: 0, j: 0, t: 0 }, pas: { A: 0, B: 0, C: 0, e: 0, t: 0 } };
+    for (const r of rallies) {
+      const ct = r.court?.[side]; if (!ct?.length) continue;
+      for (const ev of r.evs) {
+        if (ev.t !== "act" || ev.side !== side || !ev.pid) continue;
+        const pos = ct.indexOf(ev.pid) + 1; if (pos < 1) continue;
+        if (ev.sk === "Ataque") { const a = z[pos].atk; a[ev.r] = (a[ev.r] || 0) + 1; a.t++; }
+        if (ev.sk === "Passe") { const a = z[pos].pas; a.t++; if (ev.r === "e") a.e++; else a[ev.gr || "B"]++; }
+      }
+    }
+    return z;
+  }
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const net = (L) => (L.t ? Math.round(((L.p - L.e) / L.t) * 100) : 0);
   const passIndex = (L) => { const n = L.A + L.B + L.C + L.e; return n ? Math.round(((L.A * 3 + L.B * 2 + L.C) / (n * 3)) * 100) : 0; };
@@ -517,7 +552,7 @@ const E = (() => {
     ROLES, ROLE_NAME, ROLE_SHORT, KIND, POS_LABEL, SKILLS, GRADED, uid, other, clone, mod6,
     setterPos, rolesAt, courtOf, isBack, setTarget, setsNeeded, pointOf, replay, replayCached, eventSets,
     REC, BASEPOS, SERVER_SPOT, formation, overlapFaults,
-    playerLines, teamLine, origins, phases, sideoutByPass, byRotation, highlights, pct, net, passIndex,
+    playerLines, teamLine, origins, phases, sideoutByPass, byRotation, highlights, pct, net, passIndex, errorTypes, zones,
     newLineup, lineupComplete, autoLineup,
   };
 })();
@@ -1881,7 +1916,7 @@ VIEWS.jogo = {
           ${full ? `<div class="seg sides"><button class="${side === "us" ? "on" : ""}" data-a="side" data-s="us">${esc(m.teams.us.name)}</button><button class="${side === "them" ? "on" : ""}" data-a="side" data-s="them">${esc(m.teams.them.name)}</button></div>` : ""}
           ${side === "us" ? `<div class="seg ph">${PHASES.map(([k, l]) => `<button class="${phase === k ? "on" : ""}" data-a="phase" data-k="${k}">${l}</button>`).join("")}</div>` : ""}
           <button class="btn sm ghost" data-a="flip" aria-label="Inverter quadra">${ic("swap")}</button>
-          ${CAM.on() ? `<span class="chip recchip">${ic("rec")} Gravando</span>${CAM.mode() === "jogo" ? `<button class="btn sm" data-a="camCut" data-s="30">Cortar 30 s</button><button class="btn sm pri" data-a="camCut" data-s="60">Cortar 60 s</button>` : ""}` : ""}
+
         </div>
         ${courtHTML(st, side)}
       </section>
@@ -2128,9 +2163,6 @@ ACT.menu = () => {
     <button class="btn" data-a="log">${ic("list")} Lances e correções</button>
     <button class="btn" data-a="fixOpen">${ic("edit")} Ajustar placar / saque / rodízio</button>
     <button class="btn" data-a="lrSwap">${ic("swap")} Quadra à ${G().flipLR ? "direita" : "esquerda"}</button>
-    ${CAM.supported() && !CAM.on() ? vqSeg() : ""}
-    ${CAM.supported() ? `<button class="btn ${CAM.on() ? "no" : ""}" data-a="camToggle">${ic("video")} ${CAM.on() ? "Parar gravação" : "Gravar vídeo da partida"}</button>` : `<p class="small mute">Gravação de vídeo: disponível no app instalado (fora do Claude).</p>`}
-    ${CAM.on() ? `<button class="btn" data-a="camPrevT">${ic("eye")} ${A.ui.camHidden ? "Mostrar" : "Esconder"} câmera</button>` : ""}
     <button class="btn" data-a="nav" data-r="voz">${ic("mic")} Comandos de voz</button>
     <button class="btn" data-a="endSetAsk">${ic("flag")} Encerrar set agora</button>
     <button class="btn no" data-a="endMatchAsk">${ic("flag")} Encerrar partida</button>
@@ -2336,7 +2368,7 @@ const CAM = (() => {
   const supported = () => !IN_FRAME && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
   const pickMime = () => ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
   const QUAL = { max: { w: 3840, h: 2160 }, 1080: { w: 1920, h: 1080 }, 720: { w: 1280, h: 720 } };
-  const quality = () => A.settings.vq || "1080";
+  const quality = () => (A.settings.vq === "720" ? "720" : "1080");
   const fps = () => (A.settings.vfps === 60 ? 60 : 30);
   const bitrateFor = (h, f) => (h >= 2000 ? 16e6 : h >= 1000 ? 8e6 : 4e6) * (f >= 50 ? 1.5 : 1);
   const sessions = () => S.get("va_sess", []);
@@ -2452,13 +2484,13 @@ const CAM = (() => {
 
 ACT.camCut = (d) => CAM.cutLast(+d.s || 60);
 ACT.camMode = (d) => { A.settings.camMode = d.v; saveSettings(); rerender(); };
-const VQ = [["max", "Máxima (4K)", 7.2], ["1080", "Full HD", 3.6], ["720", "HD", 1.8]];
+const VQ = [["1080", "Full HD", 3.6], ["720", "HD", 1.8]];
 function vqSeg() {
   const q = CAM.quality(), f = A.settings.vfps === 60 ? 60 : 30;
   const gb = (VQ.find((x) => x[0] === q)?.[2] ?? 3.6) * (f === 60 ? 1.5 : 1);
-  return `<div class="vqbox"><div class="vqrow"><span class="vqlab">Qualidade</span><div class="seg vqseg">${VQ.map(([v, l]) => `<button class="${q === v ? "on" : ""}" data-a="vqSet" data-v="${v}">${l.replace("Máxima (4K)", "4K")}</button>`).join("")}</div></div>
+  return `<div class="vqbox"><div class="vqrow"><span class="vqlab">Qualidade</span><div class="seg vqseg">${VQ.map(([v, l]) => `<button class="${q === v ? "on" : ""}" data-a="vqSet" data-v="${v}">${l}</button>`).join("")}</div></div>
     <div class="vqrow"><span class="vqlab">Fluidez</span><div class="seg vqseg"><button class="${f === 30 ? "on" : ""}" data-a="vfpsSet" data-v="30">30 qps</button><button class="${f === 60 ? "on" : ""}" data-a="vfpsSet" data-v="60">60 qps</button></div></div>
-    <p class="small mute vqhint">Cerca de ${gb.toFixed(1).replace(".", ",")} GB por hora.${f === 60 ? " 60 qps deixa ataques e saques mais nítidos ao pausar e em câmera lenta." : ""}${q === "max" ? " 4K só se a câmera permitir e esquenta mais o celular." : ""}${q === "max" && f === 60 ? " Poucos celulares fazem 4K a 60; o app usa o máximo que a câmera aceitar." : ""}</p></div>`;
+    <p class="small mute vqhint">Cerca de ${gb.toFixed(1).replace(".", ",")} GB por hora.${f === 60 ? " 60 qps deixa ataques e saques mais nítidos ao pausar e em câmera lenta." : ""}</p></div>`;
 }
 ACT.vNoAudio = (d, el) => { A.settings.vNoAudio = el.checked; saveSettings(); toast(el.checked ? "Vídeos sem som: o microfone fica só para a voz" : "Vídeos com som"); };
 ACT.vfpsSet = (d) => { A.settings.vfps = +d.v; saveSettings(); const sh = $("#scrim .sheet"); if (sh && A.route === "jogo") { closeSheet(); ACT.menu?.(); } else rerender(); };
@@ -2875,12 +2907,37 @@ VIEWS.relatorio = {
           <div class="rot">${rotRows.map(([n, o]) => `<div class="rr ${worst && worst[0] === n ? "bad" : ""}"><span class="num">P${n}</span>
             <span class="rbar"><i class="l" style="width:${(o.l / maxRot) * 100}%"></i><i class="w" style="width:${(o.w / maxRot) * 100}%"></i></span>
             <span class="small">${o.w}–${o.l}<br><span class="mute">SO ${E.pct(o.so[0], o.so[1])}% · BP ${E.pct(o.bp[0], o.bp[1])}%</span></span></div>`).join("")}</div></div>
-        <div class="card"><h3>Side-out pela qualidade do passe</h3><p class="small mute">Quanto viramos a bola depois de cada tipo de passe.</p>
-          ${bars(Object.entries(so).filter(([, v]) => v[1]).map(([k, v]) => [k === "Sem nota" ? "Sem passe registrado" : "Passe " + k, E.pct(v[0], v[1]), `${E.pct(v[0], v[1])}% (${v[0]}/${v[1]})`, k === "A" ? "g" : k === "Erro" ? "r" : ""]), 100)}
+        <div class="card"><h3>Side-out pela qualidade do passe</h3>${(() => { const graded = ["A", "B", "C", "Erro"].reduce((n, k) => n + so[k][1], 0), none = so["Sem nota"][1];
+          return graded >= 3 ? `<p class="small mute">Quanto viramos a bola depois de cada tipo de passe.${none ? ` ${none} recepções sem nota de passe ficaram de fora.` : ""}</p>${bars(["A", "B", "C", "Erro"].filter((k) => so[k][1]).map((k) => [k === "Erro" ? "Erro de passe" : "Passe " + k, E.pct(so[k][0], so[k][1]), `${E.pct(so[k][0], so[k][1])}% (${so[k][0]}/${so[k][1]})`, k === "A" ? "g" : k === "Erro" ? "r" : ""]), 100)}`
+            : `<p class="small mute">Poucas recepções com nota (A, B ou C) nesta seleção. Marque a nota do passe no lance (ex.: “Pedro passe A”) para ver esta análise.</p><p class="small">Side-out geral: <b>${E.pct(ph.k1w, ph.k1)}%</b> (${ph.k1w}/${ph.k1})</p>`; })()}
         </div>
         <div class="card"><h3>Origem dos nossos pontos</h3><p class="small mute">Registre o motivo com Ponto, Ace ou Bloqueio no painel para aparecer aqui.</p>${bars(Object.entries(orU).map(([k, v]) => [k === "Outros" ? "Sem motivo registrado" : k, v, v, "g"]), Math.max(1, ...Object.values(orU)))}</div>
         <div class="card"><h3>Origem dos pontos deles</h3>${bars(Object.entries(orT).map(([k, v]) => [k === "Erro do adversário" ? "Erros nossos" : k === "Outros" ? "Sem motivo registrado" : k, v, v, "r"]), Math.max(1, ...Object.values(orT)))}</div>
       </div>
+      ${(() => {
+        const zo = E.zones(rallies, "us"), er = E.errorTypes(rallies, "us"), erT = E.errorTypes(rallies, "them");
+        const cell = (p, kind) => {
+          if (kind === "atk") { const a = zo[p].atk; const ef = a.t ? Math.round(((a.p - a.e) / a.t) * 100) : null;
+            return `<div class="zc ${ef == null ? "nz" : ef >= 30 ? "z3" : ef >= 10 ? "z2" : ef >= 0 ? "z1" : "z0"}"><span class="zp">P${p}</span>${a.t ? `<b>${ef}%</b><small>${a.p} pts · ${a.e} err · ${a.t} atq</small>` : `<small>sem ataques</small>`}</div>`; }
+          const a = zo[p].pas; const ix = a.t ? E.passIndex({ A: a.A, B: a.B, C: a.C, e: a.e }) : null;
+          return `<div class="zc ${ix == null ? "nz" : ix >= 70 ? "z3" : ix >= 55 ? "z2" : ix >= 40 ? "z1" : "z0"}"><span class="zp">P${p}</span>${a.t ? `<b>${ix}</b><small>${a.A} A · ${a.B} B · ${a.C} C · ${a.e} err</small>` : `<small>sem passes</small>`}</div>`; };
+        const court = (kind) => `<div class="zcourt"><div class="znet">rede</div>${[4, 3, 2, 5, 6, 1].map((p) => cell(p, kind)).join("")}</div>`;
+        const anyAtk = Object.values(zo).some((x) => x.atk.t), anyPas = Object.values(zo).some((x) => x.pas.t);
+        const errBars = (o, cls) => bars(Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v, v, cls]), Math.max(1, ...Object.values(o)));
+        return `<div class="grid2">
+          <div class="card"><h3>Ataque por posição de quadra</h3><p class="small mute">Onde o atacante estava no rali. Entrada = P4, meio = P3, saída = P2, fundo = P1/P6/P5. Número = eficiência (pontos − erros) ÷ ataques.</p>${anyAtk ? court("atk") : `<p class="small mute">Sem ataques com atleta registrado.</p>`}</div>
+          <div class="card"><h3>Recepção por posição de quadra</h3><p class="small mute">Índice de passe (0–100) de quem recebeu em cada posição.</p>${anyPas ? court("pas") : `<p class="small mute">Sem recepções com atleta registrado.</p>`}</div>
+          <div class="card"><h3>Nossos erros que deram ponto</h3><p class="small mute">Não forçados: <b class="them">${er.nfT}</b> · Forçados pelo adversário: <b>${er.fT}</b></p>
+            ${er.nfT + er.fT ? `${er.nfT ? `<p class="small" style="margin:8px 0 2px">Não forçados (dava para evitar)</p>${errBars(er.nf, "r")}` : ""}${er.fT ? `<p class="small" style="margin:8px 0 2px">Forçados (mérito do adversário)</p>${errBars(er.f, "")}` : ""}` : `<p class="small mute">Nenhum erro nosso registrado como fim de rali.</p>`}</div>
+          <div class="card"><h3>Erros deles que nos deram ponto</h3><p class="small mute">Não forçados: <b class="us">${erT.nfT}</b> · Forçados por nós: <b>${erT.fT}</b></p>
+            ${erT.nfT + erT.fT ? `${erT.nfT ? errBars(erT.nf, "g") : ""}${erT.fT ? `<p class="small" style="margin:8px 0 2px">Forçados por nós</p>${errBars(erT.f, "g")}` : ""}` : `<p class="small mute">Nenhum erro deles registrado como fim de rali.</p>`}</div>
+        </div>
+        <style>.zcourt{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--court);border:3px solid var(--line);border-radius:6px;padding:4px;position:relative;margin-top:8px}
+          .znet{grid-column:1/-1;text-align:center;font-size:11px;font-weight:700;color:#fff;background:#14213F;border-radius:4px;padding:2px}
+          .zc{display:grid;gap:1px;justify-items:center;text-align:center;padding:8px 4px;border-radius:6px;min-height:68px;align-content:center;color:#fff}
+          .zc .zp{font-size:11px;font-weight:700;opacity:.85}.zc b{font-size:20px;font-family:var(--num);line-height:1.1}.zc small{font-size:10.5px;opacity:.95}
+          .zc.z3{background:#0E8A55}.zc.z2{background:#4F9A3A}.zc.z1{background:#B07A12}.zc.z0{background:#B3261E}.zc.nz{background:rgba(10,23,51,.55)}</style>`;
+      })()}
       ${hl.length ? `<section class="card"><h3>Destaques</h3><div class="hls">${hl.map(([t, p, s]) => `<div class="hl"><span class="small mute">${t}</span><b>${esc(plabel(p))}</b><span class="small">${esc(s)}</span></div>`).join("")}</div></section>` : ""}
       <section class="card"><h3>Atletas</h3><p class="small mute">Números absolutos primeiro, depois o percentual. Pontos, erros e saldo contam só ataque, saque e bloqueio. Toque no atleta para ver tudo.</p>
         <div class="scroll"><table class="pt"><thead><tr><th>Atleta</th><th>Pts</th><th>Erros</th><th>Saldo</th><th>Ataque</th><th>Saque</th><th>Passe</th><th>Bloq.</th><th>Def.</th></tr></thead><tbody>
@@ -3223,7 +3280,7 @@ VIEWS.videos = {
           <div class="row"><b class="grow">${ms.length ? "Jogo gravado pelo app" : clips.length ? `${clips.length} ralis gravados pelo app` : "Sem gravação do app nesta partida"}</b>
             <button class="btn sm" data-a="extPick">${ic("video")} ${ext ? "Trocar vídeo" : "Usar vídeo da câmera do celular"}</button></div>
           ${ms.length ? sessRows(ms) : ""}
-          <p class="small mute">${ms.length ? "Cada rali abaixo sai da gravação do jogo. O vídeo completo fica no app; toque em Baixar completo para passar ao PC." : clips.length ? "Cada rali já está separado em um arquivo." : CAM.supported() ? "Para gravar pelo app, abra o menu do jogo e toque em “Gravar vídeo da partida”." : "A gravação pelo app funciona no app instalado. Aqui você pode usar um vídeo filmado com a câmera do celular."}
+          <p class="small mute">${ms.length ? "Cada rali abaixo sai da gravação do jogo. O vídeo completo fica no app; toque em Baixar completo para passar ao PC." : clips.length ? "Cada rali já está separado em um arquivo." : "Para ver cada rali em vídeo, filme o jogo com a câmera do celular e toque em “Usar vídeo da câmera do celular” para sincronizar." || "A gravação pelo app funciona no app instalado. Aqui você pode usar um vídeo filmado com a câmera do celular."}
             ${ext ? (synced ? " Vídeo externo sincronizado." : " Agora sincronize: pause o vídeo no exato momento em que um ponto termina e escolha esse ponto abaixo.") : ""}</p>
           <video id="vplayer" controls playsinline style="width:100%;max-height:56dvh;background:#000;border-radius:12px;${ext || A.ui.playing ? "" : "display:none"}"></video>
           ${ext && !synced ? `<label class="field"><span>Esse momento do vídeo é o fim de qual ponto?</span><select id="syncSel">${st.rallies.map((r) => `<option value="${r.i}">Set ${r.set + 1} · ${r.after.us}–${r.after.them} · ponto ${r.win === "us" ? "nosso" : "deles"}</option>`).join("")}</select></label><button class="btn pri" data-a="syncDo">Sincronizar aqui</button>` : ""}
