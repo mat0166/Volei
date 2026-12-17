@@ -2916,10 +2916,12 @@ ACT.evDel = async () => {
 
 /* ------------------------------ VÍDEOS ------------------------------ */
 function qSection() {
+  const clips = S.get("va_qclips", []);
   const cuts = S.get("va_cuts", []).filter((c) => String(c.matchId).startsWith("q")).sort((a, b) => b.t0 - a.t0);
-  if (!cuts.length) return "";
+  if (!cuts.length && !clips.length) return "";
+  const oldBtn = clips.length ? `<div class="row"><span class="grow small mute">${clips.length} vídeos antigos por ponto ocupam espaço no aparelho.</span><button class="btn sm no" data-a="delOldQ">${ic("trash")} Apagar antigos</button></div>` : "";
   const cutRows = cuts.map((c) => `<div class="row"><span class="grow small">Corte de ${c.sec} s · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} Assistir</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}">${ic("down")} Baixar</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}">${ic("trash")}</button></div>`).join("");
-  return `<div class="card stack"><b>Cortes do telão</b><p class="small mute">Cortes feitos por voz (corta, clipe, corte, gravou, gravo, gravação: 45 s) ou pelos botões 30s e 60s.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${cutRows}</div>`;
+  return `<div class="card stack"><b>Cortes do telão</b><p class="small mute">Cortes feitos por voz (corta, clipe, corte, gravou, gravo, gravação: 45 s) ou pelos botões 30s e 60s.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${cutRows}${oldBtn}</div>`;
 }
 VIEWS.videos = {
   html() {
@@ -3082,6 +3084,7 @@ ACT.dlQ = async (d) => {
   const ext = r.blob.type.includes("mp4") ? "mp4" : "webm";
   await saveFile(`telao-${slug(c.label)}-${new Date(c.t0).toTimeString().slice(0, 5).replace(":", "h")}.${ext}`, r.blob, r.blob.type);
 };
+ACT.delOldQ = async () => { if (!(await ask("Apagar os vídeos antigos do telão?", "Os vídeos gravados ponto a ponto serão apagados do aparelho. Não dá para recuperar.", "Apagar", true))) return; for (const c of S.get("va_qclips", [])) await VDB.del(c.id).catch(() => {}); S.set("va_qclips", []); toast("Vídeos antigos apagados"); rerender(); };
 ACT.delQ = async (d) => { await VDB.del(d.i).catch(() => {}); S.set("va_qclips", S.get("va_qclips", []).filter((x) => x.id !== d.i)); rerender(); };
 ACT.delCut = (d) => { S.set("va_cuts", S.get("va_cuts", []).filter((x) => x.id !== d.i)); rerender(); };
 ACT.playAll = () => { const btns = [...document.querySelectorAll("[data-a=playR]")].map((b) => +b.dataset.i); playQueue(btns.reverse().length ? btns.sort((a, b) => a - b) : []); };
