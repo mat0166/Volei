@@ -3619,7 +3619,7 @@ const TR = {
   snap() { const t = TR.st(); t.h.push(JSON.stringify([t.us, t.th, t.r, t.ask, t.w, t.done])); if (t.h.length > 200) t.h.shift(); },
   fan(cls = "") { return `<div class="trfan ${cls}" aria-hidden="true">${TR.CARDS.map(([r, s, red], i) => `<span class="trcd ${red ? "red" : ""}" style="--i:${i}"><span class="r">${r}<br>${s}</span><span class="c">${s}</span></span>`).join("")}</div>`; },
   dur(ms) { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; },
-  clock() { const t = TR.st(); return t.t0 ? `<span class="trclock" data-trclock>${ic("clock")} ${TR.dur(Date.now() - t.t0)}</span>` : ""; },
+  clock() { const t = TR.st(); const g = t.g0 || t.t0; return g ? `<span class="trclock" data-trclock>${ic("clock")} ${TR.dur(Date.now() - g)}</span>` : ""; },
   sticks(n) { let o = "", k = 0; while (k < n) { const g = Math.min(3, n - k); o += `<span class="trgrp">${'<i class="trstk"></i>'.repeat(g)}</span>`; k += g; } return `<div class="trsticks">${o}</div>`; },
 };
 
@@ -3751,7 +3751,7 @@ VIEWS.truco = {
     if (b) b.oninput = () => { t.b = b.value.trim() || "Eles"; TR.save(); };
   },
 };
-setInterval(() => { if (A.route !== "truco") return; const t = TR.st(); if (!t.t0 || t.done) return; document.querySelectorAll("[data-trclock]").forEach((el) => { const sv = el.querySelector("svg")?.outerHTML || ""; el.innerHTML = sv + " " + TR.dur(Date.now() - t.t0); }); }, 1000);
+setInterval(() => { if (A.route !== "truco") return; const t = TR.st(); const g = t.g0 || t.t0; if (!g || t.done) return; document.querySelectorAll("[data-trclock]").forEach((el) => { const sv = el.querySelector("svg")?.outerHTML || ""; el.innerHTML = sv + " " + TR.dur(Date.now() - g); }); }, 1000);
 if (!window.__trRot) { window.__trRot = true; matchMedia("(orientation:landscape)").addEventListener?.("change", () => A.route === "truco" && rerender()); }
 
 ACT.goTruco = () => { TR.st(); go("truco"); };
@@ -3779,7 +3779,7 @@ ACT.trM11 = (d) => {
   TR.save(); rerender();
 };
 ACT.trUndo = () => { const t = TR.st(); const x = t.h.pop(); if (!x) { toast("Nada para desfazer"); return; } const [us, th, r, ask, w, done] = JSON.parse(x); Object.assign(t, { us, th, r, ask, w, done, m11: false }); if (!done) t.doneAt = null; FX.play("undo"); TR.save(); rerender(); };
-ACT.trReset = async () => { if (!(await ask("Zerar o placar do truco?", "Os pontos deste jogo voltam para 0.", "Zerar", true))) return; const t = TR.st(); TR.snap(); Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null }); TR.save(); rerender(); };
+ACT.trReset = async () => { if (!(await ask("Zerar o placar do truco?", "Os pontos deste jogo voltam para 0.", "Zerar", true))) return; const t = TR.st(); TR.snap(); Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null, g0: Date.now(), doneAt: null }); TR.save(); rerender(); };
 ACT.trNext = () => { const t = TR.st(); const over = t.bo === 1 || t.w[t.done] >= 2; Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null, h: [], g0: Date.now(), doneAt: null }); if (over) { t.w = { us: 0, th: 0 }; t.t0 = Date.now(); } TR.save(); rerender(); };
 ACT.trMenu = () => {
   const t = TR.st();
