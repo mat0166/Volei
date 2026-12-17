@@ -2285,7 +2285,7 @@ ACT.mic = async () => {
 /* ------------------------------ câmera por rali ------------------------------ */
 const CAM = (() => {
   let stream = null, recd = null, chunks = [], seg = null, on = false, mime = "";
-  let segRec = null, segTimer = null, segN = 0, saved = 0;
+  let segRec = null, segTimer = null, segN = 0, saved = 0, segOwner = null;
   const supported = () => !IN_FRAME && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
   const pickMime = () => ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
   const mode = () => A.settings.camMode || "rali";
@@ -2312,16 +2312,16 @@ const CAM = (() => {
   }
   /* modo jogo: trechos contínuos de 10 s, cada um tocável sozinho */
   function startSeg() {
-    const m = M(); const st = ST();
-    const n = ++segN, t0 = Date.now(), set = st.cur;
+    const own = segOwner || { id: "avulso", set: 0 };
+    const n = ++segN, t0 = Date.now(), set = own.set;
     const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2_500_000 } : undefined);
     const parts = [];
     rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
     rec.onstop = () => {
       if (!parts.length) return;
       const blob = new Blob(parts, { type: rec.mimeType || mime || "video/webm" });
-      const id = "seg:" + m.id + ":" + String(n).padStart(6, "0") + ":" + t0;
-      const meta = { id, matchId: m.id, n, t0, t1: Date.now(), set, mime: blob.type };
+      const id = "seg:" + own.id + ":" + String(n).padStart(6, "0") + ":" + t0;
+      const meta = { id, matchId: own.id, n, t0, t1: Date.now(), set, mime: blob.type };
       VDB.put({ ...meta, kind: "seg", blob }).then(() => {
         S.set("va_segs", [...S.get("va_segs", []), meta]);
         if (++saved % 10 === 0 && navigator.storage?.estimate) navigator.storage.estimate().then((e) => { const free = (e.quota - e.usage) / 1048576; if (free < 300) toast(`Pouco espaço: ${Math.round(free)} MB livres`, "bad", 6000); }).catch(() => {});
@@ -2337,11 +2337,11 @@ const CAM = (() => {
     try { old?.stop(); } catch {}
   }
   function cutLast(sec = 60) {
-    const m = M();
-    const all = S.get("va_segs", []).filter((x) => x.matchId === m.id).sort((a, b) => a.t0 - b.t0);
+    const mid = segOwner?.id;
+    const all = S.get("va_segs", []).filter((x) => x.matchId === mid).sort((a, b) => a.t0 - b.t0);
     const pick = all.slice(-Math.ceil(sec / 10));
     if (!pick.length) { toast(on ? "Espere o primeiro trecho terminar (10 s)" : "Grave o jogo antes de cortar", "bad"); return; }
-    const c = { id: "cut:" + m.id + ":" + Date.now(), matchId: m.id, sec, t0: pick[0].t0, t1: pick.at(-1).t1, segs: pick.map((x) => x.id) };
+    const c = { id: "cut:" + mid + ":" + Date.now(), matchId: mid, sec, t0: pick[0].t0, t1: pick.at(-1).t1, segs: pick.map((x) => x.id) };
     S.set("va_cuts", [...S.get("va_cuts", []), c]);
     FX.play("neutral"); toast(`Corte de ${sec} s salvo em Vídeos`, "good", 3000);
   }
@@ -2376,6 +2376,8 @@ const CAM = (() => {
       navigator.storage?.persist?.().catch(() => {});
       qSess = { id: "q" + Date.now(), n: 0 };
       qBegin();
+      segOwner = { id: qSess.id, set: 0 };
+      segRec = startSeg(); segTimer = setInterval(rotate, 10000);
       toast("Gravando o telão: cada ponto vira um vídeo", "good", 3500);
     } catch { toast("Não foi possível abrir a câmera", "bad"); on = false; }
   }
@@ -2387,6 +2389,7 @@ const CAM = (() => {
         mime = pickMime(); on = true;
         navigator.storage?.persist?.().catch(() => {});
         if (mode() === "jogo") {
+          segOwner = { id: M().id, set: ST().cur };
           segRec = startSeg(); segTimer = setInterval(rotate, 10000);
           toast("Gravando o jogo inteiro. Toque em Cortar 60 s quando quiser.", "good", 4000);
         } else { begin(); toast("Gravando: cada rali vira um vídeo separado", "good", 3500); }
@@ -2412,7 +2415,7 @@ const CAM = (() => {
 })();
 ACT.camCut = (d) => CAM.cutLast(+d.s || 60);
 ACT.camMode = (d) => { A.settings.camMode = d.v; saveSettings(); rerender(); };
-ACT.camToggle = async () => { closeSheet(); if (CAM.on()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos dos ralis."); } else await CAM.start(); rerender(); };
+ACT.camToggle = async () => { closeSheet(); if (!CAM.on() && !MIC.isOn()) MIC.start(handleVoice, voicePartial); if (CAM.on()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos dos ralis."); } else await CAM.start(); rerender(); };
 ACT.camPrevT = () => { G().camShow = G().camShow === false; closeSheet(); rerender(); };
 
 /* ===================== PLACAR TELÃO ===================== */
@@ -2474,9 +2477,9 @@ VIEWS.placar = {
         <span class="qci small">${q.sets.map((s) => (q.swapped ? `${s[1]}–${s[0]}` : `${s[0]}–${s[1]}`)).join("  ")}</span>
         <div class="qbtns">
           <button data-a="qUndo" aria-label="Desfazer">${ic("undo")}</button>
+          <button data-a="qReset" aria-label="Zerar placar">${ic("trash")}</button>
           <button data-a="qSwap" aria-label="Trocar lados">${ic("swap")}</button>
           <button data-a="qRec" class="${CAM.isQuick() ? "on" : ""}" aria-label="Gravar vídeo dos pontos">${ic("video")}</button>
-          <button data-a="qMic" class="${MIC.isOn() ? "on" : ""}" data-micstate="${MIC.state()}" aria-label="Voz">${ic(MIC.isOn() ? "mic" : "micoff")}</button>
           <button data-a="qCfg" aria-label="Ajustes">${ic("gear")}</button>
           <button data-a="qExit" aria-label="Sair">${ic("x")}</button>
         </div>
@@ -2496,8 +2499,8 @@ VIEWS.placar = {
         if (y0 == null) return;
         const dy = e.clientY - y0, dx = Math.abs(e.clientX - x0);
         y0 = null;
-        if (dy > 70 && dx < 120) qMinus(el.dataset.side);
-        else if (Math.abs(dy) < 25 && dx < 25 && Date.now() - t0 < 900) qAdd(el.dataset.side);
+        if (dy > 60 && dx < 120) qAdd(el.dataset.side);
+        else if (dy < -60 && dx < 120) qMinus(el.dataset.side);
       };
       el.addEventListener("pointerup", end);
       el.addEventListener("pointercancel", () => { y0 = null; el.classList.remove("press"); });
@@ -2514,7 +2517,7 @@ body[data-route=placar]{overflow:hidden;background:#000}
 .qs.dark .qh.us{background:#04130C;color:#2CF29F}.qs.dark .qh.them{background:#180403;color:#FF5A4E}
 .qn{font-family:var(--num);font-weight:800;font-size:clamp(26px,7vh,60px);line-height:1;display:flex;align-items:center;gap:12px;max-width:100%;text-align:center}
 .qsv .ico{width:clamp(28px,7vh,54px);height:clamp(28px,7vh,54px);stroke-width:2.5}
-.qv{font-weight:800;line-height:.8;font-size:min(92vh,52vw);letter-spacing:-.04em}
+.qv{font-weight:800;line-height:.8;font-size:min(100vh,60vw);letter-spacing:-.04em}
 .qsets{display:flex;gap:10px}.qsets i{width:clamp(14px,3.4vh,26px);aspect-ratio:1;border-radius:50%;border:3px solid currentColor;opacity:.55}.qsets i.on{background:currentColor;opacity:1}
 .qc{background:#0A1733;color:#fff;display:grid;align-content:center;justify-items:center;gap:8px;padding:10px 12px;min-width:120px}
 .qcs{font-size:clamp(34px,9vh,64px);font-weight:800}.qcs span{opacity:.5;margin:0 6px;font-size:.6em}
@@ -2526,7 +2529,7 @@ body[data-route=placar]{overflow:hidden;background:#000}
 .qflash b{font-family:var(--num);font-size:clamp(34px,10vh,80px)}.qflash span{font-size:clamp(60px,22vh,180px);font-weight:800;color:var(--ball)}
 @media (orientation:portrait){
   .qs{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
-  .qv{font-size:min(46vh,78vw)}.qc{grid-auto-flow:column;min-width:0;gap:12px}.qbtns{grid-auto-flow:column}.qbtns button{width:44px;height:44px}
+  .qv{font-size:min(52vh,88vw)}.qc{grid-auto-flow:column;min-width:0;gap:12px}.qbtns{grid-auto-flow:column}.qbtns button{width:44px;height:44px}
 }`;
 function qsSetup() {
   const q = Q();
@@ -2573,11 +2576,13 @@ function qVoice(alts) {
   if (!c || r.kind === "none") { FX.play("fail"); return; }
   if (c.type === "point") qAdd(c.to);
   else if (c.type === "undo") qUndo();
+  else if (c.type === "cut") CAM.cutLast(Math.min(120, Math.max(10, c.sec || 60)));
+  else if (c.type === "camOn") { if (!CAM.isQuick()) ACT.qRec(); }
   else if (c.type === "query") { const q = Q(); const w = qWon(q); FX.say(`${q.nameUs} ${q.us}, ${q.nameThem} ${q.them}. Sets ${w.us} a ${w.them}`, true); }
   else FX.play("fail");
 }
 
-ACT.qRec = async () => { FX.unlock(); if (CAM.isQuick()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos, em Gravações do telão."); rerender(); return; } if (!CAM.supported()) { toast("Gravação disponível no app instalado", "bad"); return; } if (CAM.on()) { toast("Pare a gravação do jogo antes de gravar o telão", "bad"); return; } await CAM.startQuick(); rerender(); };
+ACT.qRec = async () => { FX.unlock(); if (CAM.isQuick()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos, em Gravações do telão."); rerender(); return; } if (!CAM.supported()) { toast("Gravação disponível no app instalado", "bad"); return; } if (CAM.on()) { toast("Pare a gravação do jogo antes de gravar o telão", "bad"); return; } if (!MIC.isOn()) MIC.start(qVoice, () => {}); await CAM.startQuick(); rerender(); };
 
 /* ===================== HISTÓRICO, RELATÓRIO, LANCES, VÍDEO, VOZ, AJUSTES ===================== */
 const getMatch = (id) => (A.live && A.live.id === id ? A.live : loadMatch(id));
@@ -2911,7 +2916,12 @@ ACT.evDel = async () => {
 
 /* ------------------------------ VÍDEOS ------------------------------ */
 function qSection() {
-  return S.get("va_qclips", []).length ? `<div class="card stack"><b>Gravações do telão</b><p class="small mute">Cada ponto do telão virou um vídeo.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${S.get("va_qclips", []).slice().sort((a, b) => b.t0 - a.t0).map((c) => `<div class="row"><span class="grow small">${esc(c.label)} · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playQ" data-i="${esc(c.id)}" aria-label="Assistir">${ic("play")}</button><button class="btn sm" data-a="dlQ" data-i="${esc(c.id)}" aria-label="Baixar">${ic("down")}</button><button class="btn sm ghost" data-a="delQ" data-i="${esc(c.id)}" aria-label="Apagar">${ic("trash")}</button></div>`).join("")}</div>` : "";
+  const clips = S.get("va_qclips", []);
+  const cuts = S.get("va_cuts", []).filter((c) => String(c.matchId).startsWith("q")).sort((a, b) => b.t0 - a.t0);
+  if (!clips.length && !cuts.length) return "";
+  const clipRows = clips.slice().sort((a, b) => b.t0 - a.t0).map((c) => `<div class="row"><span class="grow small">${esc(c.label)} · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playQ" data-i="${esc(c.id)}" aria-label="Assistir">${ic("play")}</button><button class="btn sm" data-a="dlQ" data-i="${esc(c.id)}" aria-label="Baixar">${ic("down")}</button><button class="btn sm ghost" data-a="delQ" data-i="${esc(c.id)}" aria-label="Apagar">${ic("trash")}</button></div>`).join("");
+  const cutRows = cuts.map((c) => `<div class="row"><span class="grow small">Corte de ${c.sec} s · ${new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} Assistir</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}">${ic("down")} Baixar</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}">${ic("trash")}</button></div>`).join("");
+  return `<div class="card stack"><b>Gravações do telão</b><p class="small mute">Cada ponto do telão virou um vídeo.</p><video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${clipRows}${cuts.length ? `<b>Cortes do telão</b>${cutRows}` : ""}</div>`;
 }
 VIEWS.videos = {
   html() {
