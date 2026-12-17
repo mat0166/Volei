@@ -2285,7 +2285,17 @@ ACT.mic = async () => {
 /* ------------------------------ câmera por rali ------------------------------ */
 const CAM = (() => {
   let stream = null, recd = null, chunks = [], seg = null, on = false, mime = "";
-  let segRec = null, segTimer = null, segN = 0, saved = 0, segOwner = null;
+  let segRec = null, segTimer = null, segN = 0, saved = 0, segOwner = null, pendingCuts = [];
+  /* guarda só os últimos ~2 min de trechos que não estão em nenhum corte, para não encher o aparelho */
+  function prune(ownerId) {
+    const keep = new Set(S.get("va_cuts", []).flatMap((c) => c.segs || []));
+    const mine = S.get("va_segs", []).filter((x) => x.matchId === ownerId).sort((a, b) => a.t0 - b.t0);
+    const old = mine.slice(0, Math.max(0, mine.length - 13)).filter((x) => !keep.has(x.id));
+    if (!old.length) return;
+    const drop = new Set(old.map((x) => x.id));
+    old.forEach((x) => VDB.del(x.id).catch(() => {}));
+    S.set("va_segs", S.get("va_segs", []).filter((x) => !drop.has(x.id)));
+  }
   const supported = () => !IN_FRAME && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
   const pickMime = () => ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
   const mode = () => A.settings.camMode || "rali";
@@ -2324,6 +2334,8 @@ const CAM = (() => {
       const meta = { id, matchId: own.id, n, t0, t1: Date.now(), set, mime: blob.type };
       VDB.put({ ...meta, kind: "seg", blob }).then(() => {
         S.set("va_segs", [...S.get("va_segs", []), meta]);
+        pendingCuts.splice(0).forEach((fn) => fn());
+        prune(own.id);
         if (++saved % 10 === 0 && navigator.storage?.estimate) navigator.storage.estimate().then((e) => { const free = (e.quota - e.usage) / 1048576; if (free < 300) toast(`Pouco espaço: ${Math.round(free)} MB livres`, "bad", 6000); }).catch(() => {});
       }).catch(() => toast("Sem espaço para salvar o vídeo", "bad"));
     };
@@ -2337,10 +2349,21 @@ const CAM = (() => {
     try { old?.stop(); } catch {}
   }
   function cutLast(sec = 60) {
+    /* grava o trecho atual antes de cortar, para o lance que acabou de acontecer entrar no corte */
+    if (on && segRec) {
+      toast("Cortando…", "", 1500);
+      pendingCuts.push(() => makeCut(sec));
+      clearInterval(segTimer); segTimer = setInterval(rotate, 10000);
+      rotate();
+      return;
+    }
+    makeCut(sec);
+  }
+  function makeCut(sec) {
     const mid = segOwner?.id;
     const all = S.get("va_segs", []).filter((x) => x.matchId === mid).sort((a, b) => a.t0 - b.t0);
     const pick = all.slice(-Math.ceil(sec / 10));
-    if (!pick.length) { toast(on ? "Espere o primeiro trecho terminar (10 s)" : "Grave o jogo antes de cortar", "bad"); return; }
+    if (!pick.length) { toast("Grave antes de cortar", "bad"); return; }
     const c = { id: "cut:" + mid + ":" + Date.now(), matchId: mid, sec, t0: pick[0].t0, t1: pick.at(-1).t1, segs: pick.map((x) => x.id) };
     S.set("va_cuts", [...S.get("va_cuts", []), c]);
     FX.play("neutral"); toast(`Corte de ${sec} s salvo em Vídeos`, "good", 3000);
@@ -2460,23 +2483,24 @@ VIEWS.placar = {
     const order = q.swapped ? ["them", "us"] : ["us", "them"];
     const half = (side) => `<section class="qh ${side}" data-side="${side}" aria-label="Placar ${esc(side === "us" ? q.nameUs : q.nameThem)}: toque para somar, arraste para baixo para tirar">
       <div class="qn">${esc(side === "us" ? q.nameUs : q.nameThem)}${q.serve === side && !over ? `<span class="qsv">${ic("ball")}</span>` : ""}</div>
-      <div class="qv num">${q[side]}</div>
+      <div class="qvw"><div class="qv num">${q[side]}</div></div>
       <div class="qsets">${Array.from({ length: q.bo > 0 ? Math.ceil(q.bo / 2) : Math.max(w[side], 1) }, (_, i) => `<i class="${i < w[side] ? "on" : ""}"></i>`).join("")}</div>
     </section>`;
     const flash = A.ui.qsFlash;
     return `<main class="qs ${q.theme}">
       ${half(order[0])}
       <div class="qc">
-        <button class="qreset" data-a="qReset" aria-label="Zerar placar">${ic("trash")}</button>
         <b class="num qcs">${w[order[0]]}<span>×</span>${w[order[1]]}</b>
         <span class="qci">${over ? "Fim de jogo" : `Set ${q.sets.length + 1} · ${t}`}</span>
-        ${CAM.isQuick() ? `<span class="qci">● Gravando os pontos</span>` : ""}
-        <span class="qci small">${q.sets.map((s) => (q.swapped ? `${s[1]}–${s[0]}` : `${s[0]}–${s[1]}`)).join("  ")}</span>
+        ${CAM.isQuick() ? `<span class="qci rec">● Gravando${MIC.isOn() ? " · voz ligada" : " · voz desligada"}</span>` : ""}
+        ${q.sets.length ? `<span class="qci small">${q.sets.map((s) => (q.swapped ? `${s[1]}–${s[0]}` : `${s[0]}–${s[1]}`)).join("  ")}</span>` : ""}
         <div class="qbtns">
           <button data-a="qUndo" aria-label="Desfazer">${ic("undo")}</button>
-          <div class="qcut"><button data-a="qCut" data-s="30" aria-label="Cortar 30 segundos">30s</button><button data-a="qCut" data-s="60" aria-label="Cortar 60 segundos">60s</button></div>
           <button data-a="qSwap" aria-label="Trocar lados">${ic("swap")}</button>
-          <button data-a="qRec" class="${CAM.isQuick() ? "on" : ""}" aria-label="Gravar vídeo dos pontos">${ic("video")}</button>
+          <button data-a="qCut" data-s="30" aria-label="Cortar 30 segundos">30s</button>
+          <button data-a="qCut" data-s="60" aria-label="Cortar 60 segundos">60s</button>
+          <button data-a="qRec" class="${CAM.isQuick() ? "on" : ""}" aria-label="Gravar">${ic("video")}</button>
+          <button data-a="qReset" aria-label="Zerar placar">${ic("trash")}</button>
           <button data-a="qCfg" aria-label="Ajustes">${ic("gear")}</button>
           <button data-a="qExit" aria-label="Sair">${ic("x")}</button>
         </div>
@@ -2504,33 +2528,49 @@ VIEWS.placar = {
       el.addEventListener("pointercancel", () => { y0 = null; el.classList.remove("press"); });
     });
     if (MIC.isOn()) MIC.retarget(qVoice, () => {});
+    qFit();
+    if (!window.__qfit) { window.__qfit = true; addEventListener("resize", () => A.route === "placar" && qFit()); screen.orientation?.addEventListener?.("change", () => setTimeout(() => A.route === "placar" && qFit(), 250)); }
   },
 };
+/** Ajusta os números ao espaço real de cada lado, em qualquer aparelho e orientação. */
+function qFit() {
+  const boxes = [...document.querySelectorAll(".qvw")]; let best = Infinity;
+  for (const box of boxes) {
+    const v = box.firstElementChild; if (!v) continue;
+    const W = box.clientWidth * 0.94, H = box.clientHeight * 0.98; if (!W || !H) continue;
+    const txt = v.textContent; if (txt.length < 2) v.textContent = "00";
+    let lo = 10, hi = 2000;
+    for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; v.style.fontSize = mid + "px"; const r = v.getBoundingClientRect(); if (r.width <= W && r.height <= H) lo = mid; else hi = mid; }
+    v.textContent = txt; best = Math.min(best, lo);
+  }
+  if (best < Infinity) boxes.forEach((b) => b.firstElementChild && (b.firstElementChild.style.fontSize = Math.floor(best) + "px"));
+}
 const QS_CSS = `
 body[data-route=placar]{overflow:hidden;background:#000}
-.qs{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);user-select:none;-webkit-user-select:none;touch-action:none}
-.qh{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-items:center;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));cursor:pointer;transition:filter .1s}
+.qs{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
+.qh{display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;min-height:0;min-width:0;overflow:hidden;padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));cursor:pointer;transition:filter .1s}
 .qh.press{filter:brightness(1.12)}
 .qs.bright .qh.us{background:#1BE08C;color:#03140C}.qs.bright .qh.them{background:#FF4A3D;color:#1A0302}
 .qs.dark .qh.us{background:#04130C;color:#2CF29F}.qs.dark .qh.them{background:#180403;color:#FF5A4E}
-.qn{font-family:var(--num);font-weight:800;font-size:clamp(26px,7vh,60px);line-height:1;display:flex;align-items:center;gap:12px;max-width:100%;text-align:center}
-.qsv .ico{width:clamp(28px,7vh,54px);height:clamp(28px,7vh,54px);stroke-width:2.5}
-.qv{font-weight:800;line-height:1;font-size:min(72dvh,46vw);letter-spacing:-.04em;display:block;text-align:center}
-.qcut{display:flex;gap:6px}.qcut button{width:44px!important;height:44px!important;font-size:13px;font-weight:700}
-.qreset{width:44px;height:44px;border-radius:12px;background:#16305F;display:grid;place-items:center;color:#fff}
-.qsets{display:flex;gap:10px}.qsets i{width:clamp(14px,3.4vh,26px);aspect-ratio:1;border-radius:50%;border:3px solid currentColor;opacity:.55}.qsets i.on{background:currentColor;opacity:1}
-.qc{background:#0A1733;color:#fff;display:grid;align-content:center;justify-items:center;gap:8px;padding:10px 12px;min-width:120px}
-.qcs{font-size:clamp(34px,9vh,64px);font-weight:800}.qcs span{opacity:.5;margin:0 6px;font-size:.6em}
-.qci{color:var(--mute);font-weight:700;text-align:center;white-space:pre}
-.qbtns{display:grid;gap:8px;margin-top:6px}
-.qbtns button{width:52px;height:52px;border-radius:14px;background:#16305F;display:grid;place-items:center}
+.qn{font-family:var(--num);font-weight:800;font-size:clamp(20px,6vh,48px);line-height:1.1;display:flex;align-items:center;gap:10px;max-width:100%;text-align:center}
+.qsv .ico{width:1em;height:1em;stroke-width:2.5}
+.qvw{width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.qv{font-weight:800;line-height:.82;font-size:40vh;letter-spacing:-.04em;white-space:nowrap}
+.qsets{display:flex;gap:8px;padding-top:4px}.qsets i{width:clamp(10px,2.6vh,20px);aspect-ratio:1;border-radius:50%;border:3px solid currentColor;opacity:.55}.qsets i.on{background:currentColor;opacity:1}
+.qc{background:#0A1733;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;min-width:0;overflow:auto}
+.qcs{font-size:clamp(26px,8vh,52px);font-weight:800;line-height:1}.qcs span{opacity:.5;margin:0 5px;font-size:.6em}
+.qci{color:var(--mute);font-weight:700;text-align:center;font-size:13px;white-space:nowrap}.qci.rec{color:#FF6B5E}
+.qbtns{display:grid;grid-template-columns:repeat(2,44px);gap:6px}
+.qbtns button{width:44px;height:44px;border-radius:12px;background:#16305F;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800}
 .qbtns button.on{background:var(--us);color:#04281A}
-.qflash{position:fixed;inset:auto 0 0 0;top:0;display:grid;place-content:center;justify-items:center;background:rgba(10,23,51,.88);color:#fff;pointer-events:none;animation:fade .25s}
-.qflash b{font-family:var(--num);font-size:clamp(34px,10vh,80px)}.qflash span{font-size:clamp(60px,22vh,180px);font-weight:800;color:var(--ball)}
+.qflash{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;background:rgba(10,23,51,.88);color:#fff;pointer-events:none;animation:fade .25s}
+.qflash b{font-family:var(--num);font-size:clamp(30px,9vh,80px)}.qflash span{font-size:clamp(56px,20vh,180px);font-weight:800;color:var(--ball)}
 @media (orientation:portrait){
   .qs{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
-  .qv{font-size:min(44dvh,70vw)}.qc{grid-auto-flow:column;min-width:0;gap:12px}.qbtns{grid-auto-flow:column}.qbtns button{width:44px;height:44px}
-}`;
+  .qc{flex-direction:row;flex-wrap:wrap;gap:6px 12px;padding:6px}
+  .qbtns{grid-template-columns:repeat(8,38px);gap:5px}.qbtns button{width:38px;height:38px;border-radius:10px}
+}
+@media (orientation:portrait) and (max-width:380px){.qbtns{grid-template-columns:repeat(4,38px)}}`;
 function qsSetup() {
   const q = Q();
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${String(q[k]) === String(v) ? "on" : ""}" data-a="qSet" data-k="${k}" data-v="${v}">${l}</button>`).join("")}</div>`;
@@ -3030,7 +3070,7 @@ async function playQueue(idxs) {
 }
 ACT.playR = (d) => playQueue([+d.i]);
 ACT.playCut = async (d) => {
-  const c = S.get("va_cuts", []).find((x) => x.id === d.i); const v = $("#vplayer");
+  const c = S.get("va_cuts", []).find((x) => x.id === d.i); const v = String(c?.matchId).startsWith("q") ? $("#vplayerQ") : $("#vplayer") || $("#vplayerQ");
   if (!c || !v) return;
   A.ui.playing = true; v.style.display = "";
   let k = 0;
