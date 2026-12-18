@@ -199,6 +199,9 @@ main.page:has(.selbar){padding-bottom:110px}
 .rep .top{flex-wrap:wrap}.rep .top h2{flex:1 1 calc(100% - 60px)}
 .sendbig{display:grid;gap:6px;background:var(--arena);border:1px solid var(--edge);border-radius:14px;padding:12px}
 .sendsteps{margin:2px 0;padding-left:20px;display:grid;gap:6px;font-size:14px}
+.drvbtn{flex-direction:column;gap:0;min-height:58px}.drvbtn small{font-size:12px;font-weight:600;opacity:.75}
+.drvbtn .ico{display:none}
+.drvsteps code{display:block;background:var(--arena);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;margin:4px 0;font-size:13px;word-break:break-all;user-select:all}
 </style>
 </head>
 <body>
@@ -4079,7 +4082,7 @@ function sendSheet(list, opts = {}) {
   const can = !tooBig && !IN_FRAME && !!navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
   const cell = navigator.connection?.type === "cellular";
   const isImg = files.every((f) => f.type.startsWith("image/"));
-  A.ui.share = { files, list, done: opts.done };
+  A.ui.share = { files, list, done: opts.done, src: opts.src };
   const tip = (cls, icon, t, s) => `<div class="sendrow"><span class="sendic ${cls}">${ic(icon)}</span><div class="grow"><b>${t}</b><span class="small mute">${s}</span></div></div>`;
   sheet(`<h3>${esc(opts.title || (files.length > 1 ? `Enviar ${files.length} ${isImg ? "imagens" : "vídeos"}` : `Enviar ${isImg ? "imagem" : "vídeo"}`))}</h3>
     <p class="small mute" style="margin:2px 0 10px">${files.length === 1 ? esc(files[0].name) + " · " : ""}${fmtMB(tot)}</p>
@@ -4088,11 +4091,12 @@ function sendSheet(list, opts = {}) {
       <p class="small mute" style="margin:8px 0 2px">Na lista que abrir, toque no app. Ele recebe o arquivo e faz o envio, mesmo se você fechar este app.</p>
       ${isImg ? "" : tip("yt", "play", "YouTube", "Escolha “Não listado” para só quem tem o link ver.") + tip("dr", "cloud", "Drive", "Vai em qualidade original. Depois dá para apagar daqui e liberar espaço.") + tip("wa", "chat", "WhatsApp", "Chega com qualidade menor e tem limite de tamanho.")}`
     : tooBig && !IN_FRAME ? `<div class="sendbig"><b>${files.length > 10 ? "Mais de 10 arquivos de uma vez" : `Vídeo grande demais para enviar direto (${fmtMB(tot)})`}</b>
-        <span class="small mute">O Android só deixa apps da web passarem até 50 MB${files.length > 10 ? " e 10 arquivos" : ""} para outro app. ${files.length > 10 ? "Marque menos itens ou baixe." : "Para vídeos maiores, baixe e envie pelo próprio app:"}</span>
-        ${files.length > 10 ? "" : `<ol class="sendsteps"><li>Toque em <b>Baixar no celular</b> abaixo.</li><li><b>YouTube:</b> abra o app, toque no <b>+</b>, depois em <b>Enviar um vídeo</b> e escolha este vídeo.</li><li><b>Drive:</b> abra o app, toque no <b>+</b>, depois em <b>Fazer upload</b> e procure na pasta Downloads.</li></ol>
+        <span class="small mute">O Android só deixa apps da web passarem até 50 MB${files.length > 10 ? " e 10 arquivos" : ""} pela lista de apps. ${files.length > 10 ? "Marque menos itens, baixe ou salve no Drive." : "Para vídeos maiores:"}</span>
+        ${files.length > 10 ? "" : `<ol class="sendsteps"><li><b>Drive:</b> toque em <b>Salvar no meu Drive</b> abaixo. Vai direto, de qualquer tamanho.</li><li><b>YouTube:</b> toque em <b>Baixar no celular</b>, abra o vídeo na galeria e toque em <b>Compartilhar</b> → YouTube.</li></ol>
         <span class="small mute">Trechos curtos (até uns 30 s em Full HD 60) cabem nos 50 MB e vão direto.</span>`}</div>`
     : `<p class="small mute">Este navegador não manda arquivos direto para outros apps. Baixe e envie pelo app do Drive ou do YouTube.</p>`}
-    <button class="btn ${tooBig ? "pri" : ""} wide" data-a="shareDl" style="margin-top:8px">${ic("down")} ${isImg ? "Salvar no celular" : "Baixar no celular"}</button>`);
+    ${!IN_FRAME && opts.src ? `<button class="btn ${tooBig ? "pri" : ""} wide drvbtn" data-a="drvGo" style="margin-top:8px">${ic("cloud")} Salvar no meu Drive<small>qualquer tamanho, qualidade original</small></button>` : ""}
+    <button class="btn wide" data-a="shareDl" style="margin-top:8px">${ic("down")} ${isImg ? "Salvar no celular" : "Baixar no celular"}</button>`);
 }
 ACT.shareGo = async () => {
   const s = A.ui.share; if (!s) return;
@@ -4102,18 +4106,18 @@ ACT.shareGo = async () => {
 ACT.shareDl = async () => { const s = A.ui.share; if (!s) return; closeSheet(); for (const x of s.list) { await saveFile(x.name, x.blob, x.blob.type); await new Promise((r) => setTimeout(r, 500)); } s.done?.("dl"); if (A.route === "videos") rerender(); };
 const sessFileName = (s, b) => { const m = getMatch(s.owner); const when = new Date(s.t0); const tag = `${when.toISOString().slice(0, 10)}-${String(when.getHours()).padStart(2, "0")}h${String(when.getMinutes()).padStart(2, "0")}`; return `${slug(s.name || m?.title || "gravacao")}-completo-${tag}.${extOf(b.type)}`; };
 const cutFileName = (c, b) => { const m = getMatch(c.matchId); const when = new Date(c.t1 || Date.now()).toTimeString().slice(0, 5).replace(":", "h"); return c.name ? `${slug(c.name)}.${extOf(b.type)}` : `${slug(sessOf(c.sid)?.name || m?.title || "gravacao")}-trecho-${c.sec}s-${when}.${extOf(b.type)}`; };
-const markSent = (k, id, how) => { const key = k === "s" ? "va_sess" : k === "c" ? "va_cuts" : "va_edits"; S.set(key, S.get(key, []).map((x) => (x.id === id ? { ...x, dl: Date.now(), ...(how === "sent" ? { sent: Date.now() } : {}) } : x))); };
+const markSent = (k, id, how) => { const key = k === "s" ? "va_sess" : k === "c" ? "va_cuts" : "va_edits"; S.set(key, S.get(key, []).map((x) => (x.id === id ? { ...x, dl: Date.now(), ...(how === "sent" || how === "drive" ? { sent: Date.now() } : {}) } : x))); };
 ACT.sendSess = async (d) => {
   const s = sessOf(d.i); if (!s) return; toast("Preparando o vídeo…", "", 2000);
   const b = await sessBlob(d.i); if (!b) { toast("Vídeo não encontrado", "bad"); return; }
-  sendSheet([{ blob: b, name: sessFileName(s, b) }], { done: (how) => markSent("s", s.id, how) });
+  sendSheet([{ blob: b, name: sessFileName(s, b) }], { src: [["s", s.id]], done: (how) => markSent("s", s.id, how) });
 };
 ACT.sendCut = async (d) => {
   const c = S.get("va_cuts", []).find((x) => x.id === d.i); if (!c) return;
   if (A.ui.trim?.dirty) trimApply();
   const b = await cutBlob(c); if (!b) { toast("Vídeo do trecho não encontrado", "bad"); return; }
   if (A.ui.trim?.url) URL.revokeObjectURL(A.ui.trim.url); A.ui.trim = null;
-  sendSheet([{ blob: b, name: cutFileName(c, b) }], { done: (how) => markSent("c", c.id, how) });
+  sendSheet([{ blob: b, name: cutFileName(c, b) }], { src: [["c", c.id]], done: (how) => markSent("c", c.id, how) });
 };
 ACT.selSend = async () => {
   const ss = SEL.ids("s").filter((id) => !sessOf(id)?.trimmed), cs = SEL.ids("c").map((id) => S.get("va_cuts", []).find((x) => x.id === id)).filter((c) => c?.sid);
@@ -4123,7 +4127,7 @@ ACT.selSend = async () => {
   for (const id of ss) { const b = await sessBlob(id); if (b) { list.push({ blob: b, name: sessFileName(sessOf(id), b) }); marks.push(["s", id]); } }
   for (const c of cs) { const b = await cutBlob(c); if (b) { list.push({ blob: b, name: cutFileName(c, b) }); marks.push(["c", c.id]); } }
   const st = SEL.st(); st.on = false; st.s = {}; st.c = {};
-  sendSheet(list, { done: (how) => marks.forEach(([k, id]) => markSent(k, id, how)) });
+  sendSheet(list, { src: marks, done: (how) => marks.forEach(([k, id]) => markSent(k, id, how)) });
 };
 
 /* ---------- jogadores dos trechos ---------- */
@@ -4196,7 +4200,7 @@ function editsCard() {
 }
 const edBlob = async (id) => (await VDB.get("ed:" + id).catch(() => null))?.blob || null;
 ACT.edPlay = async (d) => { const v = $("#vplayerE"); const b = await edBlob(d.i); if (!v || !b) { toast("Vídeo não encontrado", "bad"); return; } if (v.dataset.blob) URL.revokeObjectURL(v.dataset.blob); const u = URL.createObjectURL(b); v.dataset.blob = u; v.src = u; v.style.display = ""; v.play().catch(() => {}); v.scrollIntoView({ behavior: "smooth", block: "center" }); };
-ACT.edSend = async (d) => { const e = edits().find((x) => x.id === d.i); const b = await edBlob(d.i); if (!e || !b) { toast("Vídeo não encontrado", "bad"); return; } sendSheet([{ blob: b, name: slug(e.name) + ".mp4" }], { done: (how) => markSent("e", e.id, how) }); };
+ACT.edSend = async (d) => { const e = edits().find((x) => x.id === d.i); const b = await edBlob(d.i); if (!e || !b) { toast("Vídeo não encontrado", "bad"); return; } sendSheet([{ blob: b, name: slug(e.name) + ".mp4" }], { src: [["e", e.id]], done: (how) => markSent("e", e.id, how) }); };
 ACT.edDel = async (d) => { const e = edits().find((x) => x.id === d.i); if (!e || !(await ask("Apagar este vídeo montado?", "Os cortes usados nele continuam salvos.", "Apagar", true))) return; await VDB.del("ed:" + d.i).catch(() => {}); S.set("va_edits", edits().filter((x) => x.id !== d.i)); toast("Vídeo montado apagado"); rerender(); };
 
 /* ---------- editor ---------- */
@@ -4312,7 +4316,7 @@ ACT.edMake = async () => {
     S.set("va_edits", [...edits().filter((x) => x.id !== id), meta]);
     S.del("va_ed_draft"); A.ui.ed = null;
     closeSheet(); go("videos");
-    sendSheet([{ blob: r.blob, name: slug(meta.name) + ".mp4" }], { title: "Vídeo pronto", done: (how) => markSent("e", id, how) });
+    sendSheet([{ blob: r.blob, name: slug(meta.name) + ".mp4" }], { title: "Vídeo pronto", src: [["e", id]], done: (how) => markSent("e", id, how) });
   } catch (err) { closeSheet(); edErr(err); }
 };
 
@@ -4379,7 +4383,7 @@ ACT.repImg = async () => {
   sheet(`<h3>Resumo da partida</h3><img src="${u}" alt="Imagem do resumo da partida" style="width:100%;border-radius:14px;margin:10px 0;display:block">
     <div class="row"><button class="btn pri grow" data-a="repImgSend">${ic("share")} Compartilhar</button><button class="btn" data-a="repImgSave">${ic("down")} Salvar</button></div>`);
 };
-ACT.repImgSend = () => { const r = A.ui.repImg; if (!r) return; sendSheet([r], { title: "Compartilhar resumo" }); };
+ACT.repImgSend = () => { const r = A.ui.repImg; if (!r) return; sendSheet([r], { title: "Compartilhar resumo", src: [["img", (A.ui.reportIds || [])[0]]] }); };
 ACT.repImgSave = async () => { const r = A.ui.repImg; if (!r) return; closeSheet(); await saveFile(r.name, r.blob, "image/png"); };
 
 /* ---------- noite de truco: quantas partidas cada dupla ganhou ---------- */
@@ -4412,6 +4416,153 @@ ACT.trNight = () => {
     <div class="row" style="margin-top:12px">${cur?.list.length ? `<button class="btn grow" data-a="trNightNew">Nova noite</button>` : ""}<button class="btn grow" data-a="close">Fechar</button></div>`);
 };
 ACT.trNightNew = () => { const all = TRN.all(); const c0 = TRN.cur(); const n = c0 && all.find((x) => x.id === c0.id); if (n) { n.closed = true; S.set("va_truco_n", all); } closeSheet(); toast("Nova noite começada: placar de partidas zerado"); rerender(); };
+
+
+/* ---------- Salvar no meu Drive: envio direto, de qualquer tamanho ----------
+   Login do Google pelo próprio navegador (sem biblioteca de terceiros). Permissão "drive.file":
+   o app só enxerga os arquivos que ele mesmo criou, nunca o resto do Drive. O acesso dura 1 hora
+   e fica só nesta aba (não é salvo no celular). */
+const DRV = {
+  SCOPE: "https://www.googleapis.com/auth/drive.file",
+  cid() { return S.get("va_gcid", ""); },
+  redirect() { return location.origin + location.pathname.replace(/index\.html$/, ""); },
+  tok() { try { const t = JSON.parse(sessionStorage.getItem("va_gtok") || "null"); return t && t.exp > Date.now() + 60000 ? t.v : null; } catch { return null; } },
+  /* volta do login do Google: o endereço traz o acesso (#access_token=…) */
+  catchToken() {
+    const raw = location.hash.slice(1); if (!/(^|&)(access_token|error)=/.test(raw)) return false;
+    const h = new URLSearchParams(raw); const st = S.get("va_gpend", null); S.del("va_gpend");
+    if (h.get("access_token") && st && h.get("state") === st.state) {
+      try { sessionStorage.setItem("va_gtok", JSON.stringify({ v: h.get("access_token"), exp: Date.now() + (+h.get("expires_in") || 3600) * 1000 })); } catch {}
+      A.ui.gResume = st.src || null;
+    } else A.ui.gErr = h.get("error") || "state";
+    A.route = st?.route && VIEWS[st.route] ? st.route : "videos";
+    try { history.replaceState(null, "", location.pathname + "#" + A.route); } catch {}
+    return true;
+  },
+  login(src) {
+    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    S.set("va_gpend", { state, src, route: A.route });
+    location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: DRV.cid(), redirect_uri: DRV.redirect(), response_type: "token", scope: DRV.SCOPE, state, include_granted_scopes: "true" });
+  },
+  async api(url, opt = {}) {
+    const r = await fetch(url, { ...opt, headers: { Authorization: "Bearer " + DRV.tok(), ...(opt.headers || {}) } });
+    if (r.status === 401) { try { sessionStorage.removeItem("va_gtok"); } catch {} throw new Error("auth"); }
+    return r;
+  },
+  async folder() {
+    let id = S.get("va_gfolder", null);
+    if (id) { const r = await DRV.api(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,trashed`); if (r.ok && !(await r.json()).trashed) return id; }
+    const r = await DRV.api("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Vôlei Análise", mimeType: "application/vnd.google-apps.folder" }) });
+    if (!r.ok) throw new Error("folder"); id = (await r.json()).id; S.set("va_gfolder", id); return id;
+  },
+  /* envio em partes de 8 MB: se a internet cair, continua de onde parou */
+  async upload(blob, name, onp, cancelled) {
+    const fid = await DRV.folder();
+    const r = await DRV.api("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,webViewLink", { method: "POST", headers: { "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": blob.type || "video/mp4", "X-Upload-Content-Length": String(blob.size) }, body: JSON.stringify({ name, parents: [fid] }) });
+    if (!r.ok) throw new Error("start"); const loc = r.headers.get("Location"); if (!loc) throw new Error("start");
+    const CH = 8 * 1024 * 1024; let off = 0, tries = 0;
+    const doneJ = async (res) => { try { return await res.json(); } catch { return {}; } };
+    while (true) {
+      if (cancelled?.()) throw new Error("cancel");
+      const end = Math.min(blob.size, off + CH); let res = null;
+      try { res = await fetch(loc, { method: "PUT", headers: { "Content-Range": blob.size ? `bytes ${off}-${end - 1}/${blob.size}` : "bytes */0" }, body: blob.slice(off, end) }); } catch {}
+      if (res && (res.status === 200 || res.status === 201)) { onp?.(1); return doneJ(res); }
+      if (res && res.status === 308) { const rg = res.headers.get("Range"); off = rg ? +rg.split("-")[1] + 1 : end; tries = 0; onp?.(off / blob.size); continue; }
+      if (res && res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) throw new Error("http" + res.status);
+      if (++tries > 6) throw new Error("net");
+      await new Promise((ok) => setTimeout(ok, Math.min(15000, 1500 * tries)));
+      try { const q = await fetch(loc, { method: "PUT", headers: { "Content-Range": `bytes */${blob.size}` } }); if (q.status === 200 || q.status === 201) { onp?.(1); return doneJ(q); } if (q.status === 308) { const rg = q.headers.get("Range"); off = rg ? +rg.split("-")[1] + 1 : 0; } } catch {}
+    }
+  },
+};
+/* refaz os arquivos a partir dos ids (depois do login a página recarrega) */
+async function drvFiles(src) {
+  const out = [];
+  for (const [k, id] of src || []) {
+    if (k === "s") { const s = sessOf(id); const b = s && (await sessBlob(id)); if (b) out.push({ k, id, blob: b, name: sessFileName(s, b) }); }
+    if (k === "c") { const c = S.get("va_cuts", []).find((x) => x.id === id); const b = c && (await cutBlob(c)); if (b) out.push({ k, id, blob: b, name: cutFileName(c, b) }); }
+    if (k === "e") { const e = edits().find((x) => x.id === id); const b = e && (await edBlob(id)); if (b) out.push({ k, id, blob: b, name: slug(e.name) + ".mp4" }); }
+    if (k === "img") { const m = getMatch(id); const b = m && (await summaryPng(m)); if (b) out.push({ k, id, blob: b, name: `resumo-${slug(m.title)}.png` }); }
+  }
+  return out;
+}
+ACT.drvGo = () => { const s = A.ui.share; if (!s?.src) return; closeSheet(); drvStart(s.src); };
+function drvSetup(src) {
+  A.ui.gSrc = src;
+  const origin = location.origin, redir = DRV.redirect();
+  sheet(`<h3>Ligar o Google Drive</h3><p class="small mute" style="margin:4px 0 10px">Só precisa fazer uma vez. É gratuito. Faça no computador, com a sua conta Google.</p>
+    <ol class="sendsteps drvsteps">
+      <li>Abra <b>console.cloud.google.com</b> e crie um projeto chamado <b>Volei</b>.</li>
+      <li>No menu, vá em <b>APIs e serviços → Biblioteca</b>, procure <b>Google Drive API</b> e toque em <b>Ativar</b>.</li>
+      <li>Vá em <b>Google Auth Platform</b> (tela de consentimento): nome <b>Vôlei Análise</b>, público <b>Externo</b>, e coloque o seu e-mail como <b>usuário de teste</b>.</li>
+      <li>Em <b>Clientes → Criar cliente</b>, escolha <b>Aplicativo da Web</b>.<br>Em <b>Origens JavaScript autorizadas</b> coloque:<code>${esc(origin)}</code>Em <b>URIs de redirecionamento autorizados</b> coloque:<code>${esc(redir)}</code></li>
+      <li>Copie o <b>ID do cliente</b> (termina em <b>.apps.googleusercontent.com</b>) e cole aqui:</li>
+    </ol>
+    <input type="text" id="gcid" placeholder="123…apps.googleusercontent.com" value="${esc(DRV.cid())}" autocomplete="off" spellcheck="false">
+    <p class="small mute" style="margin:8px 0 0">O ID do cliente não é senha: ele só diz ao Google qual app está pedindo. Não coloque aqui nenhuma senha ou “chave secreta”.</p>
+    <button class="btn pri wide" style="margin-top:12px" data-a="drvSaveCid">Salvar e entrar com o Google</button>`);
+}
+ACT.drvSaveCid = () => {
+  const v = ($("#gcid")?.value || "").trim();
+  if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(v)) { toast("Cole o ID do cliente inteiro, terminando em .apps.googleusercontent.com", "bad", 4500); return; }
+  S.set("va_gcid", v); closeSheet(); drvStart(A.ui.gSrc);
+};
+ACT.drvSetupOpen = () => drvSetup(null);
+function drvStart(src) {
+  if (IN_FRAME) { toast("O Drive funciona no app instalado no celular", "bad"); return; }
+  if (!DRV.cid()) { drvSetup(src); return; }
+  if (!DRV.tok()) {
+    sheet(`<h3>Entrar com o Google</h3><p class="mute" style="margin:4px 0 0">Abre a tela do Google. Escolha a sua conta e permita. Depois o app volta sozinho e começa o envio.</p>
+      <p class="small mute">Se aparecer “O Google não verificou este app”, toque em <b>Continuar</b>: o app é seu e só pede acesso aos arquivos que ele mesmo criar.</p>
+      <button class="btn pri wide" style="margin-top:10px" data-a="drvLogin">${ic("cloud")} Entrar com o Google</button>
+      <button class="btn ghost wide" style="margin-top:6px" data-a="drvSetupOpen">Trocar o ID do cliente</button>`);
+    A.ui.gSrc = src; return;
+  }
+  drvRun(src);
+}
+ACT.drvLogin = () => { DRV.login(A.ui.gSrc); };
+async function drvRun(src) {
+  const cell = navigator.connection?.type === "cellular";
+  let stop = false; A.ui.gStop = () => (stop = true);
+  sheet(`<div class="edmk"><h3>Salvando no Drive</h3><div class="edring" id="gRing" style="--p:0"><div><b id="gPct">0%</b><span class="small mute" id="gSub">preparando</span></div></div>
+    <p class="small mute" id="gTxt">Mantenha o app aberto até terminar.${cell ? " Você está nos dados móveis." : ""}</p><button class="btn ghost" data-a="drvCancel">Cancelar</button></div>`, { sticky: true });
+  SCREEN.keepOn();
+  const upd = (p, sub) => { const r = $("#gRing"); if (r) r.style.setProperty("--p", Math.round(p * 100)); const t = $("#gPct"); if (t) t.textContent = Math.round(p * 100) + "%"; const s2 = $("#gSub"); if (s2 && sub) s2.textContent = sub; };
+  const done = [];
+  try {
+    const files = await drvFiles(src); if (!files.length) throw new Error("none");
+    const tot = files.reduce((a, f) => a + f.blob.size, 0); let base = 0;
+    for (const [i, f] of files.entries()) {
+      const res = await DRV.upload(f.blob, f.name, (p) => upd((base + p * f.blob.size) / tot, `${fmtMB(base + p * f.blob.size)} de ${fmtMB(tot)}${files.length > 1 ? ` · ${i + 1}/${files.length}` : ""}`), () => stop);
+      base += f.blob.size; done.push({ ...f, gid: res.id, link: res.webViewLink });
+      if (f.k !== "img") markSent(f.k, f.id, "drive");
+    }
+    if (!["jogo", "placar", "truco"].includes(A.route) && !CAM.on()) SCREEN.release();
+    A.ui.gDone = done;
+    sheet(`<h3>Salvo no seu Drive</h3><p class="mute" style="margin:4px 0 0">${done.length === 1 ? esc(done[0].name) : done.length + " arquivos"} · pasta <b>Vôlei Análise</b></p>
+      <p class="small mute">Só você vê, até compartilhar. “Compartilhar link” deixa qualquer pessoa com o link assistir (sem poder mexer).</p>
+      <button class="btn pri wide" data-a="drvShareLink">${ic("share")} Compartilhar link</button>
+      <div class="row" style="margin-top:8px"><a class="btn grow" href="${esc(done[0].link || "https://drive.google.com/drive/my-drive")}" target="_blank" rel="noopener">Abrir no Drive</a><button class="btn grow" data-a="close">Fechar</button></div>`);
+    if (A.route === "videos") rerender();
+  } catch (err) {
+    if (!["jogo", "placar", "truco"].includes(A.route) && !CAM.on()) SCREEN.release();
+    closeSheet(); if (done.length && A.route === "videos") rerender();
+    const m = err?.message;
+    if (m === "cancel") toast("Envio cancelado");
+    else if (m === "auth") { toast("O acesso ao Google expirou. Entre de novo.", "bad", 4000); drvStart(src); }
+    else toast(m === "net" ? "A internet caiu. Tente de novo quando estiver conectado." : m === "http403" ? "O Google recusou: confira se a Google Drive API está ativada no projeto." : "Não deu para salvar no Drive. Tente de novo.", "bad", 5000);
+  }
+}
+ACT.drvCancel = () => { A.ui.gStop?.(); };
+ACT.drvShareLink = async () => {
+  const d = A.ui.gDone || []; if (!d.length) return;
+  try {
+    for (const f of d) await DRV.api(`https://www.googleapis.com/drive/v3/files/${f.gid}/permissions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: "reader", type: "anyone" }) });
+    const text = d.map((f) => f.link).filter(Boolean).join("\n");
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e?.name === "AbortError") return; } }
+    await navigator.clipboard?.writeText(text); toast("Link copiado", "good");
+  } catch { toast("Não deu para criar o link. Abra no Drive e compartilhe por lá.", "bad", 4000); }
+};
 
 /* ------------------------------ PLACAR DE TRUCO ------------------------------ */
 /* Só contador de tentos. Fica guardado no aparelho (va_truco) e não se mistura com o vôlei. */
@@ -4610,10 +4761,12 @@ ACT.trExit = () => { closeSheet(); SCREEN.release(); go("inicio"); };
 
 /* ===================== INÍCIO ===================== */
 (() => {
-  const r = location.hash.slice(1);
+  const fromGoogle = DRV.catchToken();
+  const r = fromGoogle ? "" : location.hash.slice(1);
   if (r && VIEWS[r] && !["relatorio", "lances"].includes(r) && !(r === "editor" && !S.get("va_ed_draft", null))) A.route = r;
   if (A.route === "jogo" && !A.live) A.route = "inicio";
   render(true);
+  if (fromGoogle) setTimeout(() => { if (A.ui.gResume) { const s = A.ui.gResume; A.ui.gResume = null; drvRun(s); } else toast("Login do Google cancelado ou recusado", "bad", 4000); }, 300);
   /* botão Voltar do celular: volta para o início do app; no início, pergunta antes de sair */
   if (!IN_FRAME) {
     const arm = () => { try { history.pushState({ va: 1 }, "", location.hash || "#" + A.route); } catch {} };
