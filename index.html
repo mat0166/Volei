@@ -992,7 +992,7 @@ const V = (() => {
     let cur = null;
     for (const it of items) {
       if (it.type === "p") {
-        if (cur && !cur.player) { cur.player = it.h; continue; } // "ataque Léo ponto" → mesmo trecho
+        if (cur && !cur.player) { cur.player = it.h; continue; } // "ataque Matheus ponto" → mesmo trecho
         cur = { player: it.h, tags: [] }; segs.push(cur);
       } else {
         if (!cur) { cur = { player: null, tags: [] }; segs.push(cur); }
@@ -1018,7 +1018,7 @@ const V = (() => {
     // "foi bloqueado"/"tomou toco" sempre vira erro de ataque de quem atacou
     if (sg.tags.some((x) => x.d === "bloqueado")) { t.sk = "Ataque"; t.r = "e"; t.d = "bloqueado"; }
     if (t.sk === "Defesa" && t.d === "manchete") { t.sk = ctx.serving === "them" && !ctx.rallyHasPass ? "Passe" : "Defesa"; delete t.d; }
-    // nota falada solta ("Gabriel passe B")
+    // nota falada solta ("Matheus passe B")
     if (!t.g && (t.sk === "Passe" || t.sk === "Levantamento")) {
       const m = text.match(new RegExp("\\b(passe|recepcao|levantamento|levantou|nota|manchete)( foi)? (a|b|be|c|ce|se)\\b"));
       if (m) t.g = GRADE_TOK[m[3]];
@@ -1568,7 +1568,7 @@ function teamEditor(t) {
           <input type="text" inputmode="numeric" maxlength="3" value="${esc(p.num)}" data-c="pEdit" data-id="${p.id}" data-f="num" aria-label="Número">
           <input type="text" value="${esc(p.name)}" data-c="pEdit" data-id="${p.id}" data-f="name" aria-label="Nome">
           <select data-c="pEdit" data-id="${p.id}" data-f="pos" aria-label="Posição">${POS_OPTS.map(([k, n]) => `<option value="${k}" ${p.pos === k ? "selected" : ""}>${n}</option>`).join("")}</select>
-          <input type="text" value="${esc((p.nick || []).join(", "))}" placeholder="ex.: Lukinha, Luk" data-c="pEdit" data-id="${p.id}" data-f="nick" aria-label="Apelidos">
+          <input type="text" value="${esc((p.nick || []).join(", "))}" placeholder="ex.: Theus, Matheuzinho" data-c="pEdit" data-id="${p.id}" data-f="nick" aria-label="Apelidos">
           <button class="btn sm ghost" data-a="pDel" data-id="${p.id}" aria-label="Remover atleta">${ic("x")}</button>
         </div>`).join("")}
       </div>
@@ -3073,7 +3073,7 @@ VIEWS.relatorio = {
             <span class="small">${o.w}–${o.l}<br><span class="mute">SO ${E.pct(o.so[0], o.so[1])}% · BP ${E.pct(o.bp[0], o.bp[1])}%</span></span></div>`).join("")}</div></div>
         <div class="card"><h3>Side-out pela qualidade do passe</h3>${(() => { const graded = ["A", "B", "C", "Erro"].reduce((n, k) => n + so[k][1], 0), none = so["Sem nota"][1];
           return graded >= 3 ? `<p class="small mute">Quanto viramos a bola depois de cada tipo de passe.${none ? ` ${none} recepções sem nota de passe ficaram de fora.` : ""}</p>${bars(["A", "B", "C", "Erro"].filter((k) => so[k][1]).map((k) => [k === "Erro" ? "Erro de passe" : "Passe " + k, E.pct(so[k][0], so[k][1]), `${E.pct(so[k][0], so[k][1])}% (${so[k][0]}/${so[k][1]})`, k === "A" ? "g" : k === "Erro" ? "r" : ""]), 100)}`
-            : `<p class="small mute">Poucas recepções com nota (A, B ou C) nesta seleção. Marque a nota do passe no lance (ex.: “Pedro passe A”) para ver esta análise.</p><p class="small">Side-out geral: <b>${E.pct(ph.k1w, ph.k1)}%</b> (${ph.k1w}/${ph.k1})</p>`; })()}
+            : `<p class="small mute">Poucas recepções com nota (A, B ou C) nesta seleção. Marque a nota do passe no lance (ex.: “Matheus passe A”) para ver esta análise.</p><p class="small">Side-out geral: <b>${E.pct(ph.k1w, ph.k1)}%</b> (${ph.k1w}/${ph.k1})</p>`; })()}
         </div>
         <div class="card"><h3>Origem dos nossos pontos</h3><p class="small mute">Registre o motivo com Ponto, Ace ou Bloqueio no painel para aparecer aqui.</p>${bars(Object.entries(orU).map(([k, v]) => [k === "Outros" ? "Sem motivo registrado" : k, v, v, "g"]), Math.max(1, ...Object.values(orU)))}</div>
         <div class="card"><h3>Origem dos pontos deles</h3>${bars(Object.entries(orT).map(([k, v]) => [k === "Erro do adversário" ? "Erros nossos" : k === "Outros" ? "Sem motivo registrado" : k, v, v, "r"]), Math.max(1, ...Object.values(orT)))}</div>
@@ -3417,13 +3417,13 @@ ACT.trimSave = () => { const c = trimApply(); trimClose(); if (c) toast(`Corte a
 ACT.trimDl = async () => { const t = A.ui.trim; const c = t?.dirty ? trimApply() : S.get("va_cuts", []).find((x) => x.id === t?.id); trimClose(); if (c) await ACT.dlCut({ i: c.id }); };
 ACT.renSess = async (d) => {
   const s = sessOf(d.i); if (!s) return;
-  const v = await askText("Nome do vídeo", s.name || "", "Ex.: Treino terça, Final contra Tigres"); if (v == null) return;
+  const v = await askText("Nome do vídeo", s.name || "", "Ex.: Treino terça, Final do campeonato"); if (v == null) return;
   S.set("va_sess", S.get("va_sess", []).map((x) => (x.id === d.i ? { ...x, name: v.slice(0, 40) || undefined } : x))); toast(v ? "Nome salvo" : "Nome removido"); rerender();
 };
 ACT.renCut = async (d) => {
   const c = S.get("va_cuts", []).find((x) => x.id === d.i); if (!c) return;
   closeSheet(); if (A.ui.trim?.url) URL.revokeObjectURL(A.ui.trim.url); A.ui.trim = null;
-  const v = await askText("Nome do trecho", c.name || "", "Ex.: Ataque do Léo, Ace do Caio"); if (v == null) { ACT.openCut({ i: c.id }); return; }
+  const v = await askText("Nome do trecho", c.name || "", "Ex.: Ataque do Matheus, Ace do camisa 7"); if (v == null) { ACT.openCut({ i: c.id }); return; }
   S.set("va_cuts", S.get("va_cuts", []).map((x) => (x.id === d.i ? { ...x, name: v.slice(0, 40) || undefined } : x))); toast(v ? "Nome salvo" : "Nome removido"); rerender(); ACT.openCut({ i: c.id });
 };
 ACT.vfFull = (d) => { const f = (A.ui.vfull ||= { per: "all", cuts: false, q: "" }); if (d.k === "cuts") f.cuts = !f.cuts; else f.per = d.v; rerender(); };
@@ -3790,15 +3790,15 @@ ACT.dlAll = async () => { for (const b of document.querySelectorAll("[data-a=dlR
 /* ------------------------------ VOZ ------------------------------ */
 const MEANINGS = [["Ponto nosso", { r: "p", side: "us" }], ["Ponto deles", { r: "p", side: "them" }], ["Ataque", { sk: "Ataque" }], ["Ataque ponto", { sk: "Ataque", r: "p" }], ["Ataque erro (fora)", { sk: "Ataque", r: "e", d: "fora" }], ["Ataque bloqueado", { sk: "Ataque", r: "e", d: "bloqueado" }], ["Largada", { sk: "Ataque", d: "largada" }], ["Saque", { sk: "Saque" }], ["Ace", { sk: "Saque", r: "p" }], ["Erro de saque", { sk: "Saque", r: "e" }], ["Passe", { sk: "Passe" }], ["Passe A", { sk: "Passe", g: "A" }], ["Passe B", { sk: "Passe", g: "B" }], ["Passe C", { sk: "Passe", g: "C" }], ["Erro de passe", { sk: "Passe", r: "e" }], ["Levantamento", { sk: "Levantamento" }], ["Defesa", { sk: "Defesa", r: "j" }], ["Bloqueio ponto", { sk: "Bloqueio", r: "p" }], ["Bloqueio amorteceu", { sk: "Bloqueio", r: "j", d: "amorteceu" }], ["Resultado: ponto", { r: "p" }], ["Resultado: em jogo", { r: "j" }], ["Resultado: erro", { r: "e" }]];
 const EXAMPLES = [
-  ["Ataque", "Léo ataque ponto · Léo matou · Léo cravou na diagonal · Léo largada ponto · Léo pipe ponto · Léo atacou pra fora · Léo na rede · Léo foi bloqueado · Léo tomou toco · Léo explorou o bloqueio · João china ponto · Gabriel de segunda"],
+  ["Ataque", "Matheus ataque ponto · Matheus matou · Matheus cravou na diagonal · Matheus largada ponto · Matheus pipe ponto · Matheus atacou pra fora · Matheus na rede · Matheus foi bloqueado · Matheus tomou toco · Matheus explorou o bloqueio · Matheus china ponto · Matheus de segunda"],
   ["Saque", "Ace (vai para quem está em P1) · Matheus ace · Matheus errou o saque · saque na rede · Matheus saque viagem em jogo"],
-  ["Passe e levantamento", "Pedro passe A · Pedro passe na mão · Pedro passe quebrado · Pedro tomou ace · Gabriel levantamento B · Gabriel dois toques"],
-  ["Defesa e bloqueio", "Pedro defendeu · Pedro peixinho · João bloqueou · João deu um toco · João amorteceu · João invadiu"],
-  ["Narração encadeada", "Léo bloqueou, Pedro defendeu, Gabriel levantamento A, Lucas atacou ponto"],
+  ["Passe e levantamento", "Matheus passe A · Matheus passe na mão · Matheus passe quebrado · Matheus tomou ace · Matheus levantamento B · Matheus dois toques"],
+  ["Defesa e bloqueio", "Matheus defendeu · Matheus peixinho · Matheus bloqueou · Matheus deu um toco · Matheus amorteceu · Matheus invadiu"],
+  ["Narração encadeada", "Matheus bloqueou, camisa 10 defendeu, camisa 4 levantamento A, camisa 7 atacou ponto"],
   ["Atletas", "Pelo nome, apelido, número (“camisa 7”, “sete”, “número meia”) ou nome + inicial (“Matheus ó”, “Matheus zê”)"],
   ["Placar e jogo", "Ponto · ponto nosso · ponto deles · erro deles · virada · desfazer · errei · tempo · tempo deles · placar 12 a 10 · inversão · gira o rodízio · fim do set · encerrar partida"],
-  ["Substituição", "Entra Matheus, sai João · Matheus no lugar do João · troca João pelo Matheus"],
-  ["Consultas", "Consulta placar · consulta sacador · consulta sets · consulta rotação · consulta Léo · consulta passe · consulta ataque · quem fez mais pontos"],
+  ["Substituição", "Entra Matheus, sai o camisa 10 · Matheus no lugar do camisa 10 · troca o camisa 10 pelo Matheus"],
+  ["Consultas", "Consulta placar · consulta sacador · consulta sets · consulta rotação · consulta Matheus · consulta passe · consulta ataque · quem fez mais pontos"],
   ["Avisos", "Avisa aos 20 · avisa aos vinte e três · cancela aviso (e a reta final é avisada sozinha)"],
 ];
 VIEWS.voz = {
@@ -3810,7 +3810,7 @@ VIEWS.voz = {
       <div class="stack">
         <section class="card stack"><h3>Teste uma frase</h3>
           <p class="small mute">Fale ou digite como você narraria. Usa os atletas de ${A.live ? "o jogo atual" : A.teams[0] ? esc(A.teams[0].name) : "nenhum time (cadastre um)"}.</p>
-          <form id="vform" class="row"><input type="text" id="vin" class="grow" placeholder="ex.: Léo tomou toco" value="${esc(A.ui.vtxt || "")}"><button class="btn pri" type="submit">Testar</button><button class="btn ${MIC.isOn() ? "go" : ""}" type="button" data-a="vtMic" data-micstate="${MIC.state()}">${ic("mic")}</button></form>
+          <form id="vform" class="row"><input type="text" id="vin" class="grow" placeholder="ex.: Matheus tomou toco" value="${esc(A.ui.vtxt || "")}"><button class="btn pri" type="submit">Testar</button><button class="btn ${MIC.isOn() ? "go" : ""}" type="button" data-a="vtMic" data-micstate="${MIC.state()}">${ic("mic")}</button></form>
           ${r ? `<div class="vres ${r.kind}"><span class="small mute">Ouvido: “${esc(r.heard)}”</span><b>${r.kind === "none" ? "Não entendi" : r.kind === "pending" ? "Esperando o resultado" : r.kind === "confirm" ? "Vou pedir confirmação" : "Entendi"}</b><span>${esc(r.summary || r.reason || "")}</span>
             ${r.kind === "none" ? `<button class="btn sm" data-a="vTeach">${ic("plus")} Ensinar essa palavra</button>` : ""}</div>` : ""}
           <p class="small mute">${players.length} atletas carregados. Melhor no Chrome do Android; no iPhone o reconhecimento de voz do navegador é limitado.</p>
@@ -4168,7 +4168,7 @@ const whoRedraw = (id) => { const el = $("#whoBox"); const c = S.get("va_cuts", 
 ACT.cutWho = (d) => { const cuts = S.get("va_cuts", []); const c = cuts.find((x) => x.id === d.i); if (!c) return; c.who = c.who === d.v ? undefined : d.v; S.set("va_cuts", cuts); whoRedraw(d.i); toast(c.who ? `Jogada de ${c.who}` : "Jogador removido"); };
 ACT.cutWhoNew = async (d) => {
   const keep = A.ui.trim; A.ui.trim = null; closeSheet();
-  const v = await askText("Nome do jogador", "", "Ex.: Lucas, Rafa"); const name = (v || "").slice(0, 24);
+  const v = await askText("Nome do jogador", "", "Ex.: Matheus"); const name = (v || "").slice(0, 24);
   if (name) { S.set("va_vplayers", [...new Set([...S.get("va_vplayers", []), name])]); const cuts = S.get("va_cuts", []); const c = cuts.find((x) => x.id === d.i); if (c) { c.who = name; S.set("va_cuts", cuts); } }
   if (keep?.url) URL.revokeObjectURL(keep.url);
   ACT.openCut({ i: d.i });
@@ -4953,8 +4953,8 @@ function frdPick() {
 ACT.frdTo = (d) => { const f = FRD.list()[+d.n]; if (!f) return; closeSheet(); frdSend(A.ui.frdSrc, f.email); };
 ACT.frdAdd = () => {
   sheet(`<h3>Adicionar amigo</h3>
-    <label class="field"><span>Nome</span><input type="text" id="frN" maxlength="30" placeholder="Rafa"></label>
-    <label class="field" style="margin-top:8px"><span>E-mail do Google dele</span><input type="text" id="frE" inputmode="email" autocomplete="off" placeholder="rafa@gmail.com"></label>
+    <label class="field"><span>Nome</span><input type="text" id="frN" maxlength="30" placeholder="Matheus"></label>
+    <label class="field" style="margin-top:8px"><span>E-mail do Google dele</span><input type="text" id="frE" inputmode="email" autocomplete="off" placeholder="nome@gmail.com"></label>
     <p class="small mute">Ele também precisa: (1) estar como <b>usuário de teste</b> no seu projeto do Google (o mesmo passo em que você colocou o seu e-mail) e (2) abrir o convite que você manda depois.</p>
     <button class="btn pri wide" data-a="frdAddOk">Salvar</button>`);
 };
