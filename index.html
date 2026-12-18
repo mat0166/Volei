@@ -144,6 +144,59 @@ body[data-route=placar] #camFloat,body[data-route=placar] #camPill{top:calc(8px 
 .meter{height:10px;border-radius:6px;background:var(--arena3);overflow:hidden}.meter i{display:block;height:100%;background:var(--ball);transition:width .4s}
 .sugrow{display:flex;align-items:center;gap:10px;background:var(--arena);border:1px solid var(--edge);border-radius:12px;padding:10px}.sugrow .grow{display:grid;gap:2px}
 main.page:has(.selbar){padding-bottom:110px}
+
+/* enviar para outros apps */
+.sendrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--edge)}
+.sendrow:last-of-type{border-bottom:0}
+.sendrow b{display:block;font-size:15px}
+.sendic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;color:#fff}
+.sendic.yt{background:#E5352B}.sendic.dr{background:#1F8B4C}.sendic.wa{background:#25A35A}
+.sendwarn{display:flex;gap:8px;align-items:flex-start;background:rgba(247,205,59,.12);color:#FFE07A;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.sendwarn .ico{width:18px;height:18px;margin-top:1px}
+.selbtns{display:flex;gap:6px;flex-wrap:wrap}
+.selbar{flex-wrap:wrap}
+/* jogadores */
+.jer{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-family:var(--num);font-weight:700;font-size:18px;background:var(--arena3);border:1px solid var(--edge);flex:none}
+.jer.on{background:var(--ball);color:#14213F;border-color:transparent}
+.jer .ico{width:18px;height:18px}
+.jerrow,.whorow{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.jerb,.whob{display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--mute);min-width:52px}
+.jerb span:last-child,.whob span:last-child{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* vídeos montados */
+.edrow{display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;background:var(--arena)}
+.edrow b{display:block}
+.edth{width:78px;height:50px;border-radius:10px;background:#1B3A2A;display:grid;place-items:center;position:relative;color:var(--ball);flex:none;overflow:hidden}
+.edth span{position:absolute;right:4px;bottom:3px;font-size:11px;color:#fff;background:rgba(10,23,51,.85);border-radius:5px;padding:0 4px}
+/* editor */
+.edstage{position:relative;border-radius:16px;overflow:hidden;background:#000}
+.edstage video{width:100%;max-height:44dvh;display:block;background:#000}
+.edbadge{position:absolute;left:10px;top:10px;background:var(--ball);color:#14213F;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;pointer-events:none}
+.edtl{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px}
+.edclip{position:relative;flex:none;height:64px;border-radius:12px;background:#1B3A2A;border:2px solid transparent;display:grid;align-content:end;justify-items:start;padding:4px 6px;text-align:left;overflow:hidden}
+.edclip.on{border-color:var(--ball)}
+.edclip.add{width:52px;background:var(--arena3);place-items:center;align-content:center;justify-items:center}
+.edn{position:absolute;top:4px;right:6px;font-family:var(--num);font-size:13px;color:rgba(255,255,255,.7)}
+.edtag{position:absolute;top:4px;left:5px;background:var(--ball);color:#14213F;border-radius:5px;font-size:10px;font-weight:800;padding:0 4px}
+.edt{font-size:11px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eds{font-size:11px;color:rgba(255,255,255,.75)}
+.edseg button{flex:1}
+.edsw{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.edsw input{width:22px;height:22px;margin-top:2px;accent-color:var(--ball);flex:none}
+.edsw b{display:block}
+.edsw .small{display:block}
+.edmk{text-align:center;display:grid;justify-items:center;gap:8px;padding:6px 0}
+.edring{--p:0;width:140px;height:140px;border-radius:50%;background:conic-gradient(var(--ball) calc(var(--p)*1%),var(--arena3) 0);display:grid;place-items:center;margin:10px 0}
+.edring>div{width:118px;height:118px;border-radius:50%;background:var(--arena2);display:grid;place-items:center;align-content:center}
+.edring b{font-family:var(--num);font-size:34px}
+/* noites de truco (folha) */
+.trnbox{background:var(--arena);border-radius:14px;padding:12px;display:grid;gap:10px;margin-top:8px}
+.trnsc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trnsc>div{background:var(--arena3);border-radius:12px;padding:10px;text-align:center;display:grid}
+.trnsc>div.on{background:var(--ball);color:#14213F}
+.trnsc b{font-family:var(--num);font-size:36px;line-height:1.1}
+.trnl2{display:grid;gap:6px;font-size:14px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--mute)}.dot.us{background:var(--ball)}
+.rep .top{flex-wrap:wrap}.rep .top h2{flex:1 1 calc(100% - 60px)}
 </style>
 </head>
 <body>
@@ -1082,6 +1135,7 @@ const IC = {
   cut: '<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5L20 19M8.5 15.5L20 5"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   down: '<path d="M12 4v12M6 11l6 6 6-6M4 20h16"/>', check: '<path d="M5 12l5 5L20 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', rec: '<circle cx="12" cy="12" r="7" fill="currentColor"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>', cloud: '<path d="M7 18h10a4 4 0 00.6-7.95A6 6 0 006 11.5 3.3 3.3 0 007 18z"/>', chat: '<path d="M4 20l1.4-4.2A8 8 0 1112 20a8 8 0 01-3.9-1z"/>', film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>', image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
   ball: '<circle cx="12" cy="12" r="9"/><path d="M12 3a14 14 0 010 18M3.5 9c5 1 12 1 17 0M4 16c4-2 11-3 16-1"/>', bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 };
 const ic = (n, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ""}</svg>`;
@@ -1385,10 +1439,10 @@ VIEWS.inicio = {
     let liveCard = "";
     if (live) {
       const st = E.replayCached(live);
-      liveCard = `<button class="live" data-a="goGame">
+      liveCard = `<div class="liveW"><button class="livex" data-a="liveEnd" aria-label="Encerrar a partida em andamento">${ic("x")}</button><button class="live" data-a="goGame">
         <span class="small mute">Partida em andamento · set ${st.cur + 1}</span>
         <span class="liveRow"><b>${esc(live.teams.us.name)}</b><span class="num us">${st.set.us}</span><span class="num mute">${st.won.us}–${st.won.them}</span><span class="num them">${st.set.them}</span><b>${esc(live.teams.them.name)}</b></span>
-        <span class="btn go sm">${ic("play")} Continuar</span></button>`;
+        <span class="btn go sm">${ic("play")} Continuar</span></button></div>`;
     }
     const tiles = [
       ["times", "users", "Times e atletas", `${A.teams.length} time${A.teams.length === 1 ? "" : "s"} salvo${A.teams.length === 1 ? "" : "s"}`],
@@ -1408,6 +1462,7 @@ VIEWS.inicio = {
       .bigT.a{background:var(--ball);color:#14213F}.bigT.b{background:var(--court);color:#fff}
       .bigT .ico{width:30px;height:30px;margin-bottom:auto}
       .live{display:grid;gap:8px;width:100%;text-align:left;padding:14px 16px;border-radius:16px;background:var(--arena2);border:1px solid var(--edge);margin-top:16px}
+      .liveW{position:relative;margin-top:16px}.liveW .live{margin-top:0;padding-right:60px}.livex{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--arena3);border:1px solid var(--edge);z-index:1;color:var(--mute)}.livex .ico{width:20px;height:20px}
       .liveRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);gap:12px;align-items:center}
       .liveRow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.liveRow b:last-child{text-align:right}
       .liveRow .num{font-size:38px;font-weight:800}
@@ -1669,6 +1724,20 @@ ACT.startMatch = () => {
   FX.unlock();
   go("jogo");
 };
+
+/* encerrar a partida em andamento direto do início: salvar no histórico ou descartar */
+ACT.liveEnd = () => {
+  const m = A.live; if (!m) return;
+  const st = E.replayCached(m); const vids = S.get("va_sess", []).some((x) => x.owner === m.id);
+  sheet(`<h3>Encerrar a partida?</h3><p class="mute" style="margin:4px 0 0">${esc(m.teams.us.name)} ${st.won.us} × ${st.won.them} ${esc(m.teams.them.name)} · set ${st.cur + 1} em ${st.set.us}–${st.set.them}</p>
+    <div class="stack" style="gap:8px;margin-top:16px">
+      <button class="btn pri wide" data-a="liveEndSave">${ic("check")} Salvar no histórico</button>
+      <button class="btn no wide" data-a="liveEndDrop">${ic("trash")} Não salvar</button>
+      <p class="small mute" style="margin:0">Não salvar apaga esta partida${vids ? " e os vídeos gravados nela" : ""}. Não dá para desfazer.</p>
+      <button class="btn ghost wide" data-a="close">Cancelar</button></div>`);
+};
+ACT.liveEndSave = () => { const m = A.live; if (!m) return; closeSheet(); MIC.stop(); CAM.stop(); m.finishedAt = Date.now(); saveMatch(m); A.live = null; A.liveId = null; S.del("va_live"); toast("Partida salva no histórico", "good"); rerender(); };
+ACT.liveEndDrop = () => { const m = A.live; if (!m) return; closeSheet(); MIC.stop(); CAM.stop(); deleteMatch(m.id); A.live = null; A.liveId = null; S.del("va_live"); toast("Partida descartada"); rerender(); };
 
 /* ===================== JOGO AO VIVO ===================== */
 const G = () => (A.ui.game ??= {});
@@ -2395,7 +2464,7 @@ const CAM = (() => {
   const pickMime = () => ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
   const QUAL = { max: { w: 3840, h: 2160 }, 1080: { w: 1920, h: 1080 }, 720: { w: 1280, h: 720 } };
   const quality = () => (A.settings.vq === "720" ? "720" : "1080");
-  const fps = () => (A.settings.vfps === 60 ? 60 : 30);
+  const fps = () => (A.settings.vfps === 30 ? 30 : 60);
   const bitrateFor = (h, f) => (h >= 2000 ? 16e6 : h >= 1000 ? 8e6 : 4e6) * (f >= 50 ? 1.5 : 1);
   const sessions = () => S.get("va_sess", []);
   const saveSess = () => { if (!sess) return; const all = sessions().filter((x) => x.id !== sess.id); S.set("va_sess", [...all, sess]); lastSave = Date.now(); };
@@ -2411,6 +2480,7 @@ const CAM = (() => {
     const opts = { videoBitsPerSecond: bitrateFor(h, st.frameRate || fps()), audioBitsPerSecond: 128000, videoKeyFrameIntervalDuration: 1000 };
     if (mime) opts.mimeType = mime;
     try { rec = new MediaRecorder(stream, opts); } catch { rec = new MediaRecorder(stream); }
+    A.settings.camGot = { w: st.width, h: st.height, fps: Math.round(st.frameRate || 0) || null, want: fps(), at: Date.now() }; saveSettings();
     sess = { id: "s" + Date.now(), owner, set: set || 0, t0: Date.now(), ts: [], mime: rec.mimeType || mime || "video/webm", w: st.width, h: st.height, fps: Math.round(st.frameRate || 0) || null };
     const my = sess;
     rec.ondataavailable = (e) => {
@@ -2484,12 +2554,12 @@ const CAM = (() => {
     supported, on: () => on, mode: () => "jogo", quality, sessions,
     async start() {
       if (on) return;
-      try { const st = await begin(M().id, ST().cur); toast(`Gravando o jogo em ${st.height >= 2000 || st.width >= 2000 ? (Math.max(st.width, st.height) >= 3800 ? "4K" : "alta resolução") : (Math.min(st.width, st.height) >= 1000 ? "Full HD" : "HD")}. Toque em Cortar 30 s ou 60 s para guardar um lance.`, "good", 4500); }
+      try { const st = await begin(M().id, ST().cur); toast(`Gravando o jogo em ${qLabel(st)}. Toque em Cortar 30 s ou 60 s para guardar um lance.`, "good", 4500); }
       catch { toast("Não foi possível abrir a câmera", "bad"); on = false; stream?.getTracks().forEach((t) => t.stop()); stream = null; }
     },
     async startQuick() {
       if (on) return;
-      try { await begin("q" + Date.now(), 0); quick = true; toast("Gravando. Toque em 30s ou 60s para guardar um lance.", "good", 4000); }
+      try { const st = await begin("q" + Date.now(), 0); quick = true; toast(`Gravando em ${qLabel(st)}. Toque em 30 s ou 60 s para guardar um lance.`, "good", 4000); }
       catch { toast("Não foi possível abrir a câmera", "bad"); on = false; quick = false; stream?.getTracks().forEach((t) => t.stop()); stream = null; }
     },
     stop() {
@@ -2519,15 +2589,18 @@ const CAM = (() => {
   return api;
 })();
 
+/* "Full HD 60" etc., e avisa quando o celular entregou menos do que foi pedido */
+function qLabel(st) { const h = Math.min(st.width || 0, st.height || 0); const f = Math.round(st.frameRate || 0); const q = h >= 1000 ? "Full HD" : h >= 700 ? "HD" : "qualidade baixa"; const want = A.settings.vfps === 30 ? 30 : 60; return `${q}${f ? " " + f : ""}${want === 60 && f && f < 50 ? " (este celular não liberou 60)" : ""}`; }
 ACT.camCut = (d) => CAM.cutLast(+d.s || 60);
 ACT.camMode = (d) => { A.settings.camMode = d.v; saveSettings(); rerender(); };
 const VQ = [["1080", "Full HD", 3.6], ["720", "HD", 1.8]];
 function vqSeg() {
-  const q = CAM.quality(), f = A.settings.vfps === 60 ? 60 : 30;
+  const q = CAM.quality(), f = A.settings.vfps === 30 ? 30 : 60;
+  const got = A.settings.camGot; const gotTxt = got?.h ? (() => { const h = Math.min(got.w, got.h), gq = h >= 1000 ? "Full HD" : h >= 700 ? "HD" : "baixa"; return `Última gravação neste celular: <b>${gq}${got.fps ? " " + got.fps : ""}</b>${got.want === 60 && got.fps && got.fps < 50 ? ". O celular não liberou 60 qps para o app, então gravou na melhor opção que aceitou." : "."}`; })() : "Se o celular não aceitar o que foi escolhido, o app grava na melhor opção que ele aceitar e avisa.";
   const gb = (VQ.find((x) => x[0] === q)?.[2] ?? 3.6) * (f === 60 ? 1.5 : 1);
   return `<div class="vqbox"><div class="vqrow"><span class="vqlab">Qualidade</span><div class="seg vqseg">${VQ.map(([v, l]) => `<button class="${q === v ? "on" : ""}" data-a="vqSet" data-v="${v}">${l}</button>`).join("")}</div></div>
     <div class="vqrow"><span class="vqlab">Fluidez</span><div class="seg vqseg"><button class="${f === 30 ? "on" : ""}" data-a="vfpsSet" data-v="30">30 qps</button><button class="${f === 60 ? "on" : ""}" data-a="vfpsSet" data-v="60">60 qps</button></div></div>
-    <p class="small mute vqhint">Cerca de ${gb.toFixed(1).replace(".", ",")} GB por hora.${f === 60 ? " 60 qps deixa ataques e saques mais nítidos ao pausar e em câmera lenta." : ""}</p></div>`;
+    <p class="small mute vqhint">Cerca de ${gb.toFixed(1).replace(".", ",")} GB por hora.${f === 60 ? " 60 qps deixa a câmera lenta suave. Em ginásio escuro, 30 qps fica mais claro." : " Melhor em ginásio com pouca luz."}</p><p class="small mute vqhint">${gotTxt}</p></div>`;
 }
 ACT.vNoAudio = (d, el) => { A.settings.vNoAudio = el.checked; saveSettings(); toast(el.checked ? "Vídeos sem som: o microfone fica só para a voz" : "Vídeos com som"); };
 ACT.vfpsSet = (d) => { A.settings.vfps = +d.v; saveSettings(); const sh = $("#scrim .sheet"); if (sh && A.route === "jogo") { closeSheet(); ACT.menu?.(); } else rerender(); };
@@ -2931,7 +3004,7 @@ VIEWS.relatorio = {
     const evoPts = allForEvo.map((m) => { const L = E.playerLines(m, "us").find((x) => x.id === evoP); const v = L ? metric[evoM][1](L) : null; return v == null ? null : [new Date(m.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), v]; }).filter(Boolean);
     return `<main class="page rep">
       <div class="top"><button class="back" data-a="${back}" data-r="historico" aria-label="Voltar">${ic("back")}</button><h2>${esc(title)}</h2>
-        <button class="btn sm" data-a="repCsv">${ic("down")} CSV</button>${!IN_FRAME ? `<button class="btn sm" data-a="repPrint">Imprimir/PDF</button>` : ""}</div>
+        ${single ? `<button class="btn sm pri" data-a="repImg">${ic("image")} Imagem</button>` : ""}<button class="btn sm" data-a="repCsv">${ic("down")} CSV</button>${!IN_FRAME ? `<button class="btn sm" data-a="repPrint">Imprimir/PDF</button>` : ""}</div>
       <section class="rhead">
         ${single ? `<div><span class="small mute">${fmtDate(single.createdAt)} · ${fmtClock((single.finishedAt || Date.now()) - single.createdAt)} de jogo</span>
           <p class="bigres num"><span class="us">${esc(single.teams.us.name)} ${sts[0].won.us}</span> × <span class="them">${sts[0].won.them} ${esc(single.teams.them.name)}</span></p>
@@ -3163,7 +3236,7 @@ const cutWhen = (c, short) => { const s = c.sid && sessOf(c.sid); return s && c.
 const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 function cutChip(c) {
   const sel = SEL.on(), on = sel && SEL.has("c", c.id);
-  return `<button class="cutchip ${on ? "picked" : ""}" data-a="${sel ? "selCut" : "openCut"}" data-i="${esc(c.id)}" data-lp="c">${sel ? `<span class="ckb ${on ? "on" : ""}">${on ? "✓" : ""}</span>` : ""}<span class="cc-t">${ic("play")}${cutWhen(c, true)}</span><span class="cc-d">${c.sec} s${c.dl ? " · baixado" : ""}</span>${c.name ? `<span class="cc-n">${esc(c.name)}</span>` : ""}</button>`;
+  return `<button class="cutchip ${on ? "picked" : ""}" data-a="${sel ? "selCut" : "openCut"}" data-i="${esc(c.id)}" data-lp="c">${sel ? `<span class="ckb ${on ? "on" : ""}">${on ? "✓" : ""}</span>` : ""}<span class="cc-t">${ic("play")}${cutWhen(c, true)}</span><span class="cc-d">${c.sec} s${c.sent ? " · enviado" : c.dl ? " · baixado" : ""}</span>${c.name || c.who ? `<span class="cc-n">${esc(c.name || c.who)}${c.name && c.who ? ` · ${esc(c.who)}` : ""}</span>` : ""}</button>`;
 }
 function sessDay(t) { const d = new Date(t), n = new Date(); const same = d.toDateString() === n.toDateString(); const y = new Date(n - 864e5).toDateString() === d.toDateString(); return (same ? "Hoje" : y ? "Ontem" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })) + " · " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); }
 function sessRows(list) {
@@ -3175,9 +3248,9 @@ function sessRows(list) {
     const key = [s.name || "", ...mine.map((c) => c.name || "")].join(" ").toLowerCase();
     const sel = SEL.on(), on = sel && SEL.has("s", s.id);
     return `<div class="sess ${on ? "picked" : ""}" data-key="${esc(key)}">
-      <div class="sess-h" data-lp="s" data-i="${s.id}">${sel ? `<button class="ckb big ${on ? "on" : ""}" data-a="selSess" data-i="${s.id}" aria-label="Selecionar vídeo completo">${on ? "✓" : ""}</button>` : ""}<div class="grow"><b>${s.name ? esc(s.name) : sessDay(s.t0)}${s.dl ? ` <span class="dlbadge">baixado</span>` : ""}</b><span class="small mute">${s.name ? sessDay(s.t0) + " · " : ""}${mins} min${q ? " · " + q : ""}${s.fps ? " · " + s.fps + " qps" : ""} · ${fmtMB(s.bytes)}</span></div>
-        ${sel ? "" : `<button class="ibtn ghost" data-a="renSess" data-i="${s.id}" aria-label="Renomear vídeo">${ic("edit")}</button><button class="ibtn" data-a="dlSess" data-i="${s.id}" aria-label="Baixar vídeo completo">${ic("down")}</button><button class="ibtn ghost" data-a="trimSess" data-i="${s.id}" aria-label="Apagar vídeo completo">${ic("trash")}</button>`}</div>
-      ${sel ? (mine.length ? `<button class="btn sm" style="justify-self:start" data-a="selWhole" data-i="${s.id}">Marcar este vídeo e os trechos</button>` : "") : `<button class="btn sm wide" data-a="playSess" data-i="${s.id}">${ic("play")} Assistir vídeo completo</button>`}
+      <div class="sess-h" data-lp="s" data-i="${s.id}">${sel ? `<button class="ckb big ${on ? "on" : ""}" data-a="selSess" data-i="${s.id}" aria-label="Selecionar vídeo completo">${on ? "✓" : ""}</button>` : ""}<div class="grow"><b>${s.name ? esc(s.name) : sessDay(s.t0)}${s.sent ? ` <span class="dlbadge">enviado</span>` : s.dl ? ` <span class="dlbadge">baixado</span>` : ""}</b><span class="small mute">${s.name ? sessDay(s.t0) + " · " : ""}${mins} min${q ? " · " + q : ""}${s.fps ? " · " + s.fps + " qps" : ""} · ${fmtMB(s.bytes)}</span></div>
+        ${sel ? "" : `<button class="ibtn ghost" data-a="renSess" data-i="${s.id}" aria-label="Renomear vídeo">${ic("edit")}</button><button class="ibtn" data-a="sendSess" data-i="${s.id}" aria-label="Enviar vídeo completo">${ic("share")}</button><button class="ibtn" data-a="dlSess" data-i="${s.id}" aria-label="Baixar vídeo completo">${ic("down")}</button><button class="ibtn ghost" data-a="trimSess" data-i="${s.id}" aria-label="Apagar vídeo completo">${ic("trash")}</button>`}</div>
+      ${sel ? (mine.length ? `<button class="btn sm" style="justify-self:start" data-a="selWhole" data-i="${s.id}">Marcar este vídeo e os trechos</button>` : "") : `<div class="row"><button class="btn sm grow" data-a="playSess" data-i="${s.id}">${ic("play")} Assistir completo</button>${mine.length ? `<button class="btn sm grow" data-a="sessEdit" data-i="${s.id}">${ic("film")} Montar com os ${mine.length} ${mine.length === 1 ? "trecho" : "trechos"}</button>` : ""}</div>`}
       ${mine.length ? `<div class="sess-c"><span class="small mute">${mine.length} ${mine.length === 1 ? "trecho" : "trechos"}</span><div class="cutgrid">${mine.map(cutChip).join("")}</div></div>` : `<p class="small mute" style="margin:0">Nenhum trecho marcado.</p>`}
       ${rallyBlock(s)}
     </div>`;
@@ -3254,7 +3327,8 @@ ACT.openCut = async (d) => {
     <label class="field"><span>Termina em <b id="tBl">${f1(total)} s</b></span><input id="tB" type="range" min="0" max="${total.toFixed(1)}" step="0.5" value="${total.toFixed(1)}"></label>
     <p class="small mute">Tamanho escolhido: <b id="tLen">${Math.round(total)} s</b>. Precisão de cerca de 1 segundo.</p>
     <div class="row"><button class="btn grow" data-a="trimPrev">${ic("play")} Ver parte escolhida</button><button class="btn grow" data-a="trimSave">Salvar tamanho</button></div>
-    <div class="row"><button class="btn pri grow" data-a="trimDl">${ic("down")} Baixar</button><button class="btn ghost" data-a="trimDel" aria-label="Apagar trecho">${ic("trash")}</button></div>`);
+    <div id="whoBox">${whoRow(c)}</div>
+    <div class="row"><button class="btn pri grow" data-a="sendCut" data-i="${esc(c.id)}">${ic("share")} Enviar</button><button class="btn grow" data-a="trimDl">${ic("down")} Baixar</button><button class="btn ghost" data-a="trimDel" aria-label="Apagar trecho">${ic("trash")}</button></div>`);
   const v = $("#trimV"), A_ = $("#tA"), B_ = $("#tB");
   const u = URL.createObjectURL(b); v.src = u;
   A.ui.trim = { id: c.id, url: u, startAbs, dirty: false };
@@ -3391,7 +3465,7 @@ const SEL = {
     if (A.ui.pend) return `<div class="selbar"><span class="grow">${A.ui.pend.n} ${A.ui.pend.n === 1 ? "item apagado" : "itens apagados"}</span><button class="btn sm pri" data-a="selUndo">Desfazer</button></div>`;
     if (!SEL.on() || !SEL.n()) return "";
     const f = SEL.frees();
-    return `<div class="selbar"><span class="grow"><b>${SEL.n()}</b> ${SEL.n() === 1 ? "selecionado" : "selecionados"}${f > 0 ? ` · libera cerca de <b>${fmtMB(f)}</b>` : ""}</span><button class="btn sm" data-a="selDl">${ic("down")} Baixar</button><button class="btn sm no" data-a="selDel">${ic("trash")} Apagar</button></div>`;
+    return `<div class="selbar"><span class="grow"><b>${SEL.n()}</b> ${SEL.n() === 1 ? "selecionado" : "selecionados"}${f > 0 ? ` · libera cerca de <b>${fmtMB(f)}</b>` : ""}</span><div class="selbtns">${SEL.ids("c").length ? `<button class="btn sm" data-a="selEdit">${ic("film")} Montar</button>` : ""}<button class="btn sm" data-a="selSend">${ic("share")} Enviar</button><button class="btn sm" data-a="selDl">${ic("down")} Baixar</button><button class="btn sm no" data-a="selDel">${ic("trash")} Apagar</button></div></div>`;
   },
 };
 ACT.selToggle = () => { const st = SEL.st(); st.on = !st.on; st.s = {}; st.c = {}; rerender(); };
@@ -3436,7 +3510,7 @@ ACT.selUndo = () => { const p = A.ui.pend; if (!p) return; clearTimeout(p.timer)
 /* medidor de espaço e sugestões de limpeza */
 function spaceCard() {
   const sess = S.get("va_sess", []).filter((x) => !x.trimmed && !SEL.pendingS(x.id));
-  if (!sess.length && !S.get("va_cuts", []).length) return "";
+  if (!sess.length && !S.get("va_cuts", []).length && !S.get("va_edits", []).length) return "";
   const cuts = S.get("va_cuts", []);
   const grp = (list) => ({ n: list.length, b: list.reduce((a, x) => a + (x.bytes || 0), 0), ids: list.map((x) => x.id) });
   const g1 = grp(sess.filter((x) => x.dl)), g2 = grp(sess.filter((x) => Date.now() - x.t0 > 7 * 864e5)), g3 = grp(sess.filter((x) => !cuts.some((c) => c.sid === x.id)));
@@ -3454,7 +3528,7 @@ ACT.spaceMark = (d) => {
 };
 async function spaceFill() {
   const t = $("#spText"), m = $("#spMeter i"); if (!t) return;
-  let app = 0; try { for (const c of await VDB.list("ch")) app += c.blob?.size || 0; } catch {}
+  let app = 0; try { for (const c of await VDB.list("ch")) app += c.blob?.size || 0; for (const c of await VDB.list("ed")) app += c.blob?.size || 0; } catch {}
   let free = null; try { const e = await navigator.storage?.estimate?.(); if (e?.quota) free = Math.max(0, e.quota - e.usage); } catch {}
   if (!$("#spText")) return;
   $("#spText").innerHTML = `Vídeos do app <b>${fmtMB(app)}</b>${free != null ? ` · Livre para o app <b>${fmtMB(free)}</b>` : ""}`;
@@ -3479,7 +3553,7 @@ function qSection() {
   const preBar = anyR ? `<div class="stack" style="gap:6px"><span class="small mute">O rali começa quantos segundos antes do ponto marcado?</span><div class="seg vqseg">${[15, 25, 35].map((v) => `<button class="${rallyPre() === v ? "on" : ""}" data-a="rallyPre" data-v="${v}">${v} s</button>`).join("")}</div></div>` : "";
   const full = qs.length ? `<div class="card stack"><div><div class="row" style="align-items:center"><b class="grow">Vídeos completos</b><button class="btn sm ${SEL.on() ? "pri" : ""}" data-a="selToggle">${SEL.on() ? "Cancelar" : "Selecionar"}</button></div>${SEL.on() ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn sm" data-a="selAllCuts">Todos os trechos</button><button class="btn sm" data-a="selAllSess">Todos os vídeos</button><button class="btn sm ghost" data-a="selClear">Limpar</button></div><p class="small mute" style="margin:6px 0 0">Toque para marcar. Depois use Baixar ou Apagar na barra de baixo.</p>` : ""}<p class="small mute" style="margin:4px 0 0">Toque num trecho para assistir, ajustar o tamanho ou baixar. O lápis renomeia.${anyR ? " Os ralis marcados pelo placar abrem direto no lance." : ""}</p></div>${preBar}${qs.length > 1 || (A.ui.vfull && (A.ui.vfull.per !== "all" || A.ui.vfull.cuts || A.ui.vfull.q)) ? fullBar(shown.length, qs.length) : ""}<video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${shown.length ? sessRows(shown) : `<p class="small mute">Nenhum vídeo com esse filtro.</p>`}</div>` : "";
   setTimeout(() => { const q = $("#vfq"); if (q && q.value) q.oninput?.(); }, 0);
-  return rec + spaceCard() + full + orphanCuts((c) => String(c.matchId).startsWith("q")) + oldBtn;
+  return rec + editsCard() + jogadasCard(() => true) + spaceCard() + full + orphanCuts((c) => String(c.matchId).startsWith("q")) + oldBtn;
 }
 VIEWS.videos = {
   html() {
@@ -3803,6 +3877,534 @@ ACT.wipe = async () => {
   location.reload();
 };
 
+/* ===================== EDITOR, ENVIO, JOGADAS, RESUMO ===================== */
+
+/* ---------- juntar trechos num MP4 só, sem refazer a imagem ----------
+   A gravação é um MP4 fragmentado (cabeçalho + pares moof/mdat de ~1 s, todos no mesmo formato).
+   Para juntar, copiamos as amostras de cada trecho e reescrevemos só os tempos.
+   Câmera lenta = mesmas imagens com duração maior (sem recodificar). Som: mantido, tirado ou removido no trecho lento. */
+const MP4J = (() => {
+  const T = (u8, o) => String.fromCharCode(u8[o + 4], u8[o + 5], u8[o + 6], u8[o + 7]);
+  function each(u8, dv, from, to, fn) {
+    let o = from;
+    while (o + 8 <= to) {
+      let size = dv.getUint32(o), hdr = 8;
+      if (size === 1) { size = Number(dv.getBigUint64(o + 8)); hdr = 16; }
+      if (size === 0) size = to - o;
+      if (size < 8 || o + size > to) return;
+      fn(o, size, hdr, T(u8, o));
+      o += size;
+    }
+  }
+  const view = (u8) => new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  /* cabeçalho (ftyp + moov) do primeiro pedaço de uma gravação */
+  function header(u8) {
+    const dv = view(u8); const H = { u8, ftyp: null, moov: null, tracks: {}, trex: {} };
+    each(u8, dv, 0, u8.length, (o, sz, h, t) => {
+      if (t === "ftyp") H.ftyp = u8.slice(o, o + sz);
+      if (t !== "moov") return;
+      H.moov = { o, sz, h };
+      each(u8, dv, o + h, o + sz, (o2, sz2, h2, t2) => {
+        if (t2 === "trak") {
+          const tr = { o: o2, sz: sz2 };
+          each(u8, dv, o2 + h2, o2 + sz2, (o3, sz3, h3, t3) => {
+            if (t3 === "tkhd") tr.id = dv.getUint32(o3 + h3 + (u8[o3 + h3] === 1 ? 20 : 12));
+            if (t3 === "mdia") each(u8, dv, o3 + h3, o3 + sz3, (o4, sz4, h4, t4) => {
+              if (t4 === "mdhd") tr.ts = dv.getUint32(o4 + h4 + (u8[o4 + h4] === 1 ? 20 : 12));
+              if (t4 === "hdlr") tr.hd = String.fromCharCode(...u8.subarray(o4 + h4 + 8, o4 + h4 + 12));
+              if (t4 === "minf") each(u8, dv, o4 + h4, o4 + sz4, (o5, sz5, h5, t5) => {
+                if (t5 === "stbl") each(u8, dv, o5 + h5, o5 + sz5, (o6, sz6, h6, t6) => { if (t6 === "stsd") tr.stsd = Array.from(u8.subarray(o6, o6 + sz6)).join(","); });
+              });
+            });
+          });
+          if (tr.id != null) H.tracks[tr.id] = tr;
+        }
+        if (t2 === "mvex") each(u8, dv, o2 + h2, o2 + sz2, (o3, sz3, h3, t3) => {
+          if (t3 !== "trex") return; const b = o3 + h3 + 4;
+          H.trex[dv.getUint32(b)] = { o: o3, sz: sz3, dur: dv.getUint32(b + 8), size: dv.getUint32(b + 12), flags: dv.getUint32(b + 16) };
+        });
+      });
+    });
+    H.vid = Object.values(H.tracks).find((x) => x.hd === "vide")?.id;
+    H.aud = Object.values(H.tracks).find((x) => x.hd === "soun")?.id;
+    return H;
+  }
+  function box(type, parts) {
+    const len = 8 + parts.reduce((a, p) => a + p.length, 0); const out = new Uint8Array(len); const dv = view(out);
+    dv.setUint32(0, len); for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+    let p = 8; for (const x of parts) { out.set(x, p); p += x.length; } return out;
+  }
+  /* moov sem a faixa de som (vídeo todo sem som) */
+  function moovWithout(H, dropId) {
+    const u8 = H.u8, dv = view(u8), m = H.moov; const kids = [];
+    each(u8, dv, m.o + m.h, m.o + m.sz, (o, sz, h, t) => {
+      if (t === "trak" && H.tracks[dropId]?.o === o) return;
+      if (t === "mvex") { const k2 = []; each(u8, dv, o + h, o + sz, (o2, sz2, h2, t2) => { if (!(t2 === "trex" && H.trex[dropId]?.o === o2)) k2.push(u8.subarray(o2, o2 + sz2)); }); kids.push(box("mvex", k2)); return; }
+      kids.push(u8.subarray(o, o + sz));
+    });
+    return box("moov", kids);
+  }
+  /* lê os fragmentos (moof + mdat) e devolve as amostras de cada faixa */
+  function frags(u8, H) {
+    const dv = view(u8); const out = []; let moof = null;
+    each(u8, dv, 0, u8.length, (o, sz, h, t) => {
+      if (t === "moof") moof = { o, sz, h };
+      else if (t === "mdat" && moof) { out.push(parseMoof(u8, dv, moof, H)); moof = null; }
+    });
+    return out;
+  }
+  function parseMoof(u8, dv, m, H) {
+    const trafs = []; let prevEnd = m.o;
+    each(u8, dv, m.o + m.h, m.o + m.sz, (o, sz, h, t) => {
+      if (t !== "traf") return;
+      let id = null, tf = 0, base = null, dDur, dSize, dFlags, dt = 0; const runs = [];
+      each(u8, dv, o + h, o + sz, (o2, sz2, h2, t2) => {
+        const b = o2 + h2;
+        if (t2 === "tfhd") { tf = dv.getUint32(b) & 0xffffff; id = dv.getUint32(b + 4); let p = b + 8; if (tf & 1) { p += 8; } if (tf & 2) p += 4; if (tf & 8) { dDur = dv.getUint32(p); p += 4; } if (tf & 0x10) { dSize = dv.getUint32(p); p += 4; } if (tf & 0x20) { dFlags = dv.getUint32(p); p += 4; } }
+        if (t2 === "tfdt") dt = u8[b] === 1 ? Number(dv.getBigUint64(b + 4)) : dv.getUint32(b + 4);
+        if (t2 === "trun") runs.push(b);
+      });
+      if (id == null) return;
+      base = tf & 0x20000 ? m.o : prevEnd;
+      const tx = H.trex[id] || {}; if (dDur == null) dDur = tx.dur || 0; if (dSize == null) dSize = tx.size || 0; if (dFlags == null) dFlags = tx.flags || 0;
+      const samples = []; let next = base;
+      for (const b of runs) {
+        const ver = u8[b], fl = dv.getUint32(b) & 0xffffff, n = dv.getUint32(b + 4); let p = b + 8, off = next, first = null;
+        if (fl & 1) { off = base + dv.getInt32(p); p += 4; }
+        if (fl & 4) { first = dv.getUint32(p); p += 4; }
+        for (let i = 0; i < n; i++) {
+          let dur = dDur, size = dSize, flags = i === 0 && first != null ? first : dFlags, cto = 0;
+          if (fl & 0x100) { dur = dv.getUint32(p); p += 4; }
+          if (fl & 0x200) { size = dv.getUint32(p); p += 4; }
+          if (fl & 0x400) { flags = dv.getUint32(p); p += 4; }
+          if (fl & 0x800) { cto = ver ? dv.getInt32(p) : dv.getUint32(p); p += 4; }
+          if (off + size > u8.length) break;
+          samples.push({ dur, size, flags, cto, sync: !(flags & 0x10000), data: u8.subarray(off, off + size) });
+          off += size;
+        }
+        next = off;
+      }
+      prevEnd = next;
+      trafs.push({ id, dt, samples });
+    });
+    return { trafs };
+  }
+  /* escreve um fragmento novo: moof (tempos novos) + mdat (as mesmas amostras) */
+  function frag(seq, trafs) {
+    const tl = trafs.map((t) => 8 + 16 + 20 + 20 + 16 * t.samples.length);
+    const moofLen = 8 + 16 + tl.reduce((a, b) => a + b, 0);
+    const dataLen = trafs.reduce((a, t) => a + t.samples.reduce((x, s) => x + s.size, 0), 0);
+    const hd = new Uint8Array(moofLen + 8); const dv = view(hd); let p = 0;
+    const tag = (s) => { for (let i = 0; i < 4; i++) hd[p + 4 + i] = s.charCodeAt(i); };
+    dv.setUint32(p, moofLen); tag("moof"); p += 8;
+    dv.setUint32(p, 16); tag("mfhd"); dv.setUint32(p + 8, 0); dv.setUint32(p + 12, seq); p += 16;
+    let dataOff = moofLen + 8;
+    trafs.forEach((t, k) => {
+      dv.setUint32(p, tl[k]); tag("traf"); p += 8;
+      dv.setUint32(p, 16); tag("tfhd"); dv.setUint32(p + 8, 0x020000); dv.setUint32(p + 12, t.id); p += 16;
+      dv.setUint32(p, 20); tag("tfdt"); dv.setUint32(p + 8, 0x01000000); dv.setBigUint64(p + 12, BigInt(Math.max(0, Math.round(t.dt)))); p += 20;
+      dv.setUint32(p, 20 + 16 * t.samples.length); tag("trun"); dv.setUint32(p + 8, 0x01000f01); dv.setUint32(p + 12, t.samples.length); dv.setInt32(p + 16, dataOff); p += 20;
+      for (const s of t.samples) { dv.setUint32(p, s.dur); dv.setUint32(p + 4, s.size); dv.setUint32(p + 8, s.flags); dv.setInt32(p + 12, s.cto); p += 16; dataOff += s.size; }
+    });
+    dv.setUint32(p, dataLen + 8); tag("mdat");
+    return [hd, ...trafs.flatMap((t) => t.samples.map((s) => s.data))];
+  }
+  async function readRange(sid, from, to) {
+    const cs = (await VDB.list("ch:" + sid)).sort((a, b) => a.n - b.n);
+    const head = cs[0]?.n === 0 ? cs[0] : null;
+    const body = cs.filter((c) => c.n >= from && c.n <= to);
+    return { head, body };
+  }
+  /* items: [{sid, from, to, speed, mute}] · opt: {mute, onStep} → {blob, sec} */
+  async function join(items, opt = {}) {
+    const heads = {};
+    for (const it of items) if (!heads[it.sid]) {
+      const { head } = await readRange(it.sid, 0, -1);
+      if (!head) throw new Error("head");
+      heads[it.sid] = header(new Uint8Array(await head.blob.arrayBuffer()));
+    }
+    const H0 = heads[items[0].sid];
+    if (!H0.moov || H0.vid == null) throw new Error("fmt");
+    for (const H of Object.values(heads)) {
+      if (H.vid !== H0.vid || H.tracks[H.vid]?.stsd !== H0.tracks[H0.vid]?.stsd || H.tracks[H.vid]?.ts !== H0.tracks[H0.vid]?.ts) throw new Error("mix");
+      if (!opt.mute && (H.aud !== H0.aud || (H.aud != null && H.tracks[H.aud]?.stsd !== H0.tracks[H0.aud]?.stsd))) throw new Error("mix");
+    }
+    const parts = [H0.ftyp || new Uint8Array(0), opt.mute && H0.aud != null ? moovWithout(H0, H0.aud) : H0.u8.subarray(H0.moov.o, H0.moov.o + H0.moov.sz)];
+    let cursor = 0, seq = 1, k = 0;
+    for (const it of items) {
+      opt.onStep?.(k++, items.length);
+      const H = heads[it.sid]; const { body } = await readRange(it.sid, it.from, it.to);
+      if (!body.length) continue;
+      const u8 = new Uint8Array(await new Blob(body.map((c) => c.blob)).arrayBuffer());
+      const fr = frags(u8, H);
+      const vts = H.tracks[H.vid].ts;
+      let vStart = null;
+      for (const f of fr) for (const t of f.trafs) if (t.id === H.vid) { let x = t.dt; for (const s of t.samples) { if (vStart == null && s.sync) vStart = x / vts; x += s.dur; } }
+      if (vStart == null) continue;
+      const m = 1 / (it.speed || 1);
+      const keepAud = H.aud != null && !opt.mute && !it.mute && m === 1;
+      let end = 0; const itemParts = [];
+      for (const f of fr) {
+        const out = [];
+        for (const t of f.trafs) {
+          const isV = t.id === H.vid; if (!isV && !(t.id === H.aud && keepAud)) continue;
+          const ts = H.tracks[t.id].ts; let x = t.dt, firstT = null; const keep = [];
+          for (const s of t.samples) { const st = x / ts; x += s.dur; if (st < vStart - 1e-6) continue; if (firstT == null) firstT = st; keep.push(s); }
+          if (!keep.length) continue;
+          const mul = isV ? m : 1;
+          const ss = mul === 1 ? keep : keep.map((s) => ({ ...s, dur: Math.round(s.dur * mul), cto: Math.round(s.cto * mul) }));
+          const rel = (firstT - vStart) * mul;
+          out.push({ id: t.id, dt: (rel + cursor) * ts, samples: ss });
+          end = Math.max(end, rel + ss.reduce((a, s) => a + s.dur, 0) / ts);
+        }
+        if (out.length) itemParts.push(...frag(seq++, out));
+      }
+      if (itemParts.length) parts.push(new Blob(itemParts));
+      cursor += end;
+    }
+    opt.onStep?.(items.length, items.length);
+    return { blob: new Blob(parts, { type: "video/mp4" }), sec: cursor };
+  }
+  return { join, header, frags };
+})();
+
+/* ---------- Enviar para… (YouTube, Drive, WhatsApp): usa a janela de compartilhar do Android ---------- */
+function sendSheet(list, opts = {}) {
+  const files = list.map((x) => new File([x.blob], x.name, { type: x.blob.type || "video/mp4" }));
+  const tot = files.reduce((a, f) => a + f.size, 0);
+  const can = !IN_FRAME && !!navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
+  const cell = navigator.connection?.type === "cellular";
+  const isImg = files.every((f) => f.type.startsWith("image/"));
+  A.ui.share = { files, list, done: opts.done };
+  const tip = (cls, icon, t, s) => `<div class="sendrow"><span class="sendic ${cls}">${ic(icon)}</span><div class="grow"><b>${t}</b><span class="small mute">${s}</span></div></div>`;
+  sheet(`<h3>${esc(opts.title || (files.length > 1 ? `Enviar ${files.length} ${isImg ? "imagens" : "vídeos"}` : `Enviar ${isImg ? "imagem" : "vídeo"}`))}</h3>
+    <p class="small mute" style="margin:2px 0 10px">${files.length === 1 ? esc(files[0].name) + " · " : ""}${fmtMB(tot)}</p>
+    ${cell && !isImg ? `<div class="sendwarn">${ic("bolt")} Você está nos dados móveis. Enviar usa cerca de ${fmtMB(tot)} do seu plano. No Wi-Fi não gasta.</div>` : ""}
+    ${can ? `<button class="btn pri wide" data-a="shareGo">${ic("share")} Escolher o app</button>
+      <p class="small mute" style="margin:8px 0 2px">Na lista que abrir, toque no app. Ele recebe o arquivo e faz o envio, mesmo se você fechar este app.</p>
+      ${isImg ? "" : tip("yt", "play", "YouTube", "Escolha “Não listado” para só quem tem o link ver.") + tip("dr", "cloud", "Drive", "Vai em qualidade original. Depois dá para apagar daqui e liberar espaço.") + tip("wa", "chat", "WhatsApp", "Chega com qualidade menor e tem limite de tamanho.")}`
+    : `<p class="small mute">Este navegador não manda arquivos direto para outros apps. Baixe e envie pelo app do Drive ou do YouTube.</p>`}
+    <button class="btn wide" data-a="shareDl" style="margin-top:8px">${ic("down")} ${isImg ? "Salvar no celular" : "Baixar no celular"}</button>`);
+}
+ACT.shareGo = async () => {
+  const s = A.ui.share; if (!s) return;
+  try { await navigator.share({ files: s.files }); closeSheet(); s.done?.("sent"); toast("Arquivo entregue ao app escolhido", "good"); if (A.route === "videos") rerender(); }
+  catch (e) { if (e?.name !== "AbortError") toast("Não deu para enviar. Tente baixar e enviar pelo app.", "bad", 4000); }
+};
+ACT.shareDl = async () => { const s = A.ui.share; if (!s) return; closeSheet(); for (const x of s.list) { await saveFile(x.name, x.blob, x.blob.type); await new Promise((r) => setTimeout(r, 500)); } s.done?.("dl"); if (A.route === "videos") rerender(); };
+const sessFileName = (s, b) => { const m = getMatch(s.owner); const when = new Date(s.t0); const tag = `${when.toISOString().slice(0, 10)}-${String(when.getHours()).padStart(2, "0")}h${String(when.getMinutes()).padStart(2, "0")}`; return `${slug(s.name || m?.title || "gravacao")}-completo-${tag}.${extOf(b.type)}`; };
+const cutFileName = (c, b) => { const m = getMatch(c.matchId); const when = new Date(c.t1 || Date.now()).toTimeString().slice(0, 5).replace(":", "h"); return c.name ? `${slug(c.name)}.${extOf(b.type)}` : `${slug(sessOf(c.sid)?.name || m?.title || "gravacao")}-trecho-${c.sec}s-${when}.${extOf(b.type)}`; };
+const markSent = (k, id, how) => { const key = k === "s" ? "va_sess" : k === "c" ? "va_cuts" : "va_edits"; S.set(key, S.get(key, []).map((x) => (x.id === id ? { ...x, dl: Date.now(), ...(how === "sent" ? { sent: Date.now() } : {}) } : x))); };
+ACT.sendSess = async (d) => {
+  const s = sessOf(d.i); if (!s) return; toast("Preparando o vídeo…", "", 2000);
+  const b = await sessBlob(d.i); if (!b) { toast("Vídeo não encontrado", "bad"); return; }
+  sendSheet([{ blob: b, name: sessFileName(s, b) }], { done: (how) => markSent("s", s.id, how) });
+};
+ACT.sendCut = async (d) => {
+  const c = S.get("va_cuts", []).find((x) => x.id === d.i); if (!c) return;
+  if (A.ui.trim?.dirty) trimApply();
+  const b = await cutBlob(c); if (!b) { toast("Vídeo do trecho não encontrado", "bad"); return; }
+  if (A.ui.trim?.url) URL.revokeObjectURL(A.ui.trim.url); A.ui.trim = null;
+  sendSheet([{ blob: b, name: cutFileName(c, b) }], { done: (how) => markSent("c", c.id, how) });
+};
+ACT.selSend = async () => {
+  const ss = SEL.ids("s").filter((id) => !sessOf(id)?.trimmed), cs = SEL.ids("c").map((id) => S.get("va_cuts", []).find((x) => x.id === id)).filter((c) => c?.sid);
+  if (!ss.length && !cs.length) { toast("Nada para enviar"); return; }
+  toast("Preparando…", "", 2000);
+  const list = [], marks = [];
+  for (const id of ss) { const b = await sessBlob(id); if (b) { list.push({ blob: b, name: sessFileName(sessOf(id), b) }); marks.push(["s", id]); } }
+  for (const c of cs) { const b = await cutBlob(c); if (b) { list.push({ blob: b, name: cutFileName(c, b) }); marks.push(["c", c.id]); } }
+  const st = SEL.st(); st.on = false; st.s = {}; st.c = {};
+  sendSheet(list, { done: (how) => marks.forEach(([k, id]) => markSent(k, id, how)) });
+};
+
+/* ---------- jogadores dos trechos ---------- */
+function rosterAll() {
+  const seen = new Map();
+  for (const t of A.teams) for (const p of t.players || []) if (p.name && !seen.has(p.name.toLowerCase())) seen.set(p.name.toLowerCase(), { name: p.name, num: p.num || "" });
+  for (const n of S.get("va_vplayers", [])) if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), { name: n, num: "" });
+  for (const c of S.get("va_cuts", [])) if (c.who && !seen.has(c.who.toLowerCase())) seen.set(c.who.toLowerCase(), { name: c.who, num: "" });
+  return [...seen.values()];
+}
+const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("");
+const jersey = (p, on, extra = "") => `<span class="jer ${on ? "on" : ""}" ${extra}>${p.num ? esc(p.num) : esc(initials(p.name))}</span>`;
+function whoRow(c) {
+  const ps = rosterAll();
+  return `<div class="field"><span>De quem é a jogada?</span><div class="whorow">${ps.map((p) => `<button class="whob ${c.who === p.name ? "on" : ""}" data-a="cutWho" data-i="${esc(c.id)}" data-v="${esc(p.name)}">${jersey(p, c.who === p.name)}<span>${esc(p.name)}</span></button>`).join("")}<button class="whob" data-a="cutWhoNew" data-i="${esc(c.id)}"><span class="jer">${ic("plus")}</span><span>Novo</span></button></div></div>`;
+}
+const whoRedraw = (id) => { const el = $("#whoBox"); const c = S.get("va_cuts", []).find((x) => x.id === id); if (el && c) el.innerHTML = whoRow(c); };
+ACT.cutWho = (d) => { const cuts = S.get("va_cuts", []); const c = cuts.find((x) => x.id === d.i); if (!c) return; c.who = c.who === d.v ? undefined : d.v; S.set("va_cuts", cuts); whoRedraw(d.i); toast(c.who ? `Jogada de ${c.who}` : "Jogador removido"); };
+ACT.cutWhoNew = async (d) => {
+  const keep = A.ui.trim; A.ui.trim = null; closeSheet();
+  const v = await askText("Nome do jogador", "", "Ex.: Lucas, Rafa"); const name = (v || "").slice(0, 24);
+  if (name) { S.set("va_vplayers", [...new Set([...S.get("va_vplayers", []), name])]); const cuts = S.get("va_cuts", []); const c = cuts.find((x) => x.id === d.i); if (c) { c.who = name; S.set("va_cuts", cuts); } }
+  if (keep?.url) URL.revokeObjectURL(keep.url);
+  ACT.openCut({ i: d.i });
+};
+function jogadasCard(filter) {
+  const cuts = S.get("va_cuts", []).filter((c) => c.sid && filter(c) && !SEL.pendingC(c.id));
+  const tagged = cuts.filter((c) => c.who);
+  if (!cuts.length) return "";
+  const ps = rosterAll().filter((p) => tagged.some((c) => c.who === p.name));
+  const sel = A.ui.jog && ps.some((p) => p.name === A.ui.jog) ? A.ui.jog : null;
+  const mine = sel ? tagged.filter((c) => c.who === sel).sort((a, b) => (a.at || a.t0) - (b.at || b.t0)) : [];
+  const groups = []; for (const c of mine) { let g = groups.find((x) => x.sid === c.sid); if (!g) groups.push((g = { sid: c.sid, list: [] })); g.list.push(c); }
+  const head = `<div class="row" style="align-items:center"><b class="grow">Jogadas por jogador</b>${tagged.length ? `<span class="small mute">${tagged.length} de ${cuts.length} trechos com nome</span>` : ""}</div>`;
+  if (!ps.length) return `<div class="card stack">${head}<p class="small mute" style="margin:0">Toque num trecho e escolha “De quem é a jogada?”. Depois as jogadas de cada um aparecem juntas aqui.</p></div>`;
+  return `<div class="card stack">${head}
+    <div class="jerrow">${ps.map((p) => `<button class="jerb" data-a="jogPick" data-v="${esc(p.name)}">${jersey(p, p.name === sel)}<span>${esc(p.name)}</span></button>`).join("")}</div>
+    ${sel ? `<video id="vplayerJ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>
+      ${groups.map((g) => { const s = sessOf(g.sid); return `<div class="stack" style="gap:6px"><span class="small mute">${esc(s?.name || (s ? sessDay(s.t0) : "Trechos guardados"))}</span><div class="cutgrid">${g.list.map(cutChip).join("")}</div></div>`; }).join("")}
+      <div class="row"><button class="btn pri grow" data-a="jogSeq">${ic("play")} Assistir em sequência</button><button class="btn grow" data-a="jogEdit">${ic("film")} Montar vídeo</button></div>`
+    : `<p class="small mute" style="margin:0">Escolha um jogador para ver todas as jogadas dele, de todos os jogos.</p>`}
+  </div>`;
+}
+ACT.jogPick = (d) => { A.ui.jog = A.ui.jog === d.v ? null : d.v; rerender(); };
+const jogCuts = () => S.get("va_cuts", []).filter((c) => c.sid && c.who === A.ui.jog).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
+ACT.jogSeq = async () => {
+  const list = jogCuts(); const v = $("#vplayerJ"); if (!v || !list.length) return;
+  v.style.display = ""; let k = 0;
+  const next = async () => {
+    if (k >= list.length) { v.onended = null; toast("Fim das jogadas"); return; }
+    const b = await cutBlob(list[k++]); if (!b) return next();
+    if (v.dataset.blob) URL.revokeObjectURL(v.dataset.blob);
+    const u = URL.createObjectURL(b); v.dataset.blob = u; v.src = u; v.onended = next; v.play().catch(() => {});
+    toast(`Jogada ${k} de ${list.length}`, "", 1500);
+  };
+  v.scrollIntoView({ behavior: "smooth", block: "center" }); next();
+};
+ACT.jogEdit = () => edStart(jogCuts().map((c) => c.id), `Jogadas de ${A.ui.jog}`);
+
+/* ---------- vídeos montados ---------- */
+const edits = () => S.get("va_edits", []);
+function editsCard() {
+  const list = edits().sort((a, b) => b.at - a.at); const dr = S.get("va_ed_draft", null);
+  const draft = dr?.items?.length ? `<div class="sugrow"><div class="grow"><b>Montagem em andamento</b><span class="small mute">${esc(dr.name || "Sem nome")} · ${dr.items.length} ${dr.items.length === 1 ? "corte" : "cortes"}</span></div><button class="btn sm pri" data-a="edOpen">Continuar</button></div>` : "";
+  if (!list.length && !draft) return "";
+  return `<div class="card stack"><b>Vídeos montados</b>${draft}
+    ${list.length ? `<video id="vplayerE" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>` : ""}
+    ${list.map((e) => `<div class="edrow"><button class="edth" data-a="edPlay" data-i="${e.id}" aria-label="Assistir">${ic("play")}<span>${mmss(e.sec * 1000)}</span></button><div class="grow"><b>${esc(e.name)}</b>${e.sent ? ` <span class="dlbadge">enviado</span>` : e.dl ? ` <span class="dlbadge">baixado</span>` : ""}<span class="small mute">${sessDay(e.at)} · ${e.n} ${e.n === 1 ? "corte" : "cortes"} · ${fmtMB(e.bytes)}</span></div>
+      <button class="ibtn" data-a="edSend" data-i="${e.id}" aria-label="Enviar">${ic("share")}</button><button class="ibtn ghost" data-a="edDel" data-i="${e.id}" aria-label="Apagar">${ic("trash")}</button></div>`).join("")}</div>`;
+}
+const edBlob = async (id) => (await VDB.get("ed:" + id).catch(() => null))?.blob || null;
+ACT.edPlay = async (d) => { const v = $("#vplayerE"); const b = await edBlob(d.i); if (!v || !b) { toast("Vídeo não encontrado", "bad"); return; } if (v.dataset.blob) URL.revokeObjectURL(v.dataset.blob); const u = URL.createObjectURL(b); v.dataset.blob = u; v.src = u; v.style.display = ""; v.play().catch(() => {}); v.scrollIntoView({ behavior: "smooth", block: "center" }); };
+ACT.edSend = async (d) => { const e = edits().find((x) => x.id === d.i); const b = await edBlob(d.i); if (!e || !b) { toast("Vídeo não encontrado", "bad"); return; } sendSheet([{ blob: b, name: slug(e.name) + ".mp4" }], { done: (how) => markSent("e", e.id, how) }); };
+ACT.edDel = async (d) => { const e = edits().find((x) => x.id === d.i); if (!e || !(await ask("Apagar este vídeo montado?", "Os cortes usados nele continuam salvos.", "Apagar", true))) return; await VDB.del("ed:" + d.i).catch(() => {}); S.set("va_edits", edits().filter((x) => x.id !== d.i)); toast("Vídeo montado apagado"); rerender(); };
+
+/* ---------- editor ---------- */
+const ED = {
+  get() { return (A.ui.ed ||= S.get("va_ed_draft", null)); },
+  save() { const e = A.ui.ed; if (e) S.set("va_ed_draft", e); },
+  cut(id) { return S.get("va_cuts", []).find((x) => x.id === id); },
+  live() { const e = ED.get(); if (!e) return []; return e.items.filter((it) => ED.cut(it.c)?.sid); },
+  secOf(it) { const c = ED.cut(it.c); const s = c?.sec || 0; return s / (it.sp || 1) + (it.rp ? s * 2 : 0); },
+  total() { return ED.live().reduce((a, it) => a + ED.secOf(it), 0); },
+  plan() { // lista final de pedaços: replay vira normal + 0,5×
+    const e = ED.get(); const out = [];
+    for (const it of ED.live()) { const c = ED.cut(it.c); const base = { sid: c.sid, from: c.from, to: c.to, mute: !!it.mu };
+      out.push({ ...base, speed: it.sp || 1 }); if (it.rp) out.push({ ...base, speed: 0.5 }); }
+    return { items: out, mute: !!e.mute };
+  },
+};
+function edStart(ids, name) {
+  const cuts = ids.map((id) => ED.cut(id)).filter((c) => c?.sid);
+  if (!cuts.length) { toast("Escolha pelo menos um trecho", "bad"); return; }
+  const cur = S.get("va_ed_draft", null);
+  const make = () => { A.ui.ed = { id: "e" + Date.now(), name: name || "Melhores momentos", items: cuts.map((c) => ({ c: c.id, sp: 1 })), sel: 0, mute: false }; ED.save(); go("editor"); };
+  if (cur?.items?.length) ask("Começar uma montagem nova?", `A montagem “${cur.name || "sem nome"}” ainda não virou vídeo e será trocada por esta.`, "Começar nova").then((ok) => ok && make());
+  else make();
+}
+ACT.edOpen = () => { if (!ED.get()) return; go("editor"); };
+ACT.selEdit = () => {
+  const cs = SEL.ids("c").map((id) => ED.cut(id)).filter((c) => c?.sid).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
+  const ss = SEL.ids("s"); const extra = S.get("va_cuts", []).filter((c) => ss.includes(c.sid) && !cs.includes(c)).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
+  const all = [...cs, ...extra]; const st = SEL.st(); st.on = false; st.s = {}; st.c = {};
+  edStart(all.map((c) => c.id));
+};
+ACT.sessEdit = (d) => { const s = sessOf(d.i); edStart(S.get("va_cuts", []).filter((c) => c.sid === d.i).sort((a, b) => (a.at || a.t0) - (b.at || b.t0)).map((c) => c.id), s?.name ? `Melhores momentos · ${s.name}` : "Melhores momentos"); };
+VIEWS.editor = {
+  html() {
+    const e = ED.get();
+    if (!e) return `<main class="page"><div class="top"><button class="back" data-a="nav" data-r="videos" aria-label="Voltar">${ic("back")}</button><h2>Montar vídeo</h2></div><div class="empty">Nenhuma montagem aberta.<br><br><button class="btn" data-a="nav" data-r="videos">Ir para Vídeos</button></div></main>`;
+    const its = ED.live(); if (e.sel >= its.length) e.sel = Math.max(0, its.length - 1);
+    const cur = its[e.sel]; const cc = cur && ED.cut(cur.c);
+    const tot = ED.total(); const maxS = Math.max(1, ...its.map(ED.secOf));
+    const tag = (it) => [it.sp && it.sp !== 1 ? (it.sp === 0.5 ? "0,5×" : "0,25×") : "", it.rp ? "replay" : "", it.mu || e.mute ? "sem som" : ""].filter(Boolean);
+    return `<main class="page edpage">
+      <div class="top"><button class="back" data-a="nav" data-r="videos" aria-label="Voltar">${ic("back")}</button><h2>Montar vídeo</h2><span class="small mute">${mmss(tot * 1000)}</span></div>
+      <div class="stack">
+        <label class="field"><span>Nome do vídeo</span><input type="text" id="edName" value="${esc(e.name || "")}" maxlength="48" placeholder="Melhores momentos"></label>
+        <div class="edstage"><video id="edV" playsinline controls></video>${cc ? `<span class="edbadge">${tag(cur).join(" · ") || "velocidade normal"}</span>` : ""}</div>
+        <div class="row" style="align-items:center"><b class="grow">Linha do tempo</b><span class="small mute">${its.length} ${its.length === 1 ? "corte" : "cortes"}</span></div>
+        <div class="edtl" data-keep="edtl">${its.map((it, i) => { const c = ED.cut(it.c); const w = Math.round(58 + 70 * (ED.secOf(it) / maxS)); const tg = tag(it);
+          return `<button class="edclip ${i === e.sel ? "on" : ""}" style="width:${w}px" data-a="edSel" data-n="${i}"><span class="edn">${i + 1}</span>${tg.length ? `<span class="edtag">${tg[0]}</span>` : ""}<span class="edt">${esc(c.who || c.name || cutWhen(c, true))}</span><span class="eds">${Math.round(ED.secOf(it))} s</span></button>`; }).join("")}
+          <button class="edclip add" data-a="edAdd" aria-label="Adicionar cortes">${ic("plus")}</button></div>
+        ${cc ? `<div class="card stack edtools">
+          <div class="row" style="align-items:center"><b class="grow">Corte ${e.sel + 1}${cc.name ? " · " + esc(cc.name) : cc.who ? " · " + esc(cc.who) : ""}</b><span class="small mute">${cc.sec} s gravados</span></div>
+          <div class="row edmove"><button class="btn sm" data-a="edMove" data-n="-1" ${e.sel === 0 ? "disabled" : ""}>${ic("back")} Mais cedo</button><button class="btn sm" data-a="edMove" data-n="1" ${e.sel >= its.length - 1 ? "disabled" : ""}>Mais tarde <span style="transform:scaleX(-1);display:inline-flex">${ic("back")}</span></button><button class="btn sm ghost" data-a="edTrim">${ic("cut")} Ajustar</button></div>
+          <div class="field"><span>Velocidade</span><div class="seg edseg">${[[1, "Normal"], [0.5, "0,5× lenta"], [0.25, "0,25×"]].map(([v, l]) => `<button class="${(cur.sp || 1) === v ? "on" : ""}" data-a="edSpeed" data-v="${v}">${l}</button>`).join("")}</div></div>
+          <label class="edsw"><input type="checkbox" data-c="edRp" ${cur.rp ? "checked" : ""}><span class="grow"><b>Replay em câmera lenta</b><span class="small mute">Passa normal e repete em 0,5×, como na TV.</span></span></label>
+          <label class="edsw"><input type="checkbox" data-c="edMu" ${cur.mu ? "checked" : ""} ${e.mute ? "disabled" : ""}><span class="grow"><b>Sem som neste corte</b><span class="small mute">${e.mute ? "O vídeo todo já está sem som." : "Trechos em câmera lenta já saem sem som."}</span></span></label>
+          <button class="btn sm no" style="justify-self:start" data-a="edRemove">${ic("trash")} Tirar do vídeo</button>
+        </div>` : `<div class="empty">Toque no + para escolher os cortes.</div>`}
+        <label class="edsw card"><input type="checkbox" data-c="edMuteAll" ${e.mute ? "checked" : ""}><span class="grow"><b>Vídeo todo sem som</b><span class="small mute">Tira o barulho da quadra do vídeo inteiro.</span></span></label>
+        ${(() => { const fps = its.map((it) => sessOf(ED.cut(it.c).sid)?.fps).filter(Boolean); const slow = its.some((it) => (it.sp || 1) < 1 || it.rp); return slow && fps.some((f) => f < 50) ? `<p class="small mute">Dica: a câmera lenta fica mais suave em gravações de 60 qps.</p>` : ""; })()}
+        <div class="row"><button class="btn grow" data-a="edPreview" ${its.length ? "" : "disabled"}>${ic("eye")} Ver prévia</button><button class="btn pri grow" data-a="edMake" ${its.length ? "" : "disabled"}>${ic("film")} Criar vídeo</button></div>
+        <p class="small mute">O app junta os cortes sem refazer a imagem: a qualidade fica a mesma da gravação e leva poucos segundos.</p>
+      </div></main>`;
+  },
+  after() {
+    const e = ED.get(); if (!e) return;
+    const n = $("#edName"); if (n) n.oninput = () => { e.name = n.value.slice(0, 48); ED.save(); };
+    const its = ED.live(); const cur = its[e.sel];
+    const v = $("#edV");
+    if (v && cur) { const key = cur.c + "|" + (cur.sp || 1); if (v.dataset.key !== key) { v.dataset.key = key; cutBlob(ED.cut(cur.c)).then((b) => { if (!b || !$("#edV")) return; if (A.ui.edUrl) URL.revokeObjectURL(A.ui.edUrl); A.ui.edUrl = URL.createObjectURL(b); v.src = A.ui.edUrl; v.playbackRate = cur.sp || 1; }); } }
+    $(".edclip.on")?.scrollIntoView({ block: "nearest", inline: "center" });
+  },
+};
+const edCur = () => { const e = ED.get(); return ED.live()[e.sel]; };
+ACT.edSel = (d) => { ED.get().sel = +d.n; ED.save(); rerender(); };
+ACT.edMove = (d) => { const e = ED.get(); const its = ED.live(); const i = e.sel, j = i + +d.n; if (j < 0 || j >= its.length) return; const a = e.items.indexOf(its[i]), b = e.items.indexOf(its[j]); [e.items[a], e.items[b]] = [e.items[b], e.items[a]]; e.sel = j; ED.save(); rerender(); };
+ACT.edSpeed = (d) => { const it = edCur(); if (!it) return; it.sp = +d.v; ED.save(); rerender(); };
+ACT.edRp = (d, el) => { const it = edCur(); if (!it) return; it.rp = el.checked; ED.save(); rerender(); };
+ACT.edMu = (d, el) => { const it = edCur(); if (!it) return; it.mu = el.checked; ED.save(); rerender(); };
+ACT.edMuteAll = (d, el) => { ED.get().mute = el.checked; ED.save(); rerender(); };
+ACT.edRemove = () => { const e = ED.get(); const it = edCur(); if (!it) return; e.items = e.items.filter((x) => x !== it); ED.save(); toast("Corte tirado do vídeo. O trecho continua salvo."); rerender(); };
+ACT.edTrim = () => { const it = edCur(); if (it) ACT.openCut({ i: it.c }); };
+ACT.edAdd = () => {
+  const e = ED.get(); const inEd = new Set(e.items.map((x) => x.c));
+  const cuts = S.get("va_cuts", []).filter((c) => c.sid);
+  const bySess = []; for (const c of cuts.sort((a, b) => (b.at || b.t0) - (a.at || a.t0))) { let g = bySess.find((x) => x.sid === c.sid); if (!g) bySess.push((g = { sid: c.sid, list: [] })); g.list.push(c); }
+  A.ui.edPick = {};
+  sheet(`<h3>Adicionar cortes</h3><p class="small mute" style="margin:2px 0 10px">Os marcados entram no fim do vídeo, na ordem em que foram gravados.</p>
+    <div class="stack" style="gap:12px;max-height:56dvh;overflow:auto">${bySess.map((g) => { const s = sessOf(g.sid); return `<div class="stack" style="gap:6px"><span class="small mute">${esc(s?.name || (s ? sessDay(s.t0) : "Trechos guardados"))}</span><div class="cutgrid">${g.list.map((c) => `<button class="cutchip ${inEd.has(c.id) ? "picked" : ""}" data-a="edPickT" data-i="${esc(c.id)}" ${inEd.has(c.id) ? "disabled" : ""}><span class="ckb">${inEd.has(c.id) ? "✓" : ""}</span><span class="cc-t">${ic("play")}${cutWhen(c, true)}</span><span class="cc-d">${c.sec} s${inEd.has(c.id) ? " · já está" : ""}</span>${c.name || c.who ? `<span class="cc-n">${esc(c.name || c.who)}</span>` : ""}</button>`).join("")}</div></div>`; }).join("") || `<p class="mute">Nenhum trecho salvo ainda.</p>`}</div>
+    <button class="btn pri wide" style="margin-top:12px" data-a="edPickOk">Adicionar</button>`);
+};
+ACT.edPickT = (d, el) => { const p = A.ui.edPick; if (p[d.i]) delete p[d.i]; else p[d.i] = 1; el.classList.toggle("picked", !!p[d.i]); el.querySelector(".ckb").textContent = p[d.i] ? "✓" : ""; };
+ACT.edPickOk = () => { const e = ED.get(); const ids = Object.keys(A.ui.edPick || {}).map(ED.cut).filter(Boolean).sort((a, b) => (a.at || a.t0) - (b.at || b.t0)); e.items.push(...ids.map((c) => ({ c: c.id, sp: 1 }))); if (ids.length) e.sel = ED.live().length - 1; ED.save(); closeSheet(); rerender(); };
+async function edBuild(onStep) {
+  const p = ED.plan(); if (!p.items.length) throw new Error("empty");
+  return MP4J.join(p.items, { mute: p.mute, onStep });
+}
+const edErr = (err) => toast(err?.message === "mix" ? "Esses cortes vêm de gravações com qualidade diferente (ex.: Full HD e HD). Monte um vídeo para cada qualidade." : err?.message === "head" || err?.message === "fmt" ? "Este vídeo não pode ser montado (formato não suportado)." : "Não foi possível montar o vídeo.", "bad", 5000);
+ACT.edPreview = async () => {
+  const v = $("#edV"); if (!v) return; toast("Montando a prévia…", "", 1500);
+  try { const r = await edBuild(); if (A.ui.edUrl) URL.revokeObjectURL(A.ui.edUrl); A.ui.edUrl = URL.createObjectURL(r.blob); v.dataset.key = "preview"; v.playbackRate = 1; v.src = A.ui.edUrl; v.play().catch(() => {}); v.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  catch (err) { edErr(err); }
+};
+ACT.edMake = async () => {
+  const e = ED.get(); const n = ED.live().length; if (!n) return;
+  sheet(`<div class="edmk"><h3>Criando o vídeo</h3><div class="edring" id="edRing" style="--p:0"><div><b id="edPct">0%</b><span class="small mute">${n} ${n === 1 ? "corte" : "cortes"}</span></div></div><p class="small mute">Na qualidade original da gravação. Mantenha o app aberto até terminar.</p></div>`, { sticky: true });
+  const step = (k, tot) => { const p = Math.round((k / Math.max(1, tot)) * 100); const r = $("#edRing"); if (r) r.style.setProperty("--p", p); const t = $("#edPct"); if (t) t.textContent = p + "%"; };
+  try {
+    const r = await edBuild(step);
+    const id = e.id || "e" + Date.now();
+    await VDB.put({ id: "ed:" + id, kind: "ed", blob: r.blob });
+    const meta = { id, name: (e.name || "Melhores momentos").trim() || "Melhores momentos", at: Date.now(), sec: Math.round(r.sec), bytes: r.blob.size, n };
+    S.set("va_edits", [...edits().filter((x) => x.id !== id), meta]);
+    S.del("va_ed_draft"); A.ui.ed = null;
+    closeSheet(); go("videos");
+    sendSheet([{ blob: r.blob, name: slug(meta.name) + ".mp4" }], { title: "Vídeo pronto", done: (how) => markSent("e", id, how) });
+  } catch (err) { closeSheet(); edErr(err); }
+};
+
+/* ---------- resumo da partida como imagem ---------- */
+async function summaryPng(m) {
+  const st = E.replayCached(m); const lines = E.playerLines(m, "us"); const tl = E.teamLine(lines);
+  const top = [...lines].sort((a, b) => b.p - a.p)[0];
+  const er = E.errorTypes(st.rallies, "us");
+  const pas = tl.Passe, pasN = pas.A + pas.B + pas.C + pas.e;
+  try { await Promise.race([Promise.all(["700 120px 'Saira Condensed'", "700 40px Manrope", "500 30px Manrope"].map((f) => document.fonts?.load?.(f))), new Promise((r) => setTimeout(r, 1200))]); } catch {}
+  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+  const NUM = "'Saira Condensed','Arial Narrow',sans-serif", TXT = "Manrope,system-ui,sans-serif";
+  const rr = (x, y, w, h, r, fill, stroke) => { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); } };
+  const txt = (s, x, y, font, col, al = "left") => { g.font = font; g.fillStyle = col; g.textAlign = al; g.fillText(s, x, y); };
+  const fit = (s, max, font) => { g.font = font; let t = String(s); while (g.measureText(t).width > max && t.length > 3) t = t.slice(0, -2) + "…"; return t; };
+  g.fillStyle = "#0A1733"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#E3622A"; g.fillRect(0, 0, W, 14);
+  // quadra estilizada ao fundo
+  g.strokeStyle = "rgba(244,247,252,.06)"; g.lineWidth = 6; g.strokeRect(90, 170, 900, 560); g.beginPath(); g.moveTo(540, 170); g.lineTo(540, 730); g.stroke();
+  txt("Vôlei Análise", 70, 92, `700 34px ${TXT}`, "#F7CD3B");
+  txt(new Date(m.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }), W - 70, 92, `500 30px ${TXT}`, "#93A3C8", "right");
+  const anySets = st.won.us + st.won.them > 0; const lastSet = st.sets[st.sets.length - 1] || { us: 0, them: 0 };
+  const bigU = anySets ? st.won.us : lastSet.us, bigT = anySets ? st.won.them : lastSet.them;
+  const won = st.won.us > st.won.them, done = !!m.finishedAt && anySets && st.won.us !== st.won.them;
+  txt(done ? (won ? "Vitória" : "Derrota") : "Parcial", W / 2, 200, `700 38px ${TXT}`, done ? (won ? "#17C47C" : "#F0443B") : "#93A3C8", "center");
+  txt(fit(m.teams.us.name, 400, `700 40px ${TXT}`), 280, 300, `700 40px ${TXT}`, "#EEF3FF", "center");
+  txt(fit(m.teams.them.name, 400, `700 40px ${TXT}`), 800, 300, `700 40px ${TXT}`, "#EEF3FF", "center");
+  txt(String(bigU), 280, 500, `700 220px ${NUM}`, "#F7CD3B", "center");
+  txt(String(bigT), 800, 500, `700 220px ${NUM}`, "#EEF3FF", "center");
+  txt(anySets ? "sets" : "pontos", 540, 430, `500 30px ${TXT}`, "#93A3C8", "center");
+  const sets = anySets ? st.sets.filter((s) => s.us + s.them > 0) : []; const cw = 150, gap = 16, sx = W / 2 - (sets.length * cw + (sets.length - 1) * gap) / 2;
+  sets.forEach((s, i) => { const x = sx + i * (cw + gap), win = s.us > s.them; rr(x, 560, cw, 70, 16, win ? "rgba(247,205,59,.16)" : "rgba(255,255,255,.07)"); txt(`${s.us}-${s.them}`, x + cw / 2, 610, `700 44px ${NUM}`, win ? "#F7CD3B" : "#EEF3FF", "center"); });
+  let y = 690;
+  if (top && top.p > 0) {
+    rr(70, y, W - 140, 150, 28, "#0F2147", "rgba(255,255,255,.08)");
+    rr(100, y + 30, 90, 90, 22, "#F7CD3B"); txt(top.num ? String(top.num) : initials(top.name), 145, y + 92, `700 50px ${NUM}`, "#14213F", "center");
+    txt("Destaque do jogo", 220, y + 62, `500 28px ${TXT}`, "#93A3C8");
+    txt(fit(top.name, 560, `700 46px ${TXT}`), 220, y + 112, `700 46px ${TXT}`, "#EEF3FF");
+    txt(`${top.p} pts`, W - 110, y + 100, `700 64px ${NUM}`, "#F7CD3B", "right");
+    y += 190;
+  }
+  const bars = [
+    ["Recepção boa (A + B)", pasN ? Math.round(((pas.A + pas.B) / pasN) * 100) : null, "%"],
+    ["Ataque eficiente", tl.Ataque.t ? E.net(tl.Ataque) : null, "%"],
+    ["Aces", tl.Saque.t ? tl.Saque.p : null, ""],
+    ["Erros não forçados", er.nfT, ""],
+  ].filter((b) => b[1] != null);
+  const bw = (W - 140 - 40) / 2;
+  bars.forEach(([l, v, u], i) => {
+    const x = 70 + (i % 2) * (bw + 40), yy = y + Math.floor(i / 2) * 130;
+    txt(l, x, yy + 30, `500 28px ${TXT}`, "#93A3C8"); txt(`${v}${u}`, x + bw, yy + 34, `700 46px ${NUM}`, "#EEF3FF", "right");
+    rr(x, yy + 56, bw, 16, 8, "#1C2D55");
+    const frac = u === "%" ? Math.max(0, Math.min(1, v / 100)) : Math.max(0.04, Math.min(1, v / 20));
+    rr(x, yy + 56, Math.max(16, bw * frac), 16, 8, l.startsWith("Erros") ? "#F0443B" : "#F7CD3B");
+  });
+  txt("Feito com o app Vôlei Análise", W / 2, H - 50, `500 26px ${TXT}`, "#56658A", "center");
+  return new Promise((res) => cv.toBlob(res, "image/png"));
+}
+ACT.repImg = async () => {
+  const m = getMatch((A.ui.reportIds || [])[0]); if (!m) return;
+  const b = await summaryPng(m); if (!b) { toast("Não deu para criar a imagem", "bad"); return; }
+  const u = URL.createObjectURL(b);
+  A.ui.repImg = { blob: b, name: `resumo-${slug(m.title)}.png` };
+  sheet(`<h3>Resumo da partida</h3><img src="${u}" alt="Imagem do resumo da partida" style="width:100%;border-radius:14px;margin:10px 0;display:block">
+    <div class="row"><button class="btn pri grow" data-a="repImgSend">${ic("share")} Compartilhar</button><button class="btn" data-a="repImgSave">${ic("down")} Salvar</button></div>`);
+};
+ACT.repImgSend = () => { const r = A.ui.repImg; if (!r) return; sendSheet([r], { title: "Compartilhar resumo" }); };
+ACT.repImgSave = async () => { const r = A.ui.repImg; if (!r) return; closeSheet(); await saveFile(r.name, r.blob, "image/png"); };
+
+/* ---------- noite de truco: quantas partidas cada dupla ganhou ---------- */
+const TRN = {
+  all() { return S.get("va_truco_n", []); },
+  cur() { const all = TRN.all(); const n = all[all.length - 1]; return n && !n.closed && Date.now() - (n.last || n.t0) < 8 * 3600e3 ? n : null; },
+  add(w) {
+    const t = TR.st(); const all = TRN.all(); const c0 = TRN.cur(); let n = c0 && all.find((x) => x.id === c0.id);
+    if (!n) { n = { id: "n" + Date.now(), t0: Date.now(), list: [] }; all.push(n); }
+    const rec = { id: "p" + Date.now(), w, a: t.a, b: t.b, us: t.us, th: t.th, games: t.bo === 3 ? `${t.w.us}×${t.w.th}` : null, ms: (t.doneAt || Date.now()) - (t.t0 || Date.now()), at: Date.now() };
+    n.list.push(rec); n.last = Date.now(); S.set("va_truco_n", all.slice(-30)); t.nrec = rec.id; TR.save();
+  },
+  undo() { const t = TR.st(); if (!t.nrec) return; const all = TRN.all(); for (const n of all) n.list = n.list.filter((x) => x.id !== t.nrec); S.set("va_truco_n", all); t.nrec = null; },
+  tally(n) { return { us: n.list.filter((x) => x.w === "us").length, th: n.list.filter((x) => x.w === "th").length }; },
+  card(light) {
+    const n = TRN.cur(); if (!n?.list.length) return "";
+    const c = TRN.tally(n), t = TR.st(); const lead = c.us === c.th ? null : c.us > c.th ? "us" : "th";
+    return `<button class="trnight ${light ? "lt" : ""}" data-a="trNight"><span class="trnl">Hoje à noite</span><span class="trns"><b>${esc(t.a)}</b> <em class="${lead === "us" ? "on" : ""}">${c.us}</em> × <em class="${lead === "th" ? "on" : ""}">${c.th}</em> <b>${esc(t.b)}</b></span><span class="trnl">${n.list.length} ${n.list.length === 1 ? "partida" : "partidas"} · ver</span></button>`;
+  },
+};
+ACT.trNight = () => {
+  const all = TRN.all().filter((n) => n.list.length); const cur = TRN.cur(); const t = TR.st();
+  const nightHtml = (n, open) => { const c = TRN.tally(n); const a = n.list.at(-1)?.a || t.a, b = n.list.at(-1)?.b || t.b; const lead = c.us === c.th ? null : c.us > c.th ? "us" : "th";
+    return `<div class="trnbox"><div class="row" style="align-items:center"><b class="grow">${n.id === cur?.id ? "Hoje à noite" : new Date(n.t0).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })}</b><span class="small mute">desde ${new Date(n.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span></div>
+      <div class="trnsc"><div class="${lead === "us" ? "on" : ""}"><span>${esc(a)}</span><b>${c.us}</b></div><div class="${lead === "th" ? "on" : ""}"><span>${esc(b)}</span><b>${c.th}</b></div></div>
+      ${open ? `<div class="trnl2">${n.list.slice().reverse().map((x, i) => `<div class="row"><span class="grow"><i class="dot ${x.w}"></i>${n.list.length - i}ª partida · ${esc(x.w === "us" ? x.a : x.b)}</span><span class="small mute">${x.games ? "jogos " + x.games + " · " : ""}${x.us} × ${x.th} · ${TR.dur(x.ms)}</span></div>`).join("")}</div>` : ""}</div>`; };
+  const old = all.filter((n) => n.id !== cur?.id).slice(-6).reverse();
+  sheet(`<h3>Noites de truco</h3>${cur?.list.length ? nightHtml(cur, true) : `<p class="mute">Nenhuma partida terminada hoje ainda.</p>`}
+    ${old.length ? `<p class="small mute" style="margin:14px 0 6px">Noites anteriores</p>${old.map((n) => nightHtml(n, false)).join("")}` : ""}
+    <div class="row" style="margin-top:12px">${cur?.list.length ? `<button class="btn grow" data-a="trNightNew">Nova noite</button>` : ""}<button class="btn grow" data-a="close">Fechar</button></div>`);
+};
+ACT.trNightNew = () => { const all = TRN.all(); const c0 = TRN.cur(); const n = c0 && all.find((x) => x.id === c0.id); if (n) { n.closed = true; S.set("va_truco_n", all); } closeSheet(); toast("Nova noite começada: placar de partidas zerado"); rerender(); };
+
 /* ------------------------------ PLACAR DE TRUCO ------------------------------ */
 /* Só contador de tentos. Fica guardado no aparelho (va_truco) e não se mistura com o vôlei. */
 const TR = {
@@ -3871,6 +4473,8 @@ VIEWS.truco = {
       @media (orientation:portrait) and (max-height:760px){.trw.game .trhead .trfan{width:90px;height:46px}.trw.game .trhead .trcd{width:26px;height:38px;left:calc(var(--i) * 20px)}.trw.game .trhead .c{font-size:14px}.trw.game .trhead .r{font-size:8px}.trw.game{gap:7px}}
       @media (orientation:portrait) and (max-height:620px){.trw.game .trhead .trfan{display:none}.trw.game .trhead{min-height:34px}.trw.game .trsticks{display:none}.trw.game .trbar{font-size:12px}}
       @media (orientation:portrait){.trw.game .trp{container-type:size}.trw.game .trv{font-size:clamp(40px,9.5dvh,96px);font-size:clamp(40px,44cqh,170px)}}
+      .trnight{display:grid;gap:4px;justify-items:center;text-align:center;background:#0B3D28;border:1px solid #1E6B48;border-radius:16px;padding:12px;color:#F6EBD2;width:100%}
+      .trnl{font-size:13px;color:#9CC6AF}.trns{font-size:17px}.trns b{font-weight:600}.trns em{font-style:normal;font-family:Georgia,serif;font-size:30px;padding:0 6px;color:#F6EBD2}.trns em.on{color:#F2C84B}
       .lsonly{display:none}.trhead{position:relative}.trhead .trclock{position:absolute;right:0;top:4px}
       .trclock{display:inline-flex;align-items:center;gap:5px;background:#0B3D28;border:1px solid #1E6B48;border-radius:999px;padding:5px 10px;font-size:14px;font-weight:700;color:#F2C84B;font-variant-numeric:tabular-nums}.trclock .ico{width:15px;height:15px}.trgames{text-align:center;font-size:13px;color:#9CC6AF}
       @media (orientation:landscape) and (max-height:560px){
@@ -3894,6 +4498,7 @@ VIEWS.truco = {
         <div class="trf"><span class="l">Duplas</span><input class="trin" id="trA" value="${esc(t.a)}" maxlength="18" placeholder="Nós"><input class="trin" id="trB" value="${esc(t.b)}" maxlength="18" placeholder="Eles"></div>
         <div class="trf"><span class="l">Regra</span><div class="trsg"><button class="${t.mode === "paulista" ? "on" : ""}" data-a="trSet" data-k="mode" data-v="paulista">Paulista</button><button class="${t.mode === "mineiro" ? "on" : ""}" data-a="trSet" data-k="mode" data-v="mineiro">Mineiro</button></div><span class="l">Valores da mão: ${lad.join(" · ")}</span></div>
         <div class="trf"><span class="l">Partida</span><div class="trsg"><button class="${t.bo === 1 ? "on" : ""}" data-a="trSet" data-k="bo" data-v="1">1 jogo</button><button class="${t.bo === 3 ? "on" : ""}" data-a="trSet" data-k="bo" data-v="3">Melhor de 3</button></div></div>
+        ${TRN.card()}
         <div style="flex:1"></div>
         <button class="trgo" data-a="trStart">Começar o jogo</button>
       </div></main>`;
@@ -3909,6 +4514,7 @@ VIEWS.truco = {
           ${t.bo === 3 ? `<div class="trqd">${[0, 1].map((i) => `<i class="${t.w.us > i ? "a" : ""}"></i>`).join("")}<span style="margin:0 6px">×</span>${[0, 1].map((i) => `<i class="${t.w.th > i ? "b" : ""}"></i>`).join("")}</div>` : ""}
           <div class="trsg" style="margin-top:6px"><button style="background:transparent;color:#0F4D33;border-color:#0F4D33" data-a="trUndo">Desfazer</button><button class="on" data-a="trNext">${over ? "Nova partida" : "Próximo jogo"}</button></div>
         </div>
+        ${TRN.card()}
         <div style="flex:1"></div>
         <button class="trgo" style="background:#0B3D28;color:#CFE6D6;border:1px solid #1E6B48" data-a="home">Sair do truco</button>
       </div></main>`;
@@ -3959,7 +4565,7 @@ ACT.trSet = (d) => { const t = TR.st(); t[d.k] = d.k === "bo" ? +d.v : d.v; TR.s
 ACT.trStart = () => { FX.unlock?.(); const t = TR.st(); Object.assign(t, { setup: false, us: 0, th: 0, r: 0, ask: null, m11: false, w: { us: 0, th: 0 }, h: [], done: null, t0: Date.now(), g0: Date.now(), doneAt: null }); TR.save(); rerender(); };
 function trCheckWin(s) {
   const t = TR.st();
-  if (t[s] >= 12) { t[s] = 12; t.w[s]++; t.done = s; t.doneAt = Date.now(); FX.play("set"); }
+  if (t[s] >= 12) { t[s] = 12; t.w[s]++; t.done = s; t.doneAt = Date.now(); FX.play("set"); if (t.bo === 1 || t.w[s] >= 2) TRN.add(s); }
 }
 ACT.trPt = (d) => {
   const t = TR.st(); TR.snap();
@@ -3978,13 +4584,14 @@ ACT.trM11 = (d) => {
   else { const o = TR.oth(m); t[o] = Math.min(12, t[o] + TR.lad()[0]); t.r = 0; FX.play(o === "us" ? "us" : "them"); trCheckWin(o); }
   TR.save(); rerender();
 };
-ACT.trUndo = () => { const t = TR.st(); const x = t.h.pop(); if (!x) { toast("Nada para desfazer"); return; } const [us, th, r, ask, w, done] = JSON.parse(x); Object.assign(t, { us, th, r, ask, w, done, m11: false }); if (!done) t.doneAt = null; FX.play("undo"); TR.save(); rerender(); };
+ACT.trUndo = () => { const t = TR.st(); const x = t.h.pop(); if (!x) { toast("Nada para desfazer"); return; } const [us, th, r, ask, w, done] = JSON.parse(x); const wasDone = t.done; Object.assign(t, { us, th, r, ask, w, done, m11: false }); if (!done) t.doneAt = null; if (wasDone && !done) TRN.undo(); FX.play("undo"); TR.save(); rerender(); };
 ACT.trReset = async () => { if (!(await ask("Zerar o placar do truco?", "Os pontos deste jogo voltam para 0.", "Zerar", true))) return; const t = TR.st(); TR.snap(); Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null, g0: Date.now(), doneAt: null }); TR.save(); rerender(); };
-ACT.trNext = () => { const t = TR.st(); const over = t.bo === 1 || t.w[t.done] >= 2; Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null, h: [], g0: Date.now(), doneAt: null }); if (over) { t.w = { us: 0, th: 0 }; t.t0 = Date.now(); } TR.save(); rerender(); };
+ACT.trNext = () => { const t = TR.st(); const over = t.bo === 1 || t.w[t.done] >= 2; t.nrec = null; Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null, h: [], g0: Date.now(), doneAt: null }); if (over) { t.w = { us: 0, th: 0 }; t.t0 = Date.now(); } TR.save(); rerender(); };
 ACT.trMenu = () => {
   const t = TR.st();
   sheet(`<h3>Ajustes do truco</h3>
     <div class="row"><span class="grow">Regra: <b>${t.mode === "paulista" ? "Paulista" : "Mineiro"}</b> · ${t.bo === 3 ? "melhor de 3" : "1 jogo"}</span></div>
+    <button class="btn wide" data-a="trNight">${ic("list")} Noite de truco: partidas de cada dupla</button>
     <button class="btn wide" data-a="trNew">${ic("refresh")} Nova partida (trocar duplas ou regra)</button>
     <button class="btn wide" data-a="trSound">${ic("mic")} Som ao marcar: ${A.settings.sounds ? "ligado" : "desligado"}</button>
     <button class="btn wide" data-a="trExit">${ic("x")} Sair do truco</button>`);
@@ -3996,7 +4603,7 @@ ACT.trExit = () => { closeSheet(); SCREEN.release(); go("inicio"); };
 /* ===================== INÍCIO ===================== */
 (() => {
   const r = location.hash.slice(1);
-  if (r && VIEWS[r] && !["relatorio", "lances"].includes(r)) A.route = r;
+  if (r && VIEWS[r] && !["relatorio", "lances"].includes(r) && !(r === "editor" && !S.get("va_ed_draft", null))) A.route = r;
   if (A.route === "jogo" && !A.live) A.route = "inicio";
   render(true);
   /* botão Voltar do celular: volta para o início do app; no início, pergunta antes de sair */
@@ -4010,6 +4617,7 @@ ACT.trExit = () => { closeSheet(); SCREEN.release(); go("inicio"); };
       if ($("#scrim")) { closeSheet(); arm(); return; }
       if (A.route === "placar") { ACT.qExit(); arm(); return; }
       if (A.route === "jogo") { ACT.leaveGame(); arm(); return; }
+      if (A.route === "editor") { go("videos"); arm(); return; }
       if (A.route !== "inicio") { go("inicio"); arm(); return; }
       if (await ask("Sair do app?", "Seus jogos e vídeos ficam salvos no aparelho.", "Sair", true)) { leaving = true; history.back(); }
       else arm();
