@@ -202,6 +202,12 @@ main.page:has(.selbar){padding-bottom:110px}
 .drvbtn{flex-direction:column;gap:0;min-height:58px}.drvbtn small{font-size:12px;font-weight:600;opacity:.75}
 .drvbtn .ico{display:none}
 .drvsteps code{display:block;background:var(--arena);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;margin:4px 0;font-size:13px;word-break:break-all;user-select:all}
+.vtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--arena2);border:1px solid var(--edge);border-radius:14px;padding:4px;margin:0 0 14px;position:sticky;top:0;z-index:5}
+.vtabs button{min-height:44px;border-radius:10px;font-weight:700;font-size:12.5px;letter-spacing:-.01em;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:5px;padding:0 2px}
+.vtabs button.on{background:var(--ball);color:#14213F}
+.vtabs i{font-style:normal;font-size:10px;min-width:16px;height:16px;border-radius:8px;background:var(--arena3);color:var(--ink);display:grid;place-items:center;padding:0 4px}
+.vtabs button.on i{background:#14213F;color:var(--ball)}
+.xrow{justify-content:flex-start;text-align:left;min-height:60px;gap:12px}.xrow b{display:block}.xrow small{display:block;font-weight:500;color:var(--mute);font-size:12px}
 </style>
 </head>
 <body>
@@ -1452,7 +1458,7 @@ VIEWS.inicio = {
     const tiles = [
       ["times", "users", "Times e atletas", `${A.teams.length} time${A.teams.length === 1 ? "" : "s"} salvo${A.teams.length === 1 ? "" : "s"}`],
       ["historico", "chart", "Histórico e análises", `${A.matches.length} partida${A.matches.length === 1 ? "" : "s"}`],
-      ["videos", "video", "Vídeos dos ralis", "Cortes automáticos por set e rali"],
+      ["videos", "video", "Vídeos", "Gravar, cortar, montar e enviar"],
       ["voz", "mic", "Treinar a voz", "Teste frases e ensine palavras novas"],
       ["ajustes", "gear", "Backup e ajustes", S.ok() ? "Exportar, importar, instalar" : "Esta prévia não guarda dados"],
     ];
@@ -2556,12 +2562,7 @@ const CAM = (() => {
     toast(`Vídeo completo salvo (${min || 1} min)`, "good", 2500);
   }
   const api = {
-    supported, on: () => on, mode: () => "jogo", quality, sessions,
-    async start() {
-      if (on) return;
-      try { const st = await begin(M().id, ST().cur); toast(`Gravando o jogo em ${qLabel(st)}. Toque em Cortar 30 s ou 60 s para guardar um lance.`, "good", 4500); }
-      catch { toast("Não foi possível abrir a câmera", "bad"); on = false; stream?.getTracks().forEach((t) => t.stop()); stream = null; }
-    },
+    supported, on: () => on, quality, sessions,
     async startQuick() {
       if (on) return;
       try { const st = await begin("q" + Date.now(), 0); quick = true; toast(`Gravando em ${qLabel(st)}. Toque em 30 s ou 60 s para guardar um lance.`, "good", 4000); }
@@ -2596,8 +2597,6 @@ const CAM = (() => {
 
 /* "Full HD 60" etc., e avisa quando o celular entregou menos do que foi pedido */
 function qLabel(st) { const h = Math.min(st.width || 0, st.height || 0); const f = Math.round(st.frameRate || 0); const q = h >= 1000 ? "Full HD" : h >= 700 ? "HD" : "qualidade baixa"; const want = A.settings.vfps === 30 ? 30 : 60; return `${q}${f ? " " + f : ""}${want === 60 && f && f < 50 ? " (este celular não liberou 60)" : ""}`; }
-ACT.camCut = (d) => CAM.cutLast(+d.s || 60);
-ACT.camMode = (d) => { A.settings.camMode = d.v; saveSettings(); rerender(); };
 const VQ = [["1080", "Full HD", 3.6], ["720", "HD", 1.8]];
 function vqSeg() {
   const q = CAM.quality(), f = A.settings.vfps === 30 ? 30 : 60;
@@ -2610,11 +2609,9 @@ function vqSeg() {
 ACT.vNoAudio = (d, el) => { A.settings.vNoAudio = el.checked; saveSettings(); toast(el.checked ? "Vídeos sem som: o microfone fica só para a voz" : "Vídeos com som"); };
 ACT.vfpsSet = (d) => { A.settings.vfps = +d.v; saveSettings(); const sh = $("#scrim .sheet"); if (sh && A.route === "jogo") { closeSheet(); ACT.menu?.(); } else rerender(); };
 ACT.vqSet = (d) => { A.settings.vq = d.v; saveSettings(); const sh = $("#scrim .sheet"); if (sh && A.route === "jogo") { closeSheet(); ACT.menu?.(); } else rerender(); };
-ACT.camToggle = async () => { closeSheet(); if (CAM.on()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos dos ralis."); } else await CAM.start(); rerender(); };
 ACT.camFloatHide = () => { A.ui.camHidden = true; CAM.attachPreview(); toast("Mini tela fechada. A gravação continua."); };
 ACT.camFloatShow = () => { A.ui.camHidden = false; CAM.attachPreview(); };
 ACT.camFloatBig = () => { A.ui.camBig = !A.ui.camBig; CAM.attachPreview(); };
-ACT.camPrevT = () => { closeSheet(); A.ui.camHidden ? ACT.camFloatShow() : ACT.camFloatHide(); };
 
 /* ===================== PLACAR TELÃO ===================== */
 const QS0 = { nameUs: "Nós", nameThem: "Eles", us: 0, them: 0, sets: [], bo: 3, target: 25, decider: 15, rule: "margin", capPlus: 3, fs: "us", serve: "us", swapped: false, autoSwap: true, theme: "bright", hist: [], started: false };
@@ -2807,7 +2804,7 @@ async function recStart() {
   await CAM.startQuick();
   rerender();
 }
-ACT.recToggle = async () => { if (CAM.isQuick()) { CAM.stop(); toast("Gravação parada. Os cortes ficam na lista."); rerender(); return; } await recStart(); };
+ACT.recToggle = async () => { if (CAM.isQuick()) { CAM.stop(); if (A.route === "videos") A.ui.vtab = "grav"; toast("Gravação parada. O vídeo está em Gravações."); rerender(); return; } await recStart(); };
 /* cronômetro da partida no telão: começa numa partida nova, para no fim de jogo, zera ao zerar o placar */
 function qDur(q, over) {
   if (over && !q.tEnd) { q.tEnd = Date.now(); qsSave(); } else if (!over && q.tEnd) { q.tEnd = null; qsSave(); }
@@ -2831,7 +2828,7 @@ function qVoice(alts) {
   else FX.play("fail");
 }
 
-ACT.qRec = async () => { FX.unlock(); if (CAM.isQuick()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos, em Gravações do telão."); rerender(); return; } if (!CAM.supported()) { toast("Gravação disponível no app instalado", "bad"); return; } if (CAM.on()) { toast("Pare a gravação do jogo antes de gravar o telão", "bad"); return; } await CAM.startQuick(); rerender(); };
+ACT.qRec = async () => { FX.unlock(); if (CAM.isQuick()) { CAM.stop(); toast("Gravação parada. Veja em Vídeos → Gravações."); rerender(); return; } if (!CAM.supported()) { toast("Gravação disponível no app instalado", "bad"); return; } if (CAM.on()) { toast("Pare a gravação do jogo antes de gravar o telão", "bad"); return; } await CAM.startQuick(); rerender(); };
 
 /* ===================== HISTÓRICO, RELATÓRIO, LANCES, VÍDEO, VOZ, AJUSTES ===================== */
 const getMatch = (id) => (A.live && A.live.id === id ? A.live : loadMatch(id));
@@ -2969,6 +2966,15 @@ function mergeLines(all) {
 }
 const fr = (L) => (L.t ? `${L.p}/${L.t}` : "–");
 
+ACT.repExport = () => {
+  const single = (A.ui.reportIds || []).length === 1;
+  sheet(`<h3>Exportar relatório</h3><div class="stack" style="gap:8px;margin-top:12px">
+    ${single ? `<button class="btn wide xrow" data-a="repImg">${ic("image")}<span class="grow"><b>Imagem do resumo</b><small>Para mandar no grupo do time</small></span></button>` : ""}
+    <button class="btn wide xrow" data-a="repCsvX">${ic("down")}<span class="grow"><b>Planilha (CSV)</b><small>Abre no Excel ou no Google Planilhas</small></span></button>
+    ${!IN_FRAME ? `<button class="btn wide xrow" data-a="repPrintX">${ic("list")}<span class="grow"><b>Imprimir ou PDF</b><small>O relatório completo, em páginas</small></span></button>` : ""}</div>`);
+};
+ACT.repCsvX = () => { closeSheet(); ACT.repCsv(); };
+ACT.repPrintX = () => { closeSheet(); ACT.repPrint(); };
 VIEWS.relatorio = {
   html() {
     const ms = (A.ui.reportIds || []).map(getMatch).filter(Boolean);
@@ -3009,7 +3015,7 @@ VIEWS.relatorio = {
     const evoPts = allForEvo.map((m) => { const L = E.playerLines(m, "us").find((x) => x.id === evoP); const v = L ? metric[evoM][1](L) : null; return v == null ? null : [new Date(m.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), v]; }).filter(Boolean);
     return `<main class="page rep">
       <div class="top"><button class="back" data-a="${back}" data-r="historico" aria-label="Voltar">${ic("back")}</button><h2>${esc(title)}</h2>
-        ${single ? `<button class="btn sm pri" data-a="repImg">${ic("image")} Imagem</button>` : ""}<button class="btn sm" data-a="repCsv">${ic("down")} CSV</button>${!IN_FRAME ? `<button class="btn sm" data-a="repPrint">Imprimir/PDF</button>` : ""}</div>
+        <button class="btn sm pri" data-a="repExport">${ic("share")} Exportar</button></div>
       <section class="rhead">
         ${single ? `<div><span class="small mute">${fmtDate(single.createdAt)} · ${fmtClock((single.finishedAt || Date.now()) - single.createdAt)} de jogo</span>
           <p class="bigres num"><span class="us">${esc(single.teams.us.name)} ${sts[0].won.us}</span> × <span class="them">${sts[0].won.them} ${esc(single.teams.them.name)}</span></p>
@@ -3255,7 +3261,7 @@ function sessRows(list) {
     return `<div class="sess ${on ? "picked" : ""}" data-key="${esc(key)}">
       <div class="sess-h" data-lp="s" data-i="${s.id}">${sel ? `<button class="ckb big ${on ? "on" : ""}" data-a="selSess" data-i="${s.id}" aria-label="Selecionar vídeo completo">${on ? "✓" : ""}</button>` : ""}<div class="grow"><b>${s.name ? esc(s.name) : sessDay(s.t0)}${s.sent ? ` <span class="dlbadge">enviado</span>` : s.dl ? ` <span class="dlbadge">baixado</span>` : ""}</b><span class="small mute">${s.name ? sessDay(s.t0) + " · " : ""}${mins} min${q ? " · " + q : ""}${s.fps ? " · " + s.fps + " qps" : ""} · ${fmtMB(s.bytes)}</span></div>
         ${sel ? "" : `<button class="ibtn ghost" data-a="renSess" data-i="${s.id}" aria-label="Renomear vídeo">${ic("edit")}</button><button class="ibtn" data-a="sendSess" data-i="${s.id}" aria-label="Enviar vídeo completo">${ic("share")}</button><button class="ibtn" data-a="dlSess" data-i="${s.id}" aria-label="Baixar vídeo completo">${ic("down")}</button><button class="ibtn ghost" data-a="trimSess" data-i="${s.id}" aria-label="Apagar vídeo completo">${ic("trash")}</button>`}</div>
-      ${sel ? (mine.length ? `<button class="btn sm" style="justify-self:start" data-a="selWhole" data-i="${s.id}">Marcar este vídeo e os trechos</button>` : "") : `<div class="row"><button class="btn sm grow" data-a="playSess" data-i="${s.id}">${ic("play")} Assistir completo</button>${mine.length ? `<button class="btn sm grow" data-a="sessEdit" data-i="${s.id}">${ic("film")} Montar com os ${mine.length} ${mine.length === 1 ? "trecho" : "trechos"}</button>` : ""}</div>`}
+      ${sel ? (mine.length ? `<button class="btn sm" style="justify-self:start" data-a="selWhole" data-i="${s.id}">Marcar este vídeo e os trechos</button>` : "") : `<div class="row"><button class="btn sm grow" data-a="playSess" data-i="${s.id}">${ic("play")} Assistir completo</button>${mine.length ? `<button class="btn sm grow" data-a="sessEdit" data-i="${s.id}">${ic("film")} ${mine.length === 1 ? "Montar vídeo" : `Montar com os ${mine.length} trechos`}</button>` : ""}</div>`}
       ${mine.length ? `<div class="sess-c"><span class="small mute">${mine.length} ${mine.length === 1 ? "trecho" : "trechos"}</span><div class="cutgrid">${mine.map(cutChip).join("")}</div></div>` : `<p class="small mute" style="margin:0">Nenhum trecho marcado.</p>`}
       ${rallyBlock(s)}
     </div>`;
@@ -3268,7 +3274,7 @@ function orphanCuts(filter) {
   return list.length ? `<div class="card stack"><b>Trechos guardados</b><p class="small mute">O vídeo completo destes trechos já foi apagado do app.</p><div class="row" style="flex-wrap:wrap;gap:6px">${list.map((c) => (c.sid ? `<div class="cutgrid">${cutChip(c)}</div>` : `<span class="row" style="gap:6px"><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} ${c.sec} s</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}" aria-label="Baixar">${ic("down")}</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}" aria-label="Apagar">${ic("trash")}</button></span>`)).join("")}</div></div>` : "";
 }
 async function playSessAt(sid, sec, endSec) {
-  const s = sessOf(sid); const v = String(s?.owner).startsWith("q") ? $("#vplayerQ") : $("#vplayer") || $("#vplayerQ");
+  const s = sessOf(sid); const v = $("#vplayerQ") || $("#vplayer");
   if (!s || !v) return;
   A.ui.playing = true; v.style.display = "";
   const go = () => { v.ontimeupdate = endSec ? () => { if (v.currentTime >= endSec) { v.pause(); v.ontimeupdate = null; } } : null; if (sec > 0 || endSec) v.currentTime = Math.max(0, sec); v.play().catch(() => {}); };
@@ -3302,7 +3308,7 @@ ACT.playRally = async (d) => {
   const [a, b] = rallyWin(s, i);
   A.ui.rallyNow = { sid: s.id, n: i };
   await playSessAt(s.id, (a - s.t0) / 1000, (b - s.t0) / 1000);
-  const v = String(s.owner).startsWith("q") ? $("#vplayerQ") : $("#vplayer");
+  const v = $("#vplayerQ") || $("#vplayer");
   let bar = $("#rbar"); if (!bar && v) { v.insertAdjacentHTML("afterend", `<div id="rbar" class="rbar"></div>`); bar = $("#rbar"); }
   if (bar) bar.innerHTML = `<span class="grow small">Rali <b>${r.us}×${r.them}</b> · set ${r.set + 1} · ponto ${r.side === "us" ? "Nós" : "Eles"}</span><button class="btn sm" data-a="playRally" data-i="${s.id}" data-n="${i}">${ic("undo")} Ver de novo</button><button class="btn sm pri" data-a="rallyCut">${ic("cut")} Guardar como trecho</button>`;
 };
@@ -3548,65 +3554,68 @@ function selLongPress() {
     ["pointerup", "pointerleave", "pointercancel", "pointermove"].forEach((ev) => el.addEventListener(ev, (e) => { if (ev === "pointermove" && Math.abs(e.movementX) + Math.abs(e.movementY) < 4) return; cancel(); }));
   });
 }
-function qSection() {
+/* ---------- tela Vídeos: abas Gravar · Gravações · Montados · Jogadores ---------- */
+function recCard() {
+  return `<div class="card stack"><b>Gravar o jogo</b>${CAM.isQuick() ? "" : vqSeg()}<p class="small mute" style="margin:0">Grava o jogo inteiro. Durante a gravação, toque em 30 s ou 60 s para marcar um trecho.</p>${CAM.isQuick() ? `<div class="row"><button class="btn grow" data-a="qCut" data-s="30">${ic("cut")} Cortar 30 s</button><button class="btn grow" data-a="qCut" data-s="60">${ic("cut")} Cortar 60 s</button></div>` : ""}<button class="btn ${CAM.isQuick() ? "no" : "pri"} wide" data-a="recToggle">${ic("video")} ${CAM.isQuick() ? "Parar gravação" : "Começar gravação"}</button></div>`;
+}
+const allSess = () => S.get("va_sess", []).filter((x) => !x.trimmed);
+function gravSection() {
   const clips = S.get("va_qclips", []);
-  const qs = S.get("va_sess", []).filter((x) => String(x.owner).startsWith("q") && !x.trimmed);
-  const rec = `<div class="card stack"><b>Gravar agora</b>${CAM.isQuick() ? "" : vqSeg()}<p class="small mute" style="margin:0">Grava o jogo inteiro. Durante a gravação, toque em 30 s ou 60 s para marcar um trecho.</p>${CAM.isQuick() ? `<div class="row"><button class="btn grow" data-a="qCut" data-s="30">${ic("cut")} Cortar 30 s</button><button class="btn grow" data-a="qCut" data-s="60">${ic("cut")} Cortar 60 s</button></div>` : ""}<button class="btn ${CAM.isQuick() ? "no" : "pri"} wide" data-a="recToggle">${ic("video")} ${CAM.isQuick() ? "Parar gravação" : "Começar gravação"}</button></div>`;
-  const oldBtn = clips.length ? `<div class="card row"><span class="grow small mute">${clips.length} vídeos antigos por ponto ocupam espaço no aparelho.</span><button class="btn sm no" data-a="delOldQ">${ic("trash")} Apagar antigos</button></div>` : "";
+  const qs = allSess();
+  const oldBtn = clips.length ? `<div class="card row"><span class="grow small mute">${clips.length} vídeos antigos por ponto (de versões anteriores do app) ocupam espaço.</span><button class="btn sm" data-a="oldQ">Ver</button><button class="btn sm no" data-a="delOldQ">${ic("trash")} Apagar</button></div>${A.ui.oldQ ? `<div class="card stack"><b>Vídeos antigos por ponto</b><video id="vplayerQ2" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video><div class="row" style="flex-wrap:wrap;gap:6px">${clips.map((c) => `<span class="row" style="gap:4px"><button class="btn sm" data-a="playQ" data-i="${esc(c.id)}">${ic("play")} ${esc(c.label || "")}</button><button class="btn sm ghost" data-a="dlQ" data-i="${esc(c.id)}" aria-label="Baixar">${ic("down")}</button></span>`).join("")}</div></div>` : ""}` : "";
   const shown = fullFilterNoQ(qs);
   const anyR = qs.some((x) => x.rallies?.length);
   const preBar = anyR ? `<div class="stack" style="gap:6px"><span class="small mute">O rali começa quantos segundos antes do ponto marcado?</span><div class="seg vqseg">${[15, 25, 35].map((v) => `<button class="${rallyPre() === v ? "on" : ""}" data-a="rallyPre" data-v="${v}">${v} s</button>`).join("")}</div></div>` : "";
-  const full = qs.length ? `<div class="card stack"><div><div class="row" style="align-items:center"><b class="grow">Vídeos completos</b><button class="btn sm ${SEL.on() ? "pri" : ""}" data-a="selToggle">${SEL.on() ? "Cancelar" : "Selecionar"}</button></div>${SEL.on() ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn sm" data-a="selAllCuts">Todos os trechos</button><button class="btn sm" data-a="selAllSess">Todos os vídeos</button><button class="btn sm ghost" data-a="selClear">Limpar</button></div><p class="small mute" style="margin:6px 0 0">Toque para marcar. Depois use Baixar ou Apagar na barra de baixo.</p>` : ""}<p class="small mute" style="margin:4px 0 0">Toque num trecho para assistir, ajustar o tamanho ou baixar. O lápis renomeia.${anyR ? " Os ralis marcados pelo placar abrem direto no lance." : ""}</p></div>${preBar}${qs.length > 1 || (A.ui.vfull && (A.ui.vfull.per !== "all" || A.ui.vfull.cuts || A.ui.vfull.q)) ? fullBar(shown.length, qs.length) : ""}<video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${shown.length ? sessRows(shown) : `<p class="small mute">Nenhum vídeo com esse filtro.</p>`}</div>` : "";
+  const full = qs.length ? `<div class="card stack"><div><div class="row" style="align-items:center"><b class="grow">Vídeos completos</b><button class="btn sm ${SEL.on() ? "pri" : ""}" data-a="selToggle">${SEL.on() ? "Cancelar" : "Selecionar"}</button></div>${SEL.on() ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn sm" data-a="selAllCuts">Todos os trechos</button><button class="btn sm" data-a="selAllSess">Todos os vídeos</button><button class="btn sm ghost" data-a="selClear">Limpar</button></div><p class="small mute" style="margin:6px 0 0">Toque para marcar. Depois escolha na barra de baixo.</p>` : `<p class="small mute" style="margin:4px 0 0">Toque num trecho para assistir, ajustar, dizer de quem é a jogada ou enviar. Segure para marcar vários.${anyR ? " Os ralis marcados pelo placar abrem direto no lance." : ""}</p>`}</div>${preBar}${qs.length > 1 || (A.ui.vfull && (A.ui.vfull.per !== "all" || A.ui.vfull.cuts || A.ui.vfull.q)) ? fullBar(shown.length, qs.length) : ""}<video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${shown.length ? sessRows(shown) : `<p class="small mute">Nenhum vídeo com esse filtro.</p>`}</div>` : "";
   setTimeout(() => { const q = $("#vfq"); if (q && q.value) q.oninput?.(); }, 0);
-  return rec + editsCard() + jogadasCard(() => true) + spaceCard() + full + orphanCuts((c) => String(c.matchId).startsWith("q")) + oldBtn;
+  const empty = !qs.length && !S.get("va_cuts", []).length && !clips.length ? `<div class="empty">Nenhuma gravação ainda.<br><br><button class="btn pri" data-a="vtab" data-v="rec">${ic("video")} Gravar um jogo</button></div>` : "";
+  return empty + spaceCard() + full + orphanCuts(() => true) + scoutBlock() + oldBtn;
+}
+/* ralis das partidas com scout que foram gravadas em versões antigas (o scout não grava mais) */
+function scoutBlock() {
+  const ids = [...new Set([...S.get("va_sess", []).filter((x) => !String(x.owner).startsWith("q")).map((x) => x.owner), ...S.get("va_segs", []).map((x) => x.matchId)])].filter((id) => id && getMatch(id));
+  if (!ids.length) return "";
+  const id = ids.includes(A.ui.vidId) ? A.ui.vidId : ids[0]; A.ui.vidId = id;
+  const m = getMatch(id); const st = E.replay(m);
+  const f = A.ui.vf ||= { set: "", pid: "", sk: "", win: "" };
+  const rs = st.rallies.filter((r) => (f.set === "" || r.set === +f.set) && (!f.win || r.win === f.win) && (!f.pid || r.evs.some((e) => e.pid === f.pid)) && (!f.sk || r.evs.some((e) => e.sk === f.sk && (!f.pid || e.pid === f.pid))));
+  if (A.ui.clips == null || A.ui.clipsFor !== id) { A.ui.clipsFor = id; A.ui.clips = []; VDB.list(id).then((c) => { A.ui.clips = c; if (c.length && A.route === "videos") rerender(); }).catch(() => {}); }
+  const can = (r) => (A.ui.clips || []).some((c) => c.rally === r.i) || !!rallyRange(m, st, r);
+  return `<div class="card stack"><b>Ralis das partidas com scout</b><p class="small mute" style="margin:0">Partidas gravadas junto com o scout. Filtre por atleta e fundamento para ver só esses lances.</p>
+    ${ids.length > 1 ? `<select data-c="vidMatch">${ids.map((x) => { const mm = getMatch(x); return `<option value="${x}" ${x === id ? "selected" : ""}>${esc(mm.title)} · ${fmtDate(mm.createdAt)}</option>`; }).join("")}</select>` : `<span class="small">${esc(m.title)} · ${fmtDate(m.createdAt)}</span>`}
+    <div class="row">
+      <select data-c="vf" data-k="set" style="max-width:150px"><option value="">Todos os sets</option>${st.sets.map((s, i) => `<option value="${i}" ${f.set === String(i) ? "selected" : ""}>Set ${i + 1}</option>`).join("")}</select>
+      <select data-c="vf" data-k="pid" style="max-width:190px"><option value="">Todos os atletas</option>${m.teams.us.players.map((p) => `<option value="${p.id}" ${f.pid === p.id ? "selected" : ""}>${esc(plabel(p))}</option>`).join("")}</select>
+      <select data-c="vf" data-k="sk" style="max-width:170px"><option value="">Todos os fundamentos</option>${E.SKILLS.map((s) => `<option ${f.sk === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+      <select data-c="vf" data-k="win" style="max-width:170px"><option value="">Pontos dos dois</option><option value="us" ${f.win === "us" ? "selected" : ""}>Pontos nossos</option><option value="them" ${f.win === "them" ? "selected" : ""}>Pontos deles</option></select>
+    </div>
+    <video id="vplayer" controls playsinline style="width:100%;max-height:56dvh;background:#000;border-radius:12px;${A.ui.playing ? "" : "display:none"}"></video>
+    <div class="row"><b class="grow">${rs.length} ralis</b><button class="btn go sm" data-a="playAll" ${rs.some(can) ? "" : "disabled"}>${ic("play")} Assistir em sequência</button></div>
+    <div class="rlist">${rs.map((r) => { const last = r.evs.filter((e) => e.t === "act" || e.t === "pt").slice(-2); return `<div class="rc ${r.win}"><div class="grow"><span class="small mute">Set ${r.set + 1} · rali ${r.i + 1}</span><b class="num"> ${r.after.us}–${r.after.them}</b><p class="small" style="margin:2px 0 0">${esc(last.map((e) => evLabel(e, m)).join(" → ") || "Ponto " + (r.win === "us" ? "nosso" : "deles"))}</p></div>
+      ${can(r) ? `<button class="btn sm" data-a="playR" data-i="${r.i}">${ic("play")}</button><button class="btn sm ghost" data-a="dlR" data-i="${r.i}" aria-label="Baixar">${ic("down")}</button>` : ""}</div>`; }).join("")}</div>
+    <style>.rlist{display:grid;gap:6px;max-height:60dvh;overflow:auto}.rc{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--arena);border-left:4px solid var(--edge)}.rc.us{border-left-color:var(--us)}.rc.them{border-left-color:var(--them)}</style></div>`;
+}
+ACT.oldQ = () => { A.ui.oldQ = !A.ui.oldQ; rerender(); };
+ACT.vtab = (d) => { A.ui.vtab = d.v; if (d.v !== "grav" && SEL.on()) { const st = SEL.st(); st.on = false; st.s = {}; st.c = {}; } rerender(); window.scrollTo(0, 0); };
+function vtabNow() {
+  if (CAM.isQuick()) return "rec";
+  if (A.ui.vtab) return A.ui.vtab;
+  return allSess().length || S.get("va_cuts", []).length ? "grav" : "rec";
 }
 VIEWS.videos = {
   html() {
-    const id = A.ui.vidId || A.liveId || A.matches[0]?.id;
-    A.ui.vidId = id;
-    const m = id && getMatch(id);
-    if (!m) return `<main class="page"><div class="top"><button class="back" data-a="home">${ic("back")}</button><h2>Vídeos dos ralis</h2></div><div class="stack">${qSection()}</div>${SEL.bar()}</main>`;
-    if (A.ui.clips == null || A.ui.clipsFor !== id) { A.ui.clipsFor = id; A.ui.clips = []; VDB.list(id).then((c) => { A.ui.clips = c; if (A.route === "videos") rerender(); }).catch(() => {}); }
-    const st = E.replay(m);
-    const f = A.ui.vf ||= { set: "", pid: "", sk: "", win: "" };
-    const rs = st.rallies.filter((r) => (f.set === "" || r.set === +f.set) && (!f.win || r.win === f.win) && (!f.pid || r.evs.some((e) => e.pid === f.pid)) && (!f.sk || r.evs.some((e) => e.sk === f.sk && (!f.pid || e.pid === f.pid))));
-    const clips = A.ui.clips || [];
-    const segCount = S.get("va_segs", []).filter((x) => x.matchId === id).length;
-    const cuts = S.get("va_cuts", []).filter((c) => c.matchId === id).sort((a, b) => b.t0 - a.t0);
-    const ms = S.get("va_sess", []).filter((x) => x.owner === id && !x.trimmed);
-    const clipOf = (r) => clips.find((c) => c.rally === r.i) || rallyRange(m, st, r);
-    const ext = A.ui.extUrl && A.ui.extFor === id;
-    const synced = m.video?.offset != null;
-    const can = (r) => clipOf(r) || (ext && synced);
-    const hasVid = ms.length || clips.length || ext;
+    const tab = vtabNow();
+    const nG = allSess().length, nE = S.get("va_edits", []).length + (S.get("va_ed_draft", null)?.items?.length ? 1 : 0), nJ = rosterAll().filter((p) => S.get("va_cuts", []).some((c) => c.who === p.name)).length;
+    const tabs = [["rec", "Gravar", CAM.isQuick() ? "●" : ""], ["grav", "Gravações", nG || ""], ["mont", "Montados", nE || ""], ["jog", "Jogadores", nJ || ""]];
+    let body = "";
+    if (tab === "rec") body = recCard() + `<p class="small mute" style="margin:0 4px">Os vídeos gravados aparecem em <b>Gravações</b>. Lá você corta, monta e envia.</p>`;
+    else if (tab === "grav") body = gravSection();
+    else if (tab === "mont") body = editsCard() || `<div class="empty">Nenhum vídeo montado ainda.<br><br>Em <b>Gravações</b>, toque em <b>Montar com os trechos</b>, ou segure trechos para marcar e toque em <b>Montar</b>.<br><br><button class="btn" data-a="vtab" data-v="grav">Ir para Gravações</button></div>`;
+    else body = jogadasCard(() => true) || `<div class="empty">Ainda não há trechos.<br><br>Grave um jogo, marque trechos e diga de quem é cada jogada.</div>`;
     return `<main class="page">
-      <div class="top"><button class="back" data-a="home" aria-label="Voltar">${ic("back")}</button><h2>Vídeos dos ralis</h2></div>
-      <div class="stack">
-        <label class="field"><span>Partida</span><select data-c="vidMatch">${A.matches.map((x) => `<option value="${x.id}" ${x.id === id ? "selected" : ""}>${esc(x.title)} · ${fmtDate(x.date)}</option>`).join("")}</select></label>
-        ${qSection()}
-        ${orphanCuts((c) => c.matchId === id)}
-        <div class="card stack">
-          <b>${ms.length ? "Jogo gravado pelo app" : clips.length ? `${clips.length} ralis gravados pelo app` : ext ? "Vídeo da câmera do celular" : "Esta partida não tem vídeo"}</b>
-          <button class="btn sm" data-a="extPick" style="justify-self:start">${ic("video")} ${ext ? "Trocar vídeo" : "Usar vídeo da câmera do celular"}</button>
-          ${ms.length ? sessRows(ms) : ""}
-          <p class="small mute">${ms.length ? "Cada rali abaixo sai da gravação do jogo. O vídeo completo fica no app; toque em Baixar completo para passar ao PC." : clips.length ? "Cada rali já está separado em um arquivo." : "Para ver cada rali em vídeo, filme o jogo com a câmera do celular e toque em “Usar vídeo da câmera do celular” para sincronizar." || "A gravação pelo app funciona no app instalado. Aqui você pode usar um vídeo filmado com a câmera do celular."}
-            ${ext ? (synced ? " Vídeo externo sincronizado." : " Agora sincronize: pause o vídeo no exato momento em que um ponto termina e escolha esse ponto abaixo.") : ""}</p>
-          <video id="vplayer" controls playsinline style="width:100%;max-height:56dvh;background:#000;border-radius:12px;${ext || A.ui.playing ? "" : "display:none"}"></video>
-          ${ext && !synced ? `<label class="field"><span>Esse momento do vídeo é o fim de qual ponto?</span><select id="syncSel">${st.rallies.map((r) => `<option value="${r.i}">Set ${r.set + 1} · ${r.after.us}–${r.after.them} · ponto ${r.win === "us" ? "nosso" : "deles"}</option>`).join("")}</select></label><button class="btn pri" data-a="syncDo">Sincronizar aqui</button>` : ""}
-          ${ext && synced ? `<div class="row"><span class="small mute grow">Ajuste fino da sincronia</span><button class="btn sm" data-a="syncNudge" data-n="-1">−1 s</button><button class="btn sm" data-a="syncNudge" data-n="1">+1 s</button><button class="btn sm" data-a="syncReset">Refazer</button></div>` : ""}
-        </div>
-        ${hasVid ? `<div class="card stack"><b>Ralis em vídeo</b><p class="small mute" style="margin:0">Filtre por set, atleta, fundamento e quem fez o ponto para assistir só esses lances, um atrás do outro. Ex.: todas as defesas do Leo que viraram ponto nosso.</p>
-        <div class="row">
-          <select data-c="vf" data-k="set" style="max-width:150px"><option value="">Todos os sets</option>${st.sets.map((s, i) => `<option value="${i}" ${f.set === String(i) ? "selected" : ""}>Set ${i + 1}</option>`).join("")}</select>
-          <select data-c="vf" data-k="pid" style="max-width:190px"><option value="">Todos os atletas</option>${m.teams.us.players.map((p) => `<option value="${p.id}" ${f.pid === p.id ? "selected" : ""}>${esc(plabel(p))}</option>`).join("")}</select>
-          <select data-c="vf" data-k="sk" style="max-width:170px"><option value="">Todos os fundamentos</option>${E.SKILLS.map((s) => `<option ${f.sk === s ? "selected" : ""}>${s}</option>`).join("")}</select>
-          <select data-c="vf" data-k="win" style="max-width:170px"><option value="">Pontos dos dois</option><option value="us" ${f.win === "us" ? "selected" : ""}>Pontos nossos</option><option value="them" ${f.win === "them" ? "selected" : ""}>Pontos deles</option></select>
-        </div>
-        <div class="row"><b class="grow">${rs.length} ralis</b><button class="btn go sm" data-a="playAll" ${rs.some(can) ? "" : "disabled"}>${ic("play")} Assistir em sequência</button>${clips.length ? `<button class="btn sm" data-a="dlAll">${ic("down")} Baixar estes</button>` : ""}</div>
-        <div class="rlist">${rs.map((r) => { const last = r.evs.filter((e) => e.t === "act" || e.t === "pt").slice(-2); return `<div class="rc ${r.win}"><div class="grow"><span class="small mute">Set ${r.set + 1} · rali ${r.i + 1}</span><b class="num"> ${r.after.us}–${r.after.them}</b><p class="small" style="margin:2px 0 0">${esc(last.map((e) => evLabel(e, m)).join(" → ") || "Ponto " + (r.win === "us" ? "nosso" : "deles"))}</p></div>
-          ${can(r) ? `<button class="btn sm" data-a="playR" data-i="${r.i}">${ic("play")}</button>` : ""}${clipOf(r) ? `<button class="btn sm ghost" data-a="dlR" data-i="${r.i}" aria-label="Baixar">${ic("down")}</button>` : ""}</div>`; }).join("")}</div></div>` : ""}
-      </div>
-      <style>.rlist{display:grid;gap:6px}.rc{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--arena2);border-left:4px solid var(--edge)}.rc.us{border-left-color:var(--us)}.rc.them{border-left-color:var(--them)}</style>
+      <div class="top"><button class="back" data-a="home" aria-label="Voltar">${ic("back")}</button><h2>Vídeos</h2></div>
+      <nav class="vtabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}" data-a="vtab" data-v="${k}">${l}${n !== "" ? `<i>${n}</i>` : ""}</button>`).join("")}</nav>
+      <div class="stack">${body}</div>
     ${SEL.bar()}</main>`;
   },
   after() {
@@ -3618,24 +3627,10 @@ VIEWS.videos = {
       document.querySelectorAll(".sess[data-key]").forEach((el) => { const ok = !t || el.dataset.key.includes(t); el.style.display = ok ? "" : "none"; if (ok) n++; });
       let msg = $("#vfnone"); if (!n && !msg) { q.insertAdjacentHTML("afterend", `<p id="vfnone" class="small mute">Nenhum vídeo com esse filtro.</p>`); } else if (n && msg) msg.remove();
     };
-    const v = $("#vplayer"); if (v && A.ui.extUrl && A.ui.extFor === A.ui.vidId && !A.ui.playing && v.src !== A.ui.extUrl) v.src = A.ui.extUrl; },
+  },
 };
 ACT.vidMatch = (d, el) => { A.ui.vidId = el.value; A.ui.clips = null; A.ui.vf = null; rerender(); };
 ACT.vf = (d, el) => { A.ui.vf[d.k] = el.value; rerender(); };
-ACT.extPick = async () => { const f = await pickFile("video/*"); if (!f) return; if (A.ui.extUrl) URL.revokeObjectURL(A.ui.extUrl); A.ui.extUrl = URL.createObjectURL(f); A.ui.extFor = A.ui.vidId; A.ui.playing = false; rerender(); };
-ACT.syncDo = () => {
-  const m = getMatch(A.ui.vidId); const v = $("#vplayer"); const st = E.replay(m);
-  const r = st.rallies.find((x) => x.i === +$("#syncSel").value); if (!r || !v) return;
-  m.video = { ...(m.video || {}), offset: v.currentTime - (r.t1 - m.createdAt) / 1000 };
-  putMatch(m); toast("Vídeo sincronizado. Agora cada rali abre no ponto certo.", "good", 3500); rerender();
-};
-ACT.syncNudge = (d) => { const m = getMatch(A.ui.vidId); m.video.offset += +d.n; putMatch(m); toast(`Sincronia ${d.n > 0 ? "+" : ""}${d.n} s`); };
-ACT.syncReset = () => { const m = getMatch(A.ui.vidId); delete m.video.offset; putMatch(m); rerender(); };
-function rallyWindow(m, st, r) {
-  const prev = st.rallies[st.rallies.indexOf(r) - 1];
-  const start = Math.max((prev?.t1 ?? m.createdAt) + 1500, r.t1 - 30000);
-  return [(start - m.createdAt) / 1000 + m.video.offset - (A.settings.pre || 0) + 3, (r.t1 - m.createdAt) / 1000 + m.video.offset + (A.settings.post || 3)];
-}
 async function playQueue(idxs) {
   const m = getMatch(A.ui.vidId); const st = E.replay(m); const v = $("#vplayer"); if (!v) return;
   A.ui.playing = true; v.style.display = "";
@@ -3653,11 +3648,6 @@ async function playQueue(idxs) {
       if (v.dataset.blob) URL.revokeObjectURL(v.dataset.blob);
       const u = URL.createObjectURL(c.blob); v.dataset.blob = u; v.src = u;
       v.onended = next; v.play().catch(() => {});
-    } else if (A.ui.extUrl && m.video?.offset != null) {
-      if (v.src !== A.ui.extUrl) v.src = A.ui.extUrl;
-      const [a, b] = rallyWindow(m, st, r);
-      v.currentTime = Math.max(0, a); v.play().catch(() => {});
-      v.ontimeupdate = () => { if (v.currentTime >= b) { v.pause(); next(); } };
     } else next();
     v.scrollIntoView({ behavior: "smooth", block: "center" });
   };
@@ -3665,7 +3655,7 @@ async function playQueue(idxs) {
 }
 ACT.playR = (d) => playQueue([+d.i]);
 ACT.playCut = async (d) => {
-  const c = S.get("va_cuts", []).find((x) => x.id === d.i); const v = String(c?.matchId).startsWith("q") ? $("#vplayerQ") : $("#vplayer") || $("#vplayerQ");
+  const c = S.get("va_cuts", []).find((x) => x.id === d.i); const v = $("#vplayerQ") || $("#vplayer");
   if (!c || !v) return;
   A.ui.playing = true; v.style.display = "";
   if (c.sid) {
@@ -3734,7 +3724,7 @@ ACT.dlCut = async (d) => {
   await saveFile(`${slug(m?.title || "jogo")}-corte-${c.sec}s-${when}.${ext}`, blob, blob.type);
 };
 ACT.playQ = async (d) => {
-  const c = S.get("va_qclips", []).find((x) => x.id === d.i); const v = $("#vplayerQ");
+  const c = S.get("va_qclips", []).find((x) => x.id === d.i); const v = $("#vplayerQ2");
   if (!c || !v) return;
   const r = await VDB.get(c.id).catch(() => null);
   if (!r) { toast("Vídeo não encontrado", "bad"); return; }
@@ -4309,7 +4299,7 @@ ACT.edMake = async () => {
     const meta = { id, name: (e.name || "Melhores momentos").trim() || "Melhores momentos", at: Date.now(), sec: Math.round(r.sec), bytes: r.blob.size, n };
     S.set("va_edits", [...edits().filter((x) => x.id !== id), meta]);
     S.del("va_ed_draft"); A.ui.ed = null;
-    closeSheet(); go("videos");
+    closeSheet(); A.ui.vtab = "mont"; go("videos");
     sendSheet([{ blob: r.blob, name: slug(meta.name) + ".mp4" }], { title: "Vídeo pronto", src: [["e", id]], done: (how) => markSent("e", id, how) });
   } catch (err) { closeSheet(); edErr(err); }
 };
