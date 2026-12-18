@@ -197,6 +197,8 @@ main.page:has(.selbar){padding-bottom:110px}
 .trnl2{display:grid;gap:6px;font-size:14px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--mute)}.dot.us{background:var(--ball)}
 .rep .top{flex-wrap:wrap}.rep .top h2{flex:1 1 calc(100% - 60px)}
+.sendbig{display:grid;gap:6px;background:var(--arena);border:1px solid var(--edge);border-radius:14px;padding:12px}
+.sendsteps{margin:2px 0;padding-left:20px;display:grid;gap:6px;font-size:14px}
 </style>
 </head>
 <body>
@@ -4072,7 +4074,9 @@ const MP4J = (() => {
 function sendSheet(list, opts = {}) {
   const files = list.map((x) => new File([x.blob], x.name, { type: x.blob.type || "video/mp4" }));
   const tot = files.reduce((a, f) => a + f.size, 0);
-  const can = !IN_FRAME && !!navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
+  const LIM = 50 * 1024 * 1024; // limite do Chrome para compartilhar arquivos (e no máximo 10 arquivos)
+  const tooBig = tot > LIM - 64 * 1024 || files.length > 10;
+  const can = !tooBig && !IN_FRAME && !!navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
   const cell = navigator.connection?.type === "cellular";
   const isImg = files.every((f) => f.type.startsWith("image/"));
   A.ui.share = { files, list, done: opts.done };
@@ -4083,13 +4087,17 @@ function sendSheet(list, opts = {}) {
     ${can ? `<button class="btn pri wide" data-a="shareGo">${ic("share")} Escolher o app</button>
       <p class="small mute" style="margin:8px 0 2px">Na lista que abrir, toque no app. Ele recebe o arquivo e faz o envio, mesmo se você fechar este app.</p>
       ${isImg ? "" : tip("yt", "play", "YouTube", "Escolha “Não listado” para só quem tem o link ver.") + tip("dr", "cloud", "Drive", "Vai em qualidade original. Depois dá para apagar daqui e liberar espaço.") + tip("wa", "chat", "WhatsApp", "Chega com qualidade menor e tem limite de tamanho.")}`
+    : tooBig && !IN_FRAME ? `<div class="sendbig"><b>${files.length > 10 ? "Mais de 10 arquivos de uma vez" : `Vídeo grande demais para enviar direto (${fmtMB(tot)})`}</b>
+        <span class="small mute">O Android só deixa apps da web passarem até 50 MB${files.length > 10 ? " e 10 arquivos" : ""} para outro app. ${files.length > 10 ? "Marque menos itens ou baixe." : "Para vídeos maiores, baixe e envie pelo próprio app:"}</span>
+        ${files.length > 10 ? "" : `<ol class="sendsteps"><li>Toque em <b>Baixar no celular</b> abaixo.</li><li><b>YouTube:</b> abra o app, toque no <b>+</b>, depois em <b>Enviar um vídeo</b> e escolha este vídeo.</li><li><b>Drive:</b> abra o app, toque no <b>+</b>, depois em <b>Fazer upload</b> e procure na pasta Downloads.</li></ol>
+        <span class="small mute">Trechos curtos (até uns 30 s em Full HD 60) cabem nos 50 MB e vão direto.</span>`}</div>`
     : `<p class="small mute">Este navegador não manda arquivos direto para outros apps. Baixe e envie pelo app do Drive ou do YouTube.</p>`}
-    <button class="btn wide" data-a="shareDl" style="margin-top:8px">${ic("down")} ${isImg ? "Salvar no celular" : "Baixar no celular"}</button>`);
+    <button class="btn ${tooBig ? "pri" : ""} wide" data-a="shareDl" style="margin-top:8px">${ic("down")} ${isImg ? "Salvar no celular" : "Baixar no celular"}</button>`);
 }
 ACT.shareGo = async () => {
   const s = A.ui.share; if (!s) return;
   try { await navigator.share({ files: s.files }); closeSheet(); s.done?.("sent"); toast("Arquivo entregue ao app escolhido", "good"); if (A.route === "videos") rerender(); }
-  catch (e) { if (e?.name !== "AbortError") toast("Não deu para enviar. Tente baixar e enviar pelo app.", "bad", 4000); }
+  catch (e) { if (e?.name !== "AbortError") toast(`Não deu para enviar (${e?.name || "erro"}). Baixe e envie pelo app do YouTube ou Drive.`, "bad", 4000); }
 };
 ACT.shareDl = async () => { const s = A.ui.share; if (!s) return; closeSheet(); for (const x of s.list) { await saveFile(x.name, x.blob, x.blob.type); await new Promise((r) => setTimeout(r, 500)); } s.done?.("dl"); if (A.route === "videos") rerender(); };
 const sessFileName = (s, b) => { const m = getMatch(s.owner); const when = new Date(s.t0); const tag = `${when.toISOString().slice(0, 10)}-${String(when.getHours()).padStart(2, "0")}h${String(when.getMinutes()).padStart(2, "0")}`; return `${slug(s.name || m?.title || "gravacao")}-completo-${tag}.${extOf(b.type)}`; };
