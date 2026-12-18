@@ -230,6 +230,8 @@ main.page:has(.selbar){padding-bottom:110px}
 body[data-route=placar],body[data-route=jogo],body[data-route=truco]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body[data-route=placar] input,body[data-route=jogo] input,body[data-route=truco] input,body[data-route=placar] textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .rgn{gap:6px;margin-top:-4px}.rgn .btn{min-width:64px}
+.rselbar{display:flex;gap:8px;align-items:center;background:var(--arena);border:1px solid var(--ball);border-radius:12px;padding:8px 10px}
+.rchip{position:relative}.rchip .ckb{position:absolute;top:5px;right:5px;width:16px;height:16px;font-size:10px}
 </style>
 </head>
 <body>
@@ -3339,9 +3341,28 @@ function rallyBlock(s) {
   const multiGame = new Set(rs.map((r) => r.gn)).size > 1;
   const nameOf = (side) => (side === "us" ? "Nós" : "Eles");
   const saved = new Set(S.get("va_cuts", []).map((c) => c.rallyOf).filter(Boolean));
-  return `<div class="rgroups"><span class="small mute">Ralis marcados pelo placar</span>${groups.map((g) => `<details class="rgrp" data-k="${s.id}:${g.k}" ${A.ui.rOpen?.[s.id + ":" + g.k] ? "open" : ""}><summary>${multiGame ? `Jogo ${g.gn + 1} · ` : ""}Set ${g.set + 1} · ${g.items.length} ${g.items.length === 1 ? "rali" : "ralis"}</summary>
-    <div class="rgrid">${g.items.map((i) => { const r = rs[i]; return `<button class="rchip ${r.side}" data-a="playRally" data-i="${s.id}" data-n="${i}"><b>${r.us}×${r.them}</b><span>ponto ${nameOf(r.side)}${saved.has(s.id + ":" + i) ? " · ✓" : ""}</span></button>`; }).join("")}</div></details>`).join("")}</div>`;
+  const sel = A.ui.rsel?.sid === s.id ? A.ui.rsel.set : null;
+  const head = `<div class="row" style="align-items:center"><span class="small mute grow">Ralis marcados pelo placar</span><button class="btn sm ${sel ? "pri" : ""}" data-a="rselToggle" data-i="${s.id}">${sel ? "Cancelar" : "Selecionar ralis"}</button></div>
+    ${sel ? `<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-a="rselAll" data-i="${s.id}" data-v="all">Todos</button><button class="btn sm" data-a="rselAll" data-i="${s.id}" data-v="us">Só pontos nossos</button><button class="btn sm ghost" data-a="rselAll" data-i="${s.id}" data-v="none">Limpar</button></div>
+      <div class="rselbar"><span class="grow"><b>${sel.length}</b> ${sel.length === 1 ? "rali" : "ralis"}</span><button class="btn sm pri" data-a="rselMake" data-i="${s.id}" ${sel.length ? "" : "disabled"}>${ic("film")} Montar vídeo</button></div>` : ""}`;
+  return `<div class="rgroups">${head}${groups.map((g) => `<details class="rgrp" data-k="${s.id}:${g.k}" ${sel || A.ui.rOpen?.[s.id + ":" + g.k] ? "open" : ""}><summary>${multiGame ? `Jogo ${g.gn + 1} · ` : ""}Set ${g.set + 1} · ${g.items.length} ${g.items.length === 1 ? "rali" : "ralis"}</summary>
+    <div class="rgrid">${g.items.map((i) => { const r = rs[i]; const on = sel?.includes(i); return `<button class="rchip ${r.side} ${on ? "on" : ""}" data-a="${sel ? "rselTog" : "playRally"}" data-i="${s.id}" data-n="${i}">${sel ? `<span class="ckb ${on ? "on" : ""}">${on ? "✓" : ""}</span>` : ""}<b>${r.us}×${r.them}</b><span>ponto ${nameOf(r.side)}${saved.has(s.id + ":" + i) ? " · ✓" : ""}</span></button>`; }).join("")}</div></details>`).join("")}</div>`;
 }
+ACT.rselToggle = (d) => { A.ui.rsel = A.ui.rsel?.sid === d.i ? null : { sid: d.i, set: [] }; rerender(); };
+ACT.rselTog = (d) => { const r = A.ui.rsel; if (!r) return; const i = +d.n; r.set = r.set.includes(i) ? r.set.filter((x) => x !== i) : [...r.set, i]; rerender(); };
+ACT.rselAll = (d) => { const r = A.ui.rsel; const s = sessOf(d.i); if (!r || !s) return; r.set = d.v === "none" ? [] : s.rallies.map((x, i) => (d.v === "us" && x.side !== "us" ? -1 : i)).filter((i) => i >= 0); rerender(); };
+/* trecho de um rali (reaproveita se já foi guardado) */
+function rallyCutFor(s, i) {
+  const ex = S.get("va_cuts", []).find((c) => c.rallyOf === s.id + ":" + i); if (ex) return ex;
+  const r = s.rallies[i]; const [a, b] = rallyWin(s, i); const k = chunkRange(s, a, b);
+  const c = { id: "cut:" + s.owner + ":" + Date.now() + ":" + i, matchId: s.owner, sid: s.id, from: k.from, to: k.to, sec: Math.max(1, Math.round((k.t1 - k.t0) / 1000)), t0: k.t0, t1: k.t1, at: r.t, name: `Rali ${r.us}×${r.them} · set ${r.set + 1}`, rallyOf: s.id + ":" + i };
+  S.set("va_cuts", [...S.get("va_cuts", []), c]); return c;
+}
+ACT.rselMake = (d) => {
+  const r = A.ui.rsel; const s = sessOf(d.i); if (!r || !s || !r.set.length) return;
+  const ids = r.set.slice().sort((a, b) => a - b).map((i) => rallyCutFor(s, i).id);
+  A.ui.rsel = null; edStart(ids, `Ralis · ${s.name || sessDay(s.t0)}`);
+};
 /* ---------- rali: abre com começo e fim ajustáveis, depois guarda como trecho ou baixa ---------- */
 function rangeSheet(o) {
   A.ui.rg = o; const f1 = (x) => x.toFixed(1).replace(".", ",");
@@ -3352,7 +3373,7 @@ function rangeSheet(o) {
     <label class="field"><span>Termina em <b id="rgBl"></b></span><input id="rgB" type="range" min="0" max="${o.total.toFixed(1)}" step="0.5" value="${o.b.toFixed(1)}"></label>
     <div class="row rgn"><button class="btn sm" data-a="rgN" data-k="b" data-n="-1">−1 s</button><button class="btn sm" data-a="rgN" data-k="b" data-n="1">+1 s</button><span class="small mute grow" style="text-align:right">o fim</span></div>
     <p class="small mute" style="margin:2px 0 0">Tamanho: <b id="rgLen"></b>. Arraste ou use os botões; o vídeo mostra o ponto escolhido.</p>
-    <div class="row"><button class="btn grow" data-a="rgPrev">${ic("play")} Ver</button><button class="btn pri grow" data-a="rgSave">${ic("cut")} Guardar como trecho</button></div>
+    <div class="row"><button class="btn grow" data-a="rgPrev">${ic("play")} Ver</button><button class="btn pri grow" data-a="rgSave">${ic("cut")} ${o.saveLabel || "Guardar como trecho"}</button></div>
     <button class="btn wide" data-a="rgDl">${ic("down")} Baixar</button>`);
   const v = $("#rgV"), A_ = $("#rgA"), B_ = $("#rgB");
   v.src = o.src; const base = o.base || 0;
@@ -3385,7 +3406,8 @@ function chunkRange(s, absA, absB, lo = 0, hi = s.ts.length - 1) {
 }
 ACT.playRally = async (d) => {
   const s = sessOf(d.i); const i = +d.n; const r = s?.rallies?.[i]; if (!r || !s.ts?.length) return;
-  const [a, b] = rallyWin(s, i);
+  const ex = d.cid && S.get("va_cuts", []).find((c) => c.id === d.cid);
+  const [a, b] = ex ? [ex.t0, ex.t1] : rallyWin(s, i);
   const A0 = Math.max(s.t0, r.t - 60000), B0 = Math.min(s.ts.at(-1), r.t + 15000);
   let from = s.ts.findIndex((t) => t > A0); if (from < 0) from = 0;
   let to = s.ts.findIndex((t) => t >= B0); if (to < 0) to = s.ts.length - 1;
@@ -3394,11 +3416,12 @@ ACT.playRally = async (d) => {
   const name = `Rali ${r.us}×${r.them} · set ${r.set + 1}`;
   const pick = (x, y) => chunkRange(s, startAbs + x * 1000, startAbs + y * 1000, from, to);
   rangeSheet({
-    title: name, sub: `Ponto ${r.side === "us" ? "nosso" : "deles"}. Ajuste o começo e o fim do lance.`, src: URL.createObjectURL(blob), own: true, total,
+    title: name, sub: `Ponto ${r.side === "us" ? "nosso" : "deles"}. Ajuste o começo e o fim do lance.`, src: URL.createObjectURL(blob), own: true, total, saveLabel: d.cid ? "Salvar ajuste" : null,
     a: Math.max(0, (a - startAbs) / 1000), b: Math.min(total, (b - startAbs) / 1000),
     save: async (x, y) => {
-      const k = pick(x, y);
-      const c = { id: "cut:" + s.owner + ":" + Date.now(), matchId: s.owner, sid: s.id, from: k.from, to: k.to, sec: Math.max(1, Math.round((k.t1 - k.t0) / 1000)), t0: k.t0, t1: k.t1, at: r.t, name, rallyOf: s.id + ":" + i };
+      const k = pick(x, y); const upd = { from: k.from, to: k.to, sec: Math.max(1, Math.round((k.t1 - k.t0) / 1000)), t0: k.t0, t1: k.t1 };
+      if (d.cid) { S.set("va_cuts", S.get("va_cuts", []).map((c) => (c.id === d.cid ? { ...c, ...upd } : c))); toast(`Rali ajustado para ${upd.sec} s`, "good"); rerender(); return; }
+      const c = { id: "cut:" + s.owner + ":" + Date.now(), matchId: s.owner, sid: s.id, ...upd, at: r.t, name, rallyOf: s.id + ":" + i };
       S.set("va_cuts", [...S.get("va_cuts", []), c]); toast(`Rali guardado como trecho (${c.sec} s)`, "good"); rerender();
     },
     dl: async (x, y) => {
@@ -4353,7 +4376,12 @@ ACT.edRp = (d, el) => { const it = edCur(); if (!it) return; it.rp = el.checked;
 ACT.edMu = (d, el) => { const it = edCur(); if (!it) return; it.mu = el.checked; ED.save(); rerender(); };
 ACT.edMuteAll = (d, el) => { ED.get().mute = el.checked; ED.save(); rerender(); };
 ACT.edRemove = () => { const e = ED.get(); const it = edCur(); if (!it) return; e.items = e.items.filter((x) => x !== it); ED.save(); toast("Corte tirado do vídeo. O trecho continua salvo."); rerender(); };
-ACT.edTrim = () => { const it = edCur(); if (it) ACT.openCut({ i: it.c }); };
+ACT.edTrim = () => {
+  const it = edCur(); if (!it) return; const c = ED.cut(it.c); if (!c) return;
+  if (c.rallyOf) { const [sid, n] = c.rallyOf.split(":"); if (sessOf(sid) && !sessOf(sid).trimmed) { ACT.playRally({ i: sid, n, cid: c.id }); return; } }
+  if (c.ext && c.rally != null && CAMX.file && A.ui.camId === c.ext && CAMX.get(c.ext)) { A.ui.camBackTo = "editor"; ACT.camRally({ n: c.rally, cid: c.id }); return; }
+  ACT.openCut({ i: it.c });
+};
 ACT.edAdd = () => {
   const e = ED.get(); const inEd = new Set(e.items.map((x) => x.c));
   const cuts = S.get("va_cuts", []).filter((c) => c.sid);
@@ -4838,9 +4866,12 @@ VIEWS.camera = {
     } else {
       const sets = []; g.pts.forEach((p, i) => { (sets[p.set] ||= []).push(i); });
       const saved = new Set(cuts.map((c) => c.rally));
+      const csel = A.ui.csel?.id === rec.id ? A.ui.csel.set : null;
       mid = `<div class="card stack"><div class="row" style="align-items:center"><b class="grow">Ralis · ${esc(g.a || "Nós")} × ${esc(g.b || "Eles")}</b><button class="btn sm ghost" data-a="camResync">Reajustar horário</button></div>
+        <div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm ${csel ? "pri" : ""}" data-a="cselToggle">${csel ? "Cancelar" : "Selecionar ralis"}</button>${csel ? `<button class="btn sm" data-a="cselAll" data-v="all">Todos</button><button class="btn sm" data-a="cselAll" data-v="us">Só pontos nossos</button><button class="btn sm ghost" data-a="cselAll" data-v="none">Limpar</button>` : ""}</div>
+        ${csel ? `<div class="rselbar"><span class="grow"><b>${csel.length}</b> ${csel.length === 1 ? "rali" : "ralis"}</span><button class="btn sm pri" data-a="cselMake" ${csel.length ? "" : "disabled"}>${ic("film")} Montar vídeo</button></div>` : ""}
         <div class="stack" style="gap:6px"><span class="small mute">O rali começa quantos segundos antes do ponto?</span><div class="seg vqseg">${[15, 25, 35].map((v) => `<button class="${camRallyPre() === v ? "on" : ""}" data-a="rallyPre" data-v="${v}">${v} s</button>`).join("")}</div></div>
-        ${sets.map((ids, si) => ids ? `<details class="rgrp" ${A.ui.camSet === si || (A.ui.camSet == null && si === 0) ? "open" : ""} data-s="${si}"><summary>Set ${si + 1} · ${ids.length} ralis</summary><div class="rgrid">${ids.map((i) => { const p = g.pts[i]; const w = camWin(rec, g, i); return w[1] > w[0] ? `<button class="rchip ${p.side} ${A.ui.camNow === i ? "on" : ""}" data-a="camRally" data-n="${i}"><b>${p.us}×${p.them}</b><span>${p.side === "us" ? "ponto nosso" : "ponto deles"}${saved.has(i) ? " · ✓" : ""}</span></button>` : ""; }).join("")}</div></details>` : "").join("")}</div>`;
+        ${sets.map((ids, si) => ids ? `<details class="rgrp" ${csel || A.ui.camSet === si || (A.ui.camSet == null && si === 0) ? "open" : ""} data-s="${si}"><summary>Set ${si + 1} · ${ids.length} ralis</summary><div class="rgrid">${ids.map((i) => { const p = g.pts[i]; const w = camWin(rec, g, i); return w[1] > w[0] ? `<button class="rchip ${p.side} ${csel ? (csel.includes(i) ? "on" : "") : A.ui.camNow === i ? "on" : ""}" data-a="${csel ? "cselTog" : "camRally"}" data-n="${i}">${csel ? `<span class="ckb ${csel.includes(i) ? "on" : ""}">${csel.includes(i) ? "✓" : ""}</span>` : ""}<b>${p.us}×${p.them}</b><span>${p.side === "us" ? "ponto nosso" : "ponto deles"}${saved.has(i) ? " · ✓" : ""}</span></button>` : ""; }).join("")}</div></details>` : "").join("")}</div>`;
     }
     return `<main class="page">${back}
       <div class="stack">
@@ -4874,13 +4905,20 @@ ACT.camSyncOk = () => {
 ACT.camResync = () => { const rec = CAMX.get(A.ui.camId); const g = rec && CAMX.game(rec); if (!g) return; rec.conf = false; CAMX.save(rec); A.ui.camSeek = CAMX.pos(rec, g.pts[0].t); rerender(); };
 ACT.camRally = (d) => {
   const rec = CAMX.get(A.ui.camId); const g = rec && CAMX.game(rec); if (!g || !CAMX.url) return;
-  const i = +d.n; const [a, b] = camWin(rec, g, i); const p = g.pts[i]; A.ui.camNow = i; A.ui.camSet = p.set;
+  const ex = d.cid && S.get("va_cuts", []).find((c) => c.id === d.cid);
+  const i = +d.n; const [a, b] = ex && ex.vpos != null ? [ex.vpos, ex.vpos + ex.sec] : camWin(rec, g, i); const p = g.pts[i]; A.ui.camNow = i; A.ui.camSet = p.set;
   const pos = CAMX.pos(rec, p.t); const lo = Math.max(0, pos - 60), hi = Math.min(rec.dur, pos + 15);
   const name = `Rali ${p.us}×${p.them} · set ${p.set + 1}`;
   rangeSheet({
     title: name, sub: `Ponto ${p.side === "us" ? "nosso" : "deles"}. Ajuste o começo e o fim do lance.`, src: CAMX.url, base: lo, total: Math.max(1, hi - lo),
     a: Math.max(0, a - lo), b: Math.min(hi - lo, b - lo),
-    save: async (x, y) => { await camSave(lo + x, lo + y, { rally: i, name }); },
+    saveLabel: d.cid ? "Salvar ajuste" : null,
+    save: async (x, y) => {
+      const old = ex; const cc = await camSave(lo + x, lo + y, { rally: i, name, ...(old?.who ? { who: old.who } : {}) }); if (!cc || !old) return;
+      S.set("va_cuts", S.get("va_cuts", []).filter((y2) => y2.id !== old.id)); await sweepSession(old.sid);
+      const e = ED.get(); if (e) { e.items.forEach((it) => { if (it.c === old.id) it.c = cc.id; }); ED.save(); }
+      if (A.ui.camBackTo === "editor") { A.ui.camBackTo = null; go("editor"); } else rerender();
+    },
     dl: async (x, y) => { const cc = await camSave(lo + x, lo + y, { rally: i, name }); if (!cc) return; const bl = await cutBlob(cc); if (bl) await saveFile(`${slug(name)}.mp4`, bl, bl.type); },
   });
 };
@@ -4937,6 +4975,20 @@ ACT.camSetup = () => {
 };
 ACT.camOn = () => { A.settings.extCam = true; saveSettings(); closeSheet(); toast("Câmera de ação ligada. O botão Abrir vídeo da câmera fica em Vídeos.", "good", 3500); rerender(); };
 ACT.camOff = () => { A.settings.extCam = false; saveSettings(); closeSheet(); rerender(); };
+
+ACT.cselToggle = () => { const id = A.ui.camId; A.ui.csel = A.ui.csel?.id === id ? null : { id, set: [] }; rerender(); };
+ACT.cselTog = (d) => { const r = A.ui.csel; if (!r) return; const i = +d.n; r.set = r.set.includes(i) ? r.set.filter((x) => x !== i) : [...r.set, i]; rerender(); };
+ACT.cselAll = (d) => { const r = A.ui.csel; const rec = CAMX.get(A.ui.camId); const g = rec && CAMX.game(rec); if (!r || !g) return; r.set = d.v === "none" ? [] : g.pts.map((p, i) => (d.v === "us" && p.side !== "us" ? -1 : i)).filter((i) => i >= 0 && camWin(rec, g, i)[1] > camWin(rec, g, i)[0]); rerender(); };
+ACT.cselMake = async () => {
+  const r = A.ui.csel; const rec = CAMX.get(A.ui.camId); const g = rec && CAMX.game(rec); if (!r?.set.length || !g) return;
+  const ids = [];
+  for (const i of r.set.slice().sort((a, b) => a - b)) {
+    let c = S.get("va_cuts", []).find((x) => x.ext === rec.id && x.rally === i);
+    if (!c) { const [a, b] = camWin(rec, g, i); const p = g.pts[i]; c = await camSave(a, b, { rally: i, name: `Rali ${p.us}×${p.them} · set ${p.set + 1}` }); }
+    if (c) ids.push(c.id);
+  }
+  A.ui.csel = null; if (ids.length) edStart(ids, `Ralis · ${rec.name.replace(/\.mp4$/i, "")}`);
+};
 
 /* ===================== ENVIAR PARA UM AMIGO =====================
    Sem servidor: usa o Drive de quem envia. O vídeo sobe para a pasta Vôlei Análise e é compartilhado só com o
