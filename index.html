@@ -133,6 +133,17 @@ body[data-route=placar] #camFloat,body[data-route=placar] #camPill{top:calc(8px 
 .rchip b{font-size:15px;font-variant-numeric:tabular-nums}.rchip span{font-size:11px;color:var(--mute)}
 .rchip.us{border-left-color:var(--us)}.rchip.them{border-left-color:var(--them)}
 .rbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:var(--arena3)}
+
+.selbar{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:55;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#14213F;border:1.5px solid var(--ball);border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:560px;margin:0 auto}
+.selbar .grow{min-width:140px;font-size:14px}
+.ckb{width:22px;height:22px;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center;font-size:13px;font-weight:800;color:#14213F;flex:none;background:transparent}
+.ckb.on{background:var(--ball);border-color:var(--ball)}.ckb.big{width:26px;height:26px}
+.cutchip{position:relative}.cutchip .ckb{position:absolute;top:6px;right:6px;width:18px;height:18px;font-size:11px}
+.cutchip.picked,.sess.picked{border-color:var(--ball)}.cutchip.picked{background:#2A2A1A}
+.dlbadge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#0E8A55;color:#E6FFF2;vertical-align:middle}
+.meter{height:10px;border-radius:6px;background:var(--arena3);overflow:hidden}.meter i{display:block;height:100%;background:var(--ball);transition:width .4s}
+.sugrow{display:flex;align-items:center;gap:10px;background:var(--arena);border:1px solid var(--edge);border-radius:12px;padding:10px}.sugrow .grow{display:grid;gap:2px}
+main.page:has(.selbar){padding-bottom:110px}
 </style>
 </head>
 <body>
@@ -1169,6 +1180,7 @@ addEventListener("hashchange", () => { const r = location.hash.slice(1); if (r &
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-a]");
   if (!el || el.disabled) return;
+  if (A.ui.lpEat && Date.now() - A.ui.lpEat < 700) { A.ui.lpEat = 0; e.preventDefault(); return; } // clique de quem acabou de segurar
   const f = ACT[el.dataset.a];
   if (f) { e.preventDefault(); f(el.dataset, el, e); }
 });
@@ -3149,19 +3161,23 @@ function rallyRange(m, st, r) {
 }
 const cutWhen = (c, short) => { const s = c.sid && sessOf(c.sid); return s && c.at ? (short ? mmss(c.at - s.t0) : `no minuto ${mmss(c.at - s.t0)} do vídeo`) : new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
 const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
-function cutChip(c) { return `<button class="cutchip" data-a="openCut" data-i="${esc(c.id)}"><span class="cc-t">${ic("play")}${cutWhen(c, true)}</span><span class="cc-d">${c.sec} s</span>${c.name ? `<span class="cc-n">${esc(c.name)}</span>` : ""}</button>`; }
+function cutChip(c) {
+  const sel = SEL.on(), on = sel && SEL.has("c", c.id);
+  return `<button class="cutchip ${on ? "picked" : ""}" data-a="${sel ? "selCut" : "openCut"}" data-i="${esc(c.id)}" data-lp="c">${sel ? `<span class="ckb ${on ? "on" : ""}">${on ? "✓" : ""}</span>` : ""}<span class="cc-t">${ic("play")}${cutWhen(c, true)}</span><span class="cc-d">${c.sec} s${c.dl ? " · baixado" : ""}</span>${c.name ? `<span class="cc-n">${esc(c.name)}</span>` : ""}</button>`;
+}
 function sessDay(t) { const d = new Date(t), n = new Date(); const same = d.toDateString() === n.toDateString(); const y = new Date(n - 864e5).toDateString() === d.toDateString(); return (same ? "Hoje" : y ? "Ontem" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })) + " · " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); }
 function sessRows(list) {
   const cuts = S.get("va_cuts", []);
-  return list.filter((s) => !s.trimmed).sort((a, b) => b.t0 - a.t0).map((s) => {
-    const mine = cuts.filter((c) => c.sid === s.id).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
+  return list.filter((s) => !s.trimmed && !SEL.pendingS(s.id)).sort((a, b) => b.t0 - a.t0).map((s) => {
+    const mine = cuts.filter((c) => c.sid === s.id && !SEL.pendingC(c.id)).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
     const mins = Math.max(1, Math.round(((s.t1 || s.ts?.at(-1) || s.t0) - s.t0) / 60000));
     const q = s.h ? (Math.max(s.w, s.h) >= 3800 ? "4K" : Math.min(s.w, s.h) >= 1000 ? "Full HD" : "HD") : "";
     const key = [s.name || "", ...mine.map((c) => c.name || "")].join(" ").toLowerCase();
-    return `<div class="sess" data-key="${esc(key)}">
-      <div class="sess-h"><div class="grow"><b>${s.name ? esc(s.name) : sessDay(s.t0)}</b><span class="small mute">${s.name ? sessDay(s.t0) + " · " : ""}${mins} min${q ? " · " + q : ""}${s.fps ? " · " + s.fps + " qps" : ""} · ${fmtMB(s.bytes)}</span></div>
-        <button class="ibtn ghost" data-a="renSess" data-i="${s.id}" aria-label="Renomear vídeo">${ic("edit")}</button><button class="ibtn" data-a="dlSess" data-i="${s.id}" aria-label="Baixar vídeo completo">${ic("down")}</button><button class="ibtn ghost" data-a="trimSess" data-i="${s.id}" aria-label="Apagar vídeo completo">${ic("trash")}</button></div>
-      <button class="btn sm wide" data-a="playSess" data-i="${s.id}">${ic("play")} Assistir vídeo completo</button>
+    const sel = SEL.on(), on = sel && SEL.has("s", s.id);
+    return `<div class="sess ${on ? "picked" : ""}" data-key="${esc(key)}">
+      <div class="sess-h" data-lp="s" data-i="${s.id}">${sel ? `<button class="ckb big ${on ? "on" : ""}" data-a="selSess" data-i="${s.id}" aria-label="Selecionar vídeo completo">${on ? "✓" : ""}</button>` : ""}<div class="grow"><b>${s.name ? esc(s.name) : sessDay(s.t0)}${s.dl ? ` <span class="dlbadge">baixado</span>` : ""}</b><span class="small mute">${s.name ? sessDay(s.t0) + " · " : ""}${mins} min${q ? " · " + q : ""}${s.fps ? " · " + s.fps + " qps" : ""} · ${fmtMB(s.bytes)}</span></div>
+        ${sel ? "" : `<button class="ibtn ghost" data-a="renSess" data-i="${s.id}" aria-label="Renomear vídeo">${ic("edit")}</button><button class="ibtn" data-a="dlSess" data-i="${s.id}" aria-label="Baixar vídeo completo">${ic("down")}</button><button class="ibtn ghost" data-a="trimSess" data-i="${s.id}" aria-label="Apagar vídeo completo">${ic("trash")}</button>`}</div>
+      ${sel ? (mine.length ? `<button class="btn sm" style="justify-self:start" data-a="selWhole" data-i="${s.id}">Marcar este vídeo e os trechos</button>` : "") : `<button class="btn sm wide" data-a="playSess" data-i="${s.id}">${ic("play")} Assistir vídeo completo</button>`}
       ${mine.length ? `<div class="sess-c"><span class="small mute">${mine.length} ${mine.length === 1 ? "trecho" : "trechos"}</span><div class="cutgrid">${mine.map(cutChip).join("")}</div></div>` : `<p class="small mute" style="margin:0">Nenhum trecho marcado.</p>`}
       ${rallyBlock(s)}
     </div>`;
@@ -3170,7 +3186,7 @@ function sessRows(list) {
 /* trechos cujo vídeo completo já foi apagado continuam acessíveis */
 function orphanCuts(filter) {
   const live = new Set(S.get("va_sess", []).filter((x) => !x.trimmed).map((x) => x.id));
-  const list = S.get("va_cuts", []).filter((c) => filter(c) && !(c.sid && live.has(c.sid))).sort((a, b) => b.t0 - a.t0);
+  const list = S.get("va_cuts", []).filter((c) => filter(c) && !(c.sid && live.has(c.sid)) && !SEL.pendingC(c.id)).sort((a, b) => b.t0 - a.t0);
   return list.length ? `<div class="card stack"><b>Trechos guardados</b><p class="small mute">O vídeo completo destes trechos já foi apagado do app.</p><div class="row" style="flex-wrap:wrap;gap:6px">${list.map((c) => (c.sid ? `<div class="cutgrid">${cutChip(c)}</div>` : `<span class="row" style="gap:6px"><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} ${c.sec} s</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}" aria-label="Baixar">${ic("down")}</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}" aria-label="Apagar">${ic("trash")}</button></span>`)).join("")}</div></div>` : "";
 }
 async function playSessAt(sid, sec, endSec) {
@@ -3304,7 +3320,7 @@ function fullBar(n, total) {
   return `<div class="vfbar"><div class="seg vqseg">${[["all", "Todos"], ["today", "Hoje"], ["week", "7 dias"]].map(([v, l]) => `<button class="${f.per === v ? "on" : ""}" data-a="vfFull" data-k="per" data-v="${v}">${l}</button>`).join("")}<button class="${f.cuts ? "on" : ""}" data-a="vfFull" data-k="cuts">Com trechos</button></div>
     <input id="vfq" class="vfq" type="search" placeholder="Buscar pelo nome do vídeo ou trecho" value="${esc(f.q || "")}">${n !== total ? `<span class="small mute">${n} de ${total} vídeos</span>` : ""}</div>`;
 }
-ACT.dlSess = async (d) => { toast("Preparando o vídeo completo…", "", 2500); await downloadSession(d.i); };
+ACT.dlSess = async (d) => { toast("Preparando o vídeo completo…", "", 2500); await downloadSession(d.i); markDl("s", d.i); rerender(); };
 ACT.trimSess = async (d) => { if (!(await ask("Apagar o vídeo completo do app?", "Faça isso depois de baixar. Os cortes continuam salvos.", "Apagar", true))) return; await trimSession(d.i); toast("Espaço liberado. Os cortes continuam salvos."); rerender(); };
 /* Faz um trecho de MP4 fragmentado começar em 0:00: reescreve o tempo de início (tfdt) de cada fragmento,
    descontando o mesmo intervalo em segundos do vídeo e do som para manter os dois sincronizados. */
@@ -3344,6 +3360,115 @@ async function cutBlob(c) {
   if (c.sid) return rebaseMp4(await sessBlob(c.sid, c.from, c.to));
   return null;
 }
+/* ---------- seleção de vários vídeos: baixar, apagar (com desfazer) e liberar espaço ---------- */
+const SEL = {
+  st() { return (A.ui.sel ||= { on: false, s: {}, c: {} }); },
+  on() { return !!A.ui.sel?.on; },
+  has(k, id) { return !!SEL.st()[k][id]; },
+  tog(k, id) { const o = SEL.st()[k]; if (o[id]) delete o[id]; else o[id] = 1; },
+  ids(k) { return Object.keys(SEL.st()[k]); },
+  n() { return SEL.ids("s").length + SEL.ids("c").length; },
+  pendingS(id) { return !!A.ui.pend?.s.includes(id); },
+  pendingC(id) { return !!A.ui.pend?.c.includes(id); },
+  /* estimativa do espaço que volta: pedaços que ninguém mais usa */
+  frees() {
+    const sel = SEL.st(), cuts = S.get("va_cuts", []); let total = 0;
+    const bySess = {};
+    for (const c of cuts) if (c.sid) (bySess[c.sid] ||= []).push(c);
+    for (const sx of S.get("va_sess", [])) {
+      const mine = bySess[sx.id] || []; const n = sx.ts?.length || 0; if (!n || !sx.bytes) continue;
+      const per = sx.bytes / n;
+      const fullGone = sel.s[sx.id] || sx.trimmed;
+      if (!fullGone) continue;
+      const keep = new Set(); for (const c of mine) if (!sel.c[c.id]) for (let k = c.from; k <= c.to; k++) keep.add(k);
+      const was = sx.trimmed ? new Set(mine.flatMap((c) => Array.from({ length: c.to - c.from + 1 }, (_, i) => c.from + i))) : null;
+      const before = sx.trimmed ? was.size : n;
+      total += Math.max(0, before - keep.size) * per;
+    }
+    return total;
+  },
+  bar() {
+    if (A.ui.pend) return `<div class="selbar"><span class="grow">${A.ui.pend.n} ${A.ui.pend.n === 1 ? "item apagado" : "itens apagados"}</span><button class="btn sm pri" data-a="selUndo">Desfazer</button></div>`;
+    if (!SEL.on() || !SEL.n()) return "";
+    const f = SEL.frees();
+    return `<div class="selbar"><span class="grow"><b>${SEL.n()}</b> ${SEL.n() === 1 ? "selecionado" : "selecionados"}${f > 0 ? ` · libera cerca de <b>${fmtMB(f)}</b>` : ""}</span><button class="btn sm" data-a="selDl">${ic("down")} Baixar</button><button class="btn sm no" data-a="selDel">${ic("trash")} Apagar</button></div>`;
+  },
+};
+ACT.selToggle = () => { const st = SEL.st(); st.on = !st.on; st.s = {}; st.c = {}; rerender(); };
+ACT.selCut = (d) => { SEL.tog("c", d.i); rerender(); };
+ACT.selSess = (d) => { SEL.tog("s", d.i); rerender(); };
+ACT.selWhole = (d) => { const st = SEL.st(); st.s[d.i] = 1; S.get("va_cuts", []).filter((c) => c.sid === d.i).forEach((c) => (st.c[c.id] = 1)); rerender(); };
+ACT.selClear = () => { const st = SEL.st(); st.s = {}; st.c = {}; rerender(); };
+ACT.selAllCuts = () => { const st = SEL.st(); document.querySelectorAll(".cutchip[data-i]").forEach((el) => (st.c[el.dataset.i] = 1)); rerender(); };
+ACT.selAllSess = () => { const st = SEL.st(); document.querySelectorAll(".sess-h[data-i]").forEach((el) => (st.s[el.dataset.i] = 1)); rerender(); };
+async function dlCutQuiet(c) {
+  const b = await cutBlob(c); if (!b) return false;
+  const m = getMatch(c.matchId); const when = new Date(c.t1 || Date.now()).toTimeString().slice(0, 5).replace(":", "h");
+  await saveFile(c.name ? `${slug(c.name)}.${extOf(b.type)}` : `${slug(sessOf(c.sid)?.name || m?.title || "gravacao")}-trecho-${c.sec}s-${when}.${extOf(b.type)}`, b, b.type);
+  return true;
+}
+const markDl = (k, id) => { if (k === "s") S.set("va_sess", S.get("va_sess", []).map((x) => (x.id === id ? { ...x, dl: Date.now() } : x))); else S.set("va_cuts", S.get("va_cuts", []).map((x) => (x.id === id ? { ...x, dl: Date.now() } : x))); };
+ACT.selDl = async () => {
+  const ss = SEL.ids("s").filter((id) => !sessOf(id)?.trimmed), cs = SEL.ids("c").map((id) => S.get("va_cuts", []).find((x) => x.id === id)).filter((c) => c?.sid);
+  const total = ss.length + cs.length; if (!total) { toast("Nada para baixar"); return; }
+  let k = 0;
+  for (const id of ss) { toast(`Baixando ${++k} de ${total}…`, "", 2500); await downloadSession(id); markDl("s", id); await new Promise((r) => setTimeout(r, 700)); }
+  for (const c of cs) { toast(`Baixando ${++k} de ${total}…`, "", 2500); if (await dlCutQuiet(c)) markDl("c", c.id); await new Promise((r) => setTimeout(r, 700)); }
+  toast(`${total} ${total === 1 ? "arquivo baixado" : "arquivos baixados"} para Downloads`, "good", 2500);
+  const st = SEL.st(); st.on = false; st.s = {}; st.c = {}; rerender();
+};
+/* apaga na hora para a tela e só de verdade depois de 8 s, se ninguém desfizer */
+async function selCommit() {
+  const p = A.ui.pend; if (!p) return; A.ui.pend = null; clearTimeout(p.timer);
+  S.set("va_cuts", S.get("va_cuts", []).filter((x) => !p.c.includes(x.id)));
+  for (const id of p.s) await trimSession(id);
+  for (const sid of p.sweep) await sweepSession(sid);
+  if (A.route === "videos") rerender();
+}
+ACT.selDel = async () => {
+  await selCommit();
+  const st = SEL.st(); const s = SEL.ids("s"), c = SEL.ids("c"); if (!s.length && !c.length) return;
+  const sweep = [...new Set(S.get("va_cuts", []).filter((x) => c.includes(x.id) && x.sid).map((x) => x.sid))];
+  A.ui.pend = { s, c, sweep, n: s.length + c.length, timer: setTimeout(selCommit, 8000) };
+  st.on = false; st.s = {}; st.c = {}; rerender();
+};
+ACT.selUndo = () => { const p = A.ui.pend; if (!p) return; clearTimeout(p.timer); A.ui.pend = null; toast("Nada foi apagado"); rerender(); };
+/* medidor de espaço e sugestões de limpeza */
+function spaceCard() {
+  const sess = S.get("va_sess", []).filter((x) => !x.trimmed && !SEL.pendingS(x.id));
+  if (!sess.length && !S.get("va_cuts", []).length) return "";
+  const cuts = S.get("va_cuts", []);
+  const grp = (list) => ({ n: list.length, b: list.reduce((a, x) => a + (x.bytes || 0), 0), ids: list.map((x) => x.id) });
+  const g1 = grp(sess.filter((x) => x.dl)), g2 = grp(sess.filter((x) => Date.now() - x.t0 > 7 * 864e5)), g3 = grp(sess.filter((x) => !cuts.some((c) => c.sid === x.id)));
+  const sug = [["dl", "Já baixados para o celular", g1, "vídeo completo"], ["old", "Mais de 7 dias", g2, "vídeo completo"], ["nocut", "Gravações sem nenhum trecho", g3, "vídeo"]].filter(([, , g]) => g.n);
+  const open = A.ui.spaceOpen;
+  return `<div class="card stack"><div class="row" style="align-items:center"><b class="grow">Espaço no celular</b>${sess.length ? `<button class="btn sm" data-a="spaceTog">${open ? "Fechar" : "Limpar espaço"}</button>` : ""}</div>
+    <div class="meter" id="spMeter"><i style="width:0%"></i></div><div class="small mute" id="spText">Calculando…</div>
+    ${open ? (sug.length ? `<p class="small mute" style="margin:0">Sugestões para liberar espaço. “Marcar” só seleciona; você revisa antes de apagar.</p>${sug.map(([k, t, g, w]) => `<div class="sugrow"><div class="grow"><b>${t}</b><span class="small mute">${g.n} ${w}${g.n > 1 ? "s" : ""} · ${fmtMB(g.b)}</span></div><button class="btn sm" data-a="spaceMark" data-k="${k}">Marcar</button></div>`).join("")}` : `<p class="small mute" style="margin:0">Nenhuma sugestão agora. Vídeos baixados, antigos ou sem trechos aparecem aqui.</p>`) : ""}</div>`;
+}
+ACT.spaceTog = () => { A.ui.spaceOpen = !A.ui.spaceOpen; rerender(); };
+ACT.spaceMark = (d) => {
+  const cuts = S.get("va_cuts", []); const sess = S.get("va_sess", []).filter((x) => !x.trimmed);
+  const pick = d.k === "dl" ? sess.filter((x) => x.dl) : d.k === "old" ? sess.filter((x) => Date.now() - x.t0 > 7 * 864e5) : sess.filter((x) => !cuts.some((c) => c.sid === x.id));
+  const st = SEL.st(); st.on = true; pick.forEach((x) => (st.s[x.id] = 1)); A.ui.spaceOpen = false; rerender();
+};
+async function spaceFill() {
+  const t = $("#spText"), m = $("#spMeter i"); if (!t) return;
+  let app = 0; try { for (const c of await VDB.list("ch")) app += c.blob?.size || 0; } catch {}
+  let free = null; try { const e = await navigator.storage?.estimate?.(); if (e?.quota) free = Math.max(0, e.quota - e.usage); } catch {}
+  if (!$("#spText")) return;
+  $("#spText").innerHTML = `Vídeos do app <b>${fmtMB(app)}</b>${free != null ? ` · Livre para o app <b>${fmtMB(free)}</b>` : ""}`;
+  if (free != null && m) m.style.width = Math.max(2, Math.min(100, (app / (app + free)) * 100)) + "%";
+}
+/* segurar um trecho ou vídeo entra no modo seleção */
+function selLongPress() {
+  document.querySelectorAll("[data-lp]").forEach((el) => {
+    let tm = null;
+    const cancel = () => { clearTimeout(tm); tm = null; };
+    el.addEventListener("pointerdown", () => { if (SEL.on()) return; tm = setTimeout(() => { tm = null; const st = SEL.st(); st.on = true; SEL.tog(el.dataset.lp, el.dataset.i); A.ui.lpEat = Date.now(); if (navigator.vibrate) navigator.vibrate(30); rerender(); }, 550); });
+    ["pointerup", "pointerleave", "pointercancel", "pointermove"].forEach((ev) => el.addEventListener(ev, (e) => { if (ev === "pointermove" && Math.abs(e.movementX) + Math.abs(e.movementY) < 4) return; cancel(); }));
+  });
+}
 function qSection() {
   const clips = S.get("va_qclips", []);
   const qs = S.get("va_sess", []).filter((x) => String(x.owner).startsWith("q") && !x.trimmed);
@@ -3352,16 +3477,16 @@ function qSection() {
   const shown = fullFilterNoQ(qs);
   const anyR = qs.some((x) => x.rallies?.length);
   const preBar = anyR ? `<div class="stack" style="gap:6px"><span class="small mute">O rali começa quantos segundos antes do ponto marcado?</span><div class="seg vqseg">${[15, 25, 35].map((v) => `<button class="${rallyPre() === v ? "on" : ""}" data-a="rallyPre" data-v="${v}">${v} s</button>`).join("")}</div></div>` : "";
-  const full = qs.length ? `<div class="card stack"><div><b>Vídeos completos</b><p class="small mute" style="margin:4px 0 0">Toque num trecho para assistir, ajustar o tamanho ou baixar. O lápis renomeia.${anyR ? " Os ralis marcados pelo placar abrem direto no lance." : ""}</p></div>${preBar}${qs.length > 1 || (A.ui.vfull && (A.ui.vfull.per !== "all" || A.ui.vfull.cuts || A.ui.vfull.q)) ? fullBar(shown.length, qs.length) : ""}<video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${shown.length ? sessRows(shown) : `<p class="small mute">Nenhum vídeo com esse filtro.</p>`}</div>` : "";
+  const full = qs.length ? `<div class="card stack"><div><div class="row" style="align-items:center"><b class="grow">Vídeos completos</b><button class="btn sm ${SEL.on() ? "pri" : ""}" data-a="selToggle">${SEL.on() ? "Cancelar" : "Selecionar"}</button></div>${SEL.on() ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn sm" data-a="selAllCuts">Todos os trechos</button><button class="btn sm" data-a="selAllSess">Todos os vídeos</button><button class="btn sm ghost" data-a="selClear">Limpar</button></div><p class="small mute" style="margin:6px 0 0">Toque para marcar. Depois use Baixar ou Apagar na barra de baixo.</p>` : ""}<p class="small mute" style="margin:4px 0 0">Toque num trecho para assistir, ajustar o tamanho ou baixar. O lápis renomeia.${anyR ? " Os ralis marcados pelo placar abrem direto no lance." : ""}</p></div>${preBar}${qs.length > 1 || (A.ui.vfull && (A.ui.vfull.per !== "all" || A.ui.vfull.cuts || A.ui.vfull.q)) ? fullBar(shown.length, qs.length) : ""}<video id="vplayerQ" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>${shown.length ? sessRows(shown) : `<p class="small mute">Nenhum vídeo com esse filtro.</p>`}</div>` : "";
   setTimeout(() => { const q = $("#vfq"); if (q && q.value) q.oninput?.(); }, 0);
-  return rec + full + orphanCuts((c) => String(c.matchId).startsWith("q")) + oldBtn;
+  return rec + spaceCard() + full + orphanCuts((c) => String(c.matchId).startsWith("q")) + oldBtn;
 }
 VIEWS.videos = {
   html() {
     const id = A.ui.vidId || A.liveId || A.matches[0]?.id;
     A.ui.vidId = id;
     const m = id && getMatch(id);
-    if (!m) return `<main class="page"><div class="top"><button class="back" data-a="home">${ic("back")}</button><h2>Vídeos dos ralis</h2></div><div class="stack">${qSection()}<div class="empty">Jogue uma partida primeiro.</div></div></main>`;
+    if (!m) return `<main class="page"><div class="top"><button class="back" data-a="home">${ic("back")}</button><h2>Vídeos dos ralis</h2></div><div class="stack">${qSection()}</div>${SEL.bar()}</main>`;
     if (A.ui.clips == null || A.ui.clipsFor !== id) { A.ui.clipsFor = id; A.ui.clips = []; VDB.list(id).then((c) => { A.ui.clips = c; if (A.route === "videos") rerender(); }).catch(() => {}); }
     const st = E.replay(m);
     const f = A.ui.vf ||= { set: "", pid: "", sk: "", win: "" };
@@ -3403,9 +3528,10 @@ VIEWS.videos = {
           ${can(r) ? `<button class="btn sm" data-a="playR" data-i="${r.i}">${ic("play")}</button>` : ""}${clipOf(r) ? `<button class="btn sm ghost" data-a="dlR" data-i="${r.i}" aria-label="Baixar">${ic("down")}</button>` : ""}</div>`; }).join("")}</div></div>` : ""}
       </div>
       <style>.rlist{display:grid;gap:6px}.rc{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--arena2);border-left:4px solid var(--edge)}.rc.us{border-left-color:var(--us)}.rc.them{border-left-color:var(--them)}</style>
-    </main>`;
+    ${SEL.bar()}</main>`;
   },
   after() {
+    selLongPress(); spaceFill();
     document.querySelectorAll("details.rgrp").forEach((el) => (el.ontoggle = () => ((A.ui.rOpen ||= {})[el.dataset.k] = el.open)));
     const q = $("#vfq");
     if (q) q.oninput = () => { // filtra na hora, sem redesenhar a tela (o teclado continua aberto)
@@ -3487,7 +3613,7 @@ ACT.dlCut = async (d) => {
   if (c.sid) {
     const b = await cutBlob(c); if (!b) { toast("Vídeo do corte não encontrado", "bad"); return; }
     const m = getMatch(c.matchId); const when = new Date(c.t1 || Date.now()).toTimeString().slice(0, 5).replace(":", "h");
-    await saveFile(c.name ? `${slug(c.name)}.${extOf(b.type)}` : `${slug(sessOf(c.sid)?.name || m?.title || "gravacao")}-trecho-${c.sec}s-${when}.${extOf(b.type)}`, b, b.type); return;
+    await saveFile(c.name ? `${slug(c.name)}.${extOf(b.type)}` : `${slug(sessOf(c.sid)?.name || m?.title || "gravacao")}-trecho-${c.sec}s-${when}.${extOf(b.type)}`, b, b.type); markDl("c", c.id); if (A.route === "videos") rerender(); return;
   }
   if (!c.segs?.length) return;
   if (typeof MediaRecorder === "undefined") { toast("Este navegador não exporta cortes", "bad"); return; }
