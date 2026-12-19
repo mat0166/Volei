@@ -260,7 +260,10 @@ body[data-route=placar] input,body[data-route=jogo] input,body[data-route=truco]
 
 /* ===================== EDITOR DE VÍDEO (tela fixa: prévia · linha do tempo · ferramentas) ===================== */
 body[data-route=editor]{overflow:hidden;-webkit-user-select:none;user-select:none}
-.ve{height:100dvh;display:grid;grid-template-rows:auto minmax(150px,1fr) auto auto auto auto;max-width:900px;margin:0 auto;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:6px}
+.ve{height:100dvh;display:grid;grid-template-rows:auto clamp(170px,36dvh,420px) auto minmax(0,1fr) auto auto;max-width:900px;margin:0 auto;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:6px;box-sizing:border-box}
+.ve.tool{grid-template-rows:auto minmax(170px,1fr) auto auto auto}
+.ve.tool .ve-list{display:none}
+.ve-panel{align-self:start}
 .ve-top{display:flex;align-items:center;gap:6px;min-height:48px}
 .ve-ib{width:42px;height:42px;border-radius:12px;background:var(--arena2);border:1px solid var(--edge);display:grid;place-items:center;flex:none}
 .ve-ib.sm{width:36px;height:36px;border-radius:10px}.ve-ib.sm .ico{width:18px;height:18px}
@@ -274,46 +277,51 @@ body[data-route=editor]{overflow:hidden;-webkit-user-select:none;user-select:non
 .ve-badge{position:absolute;left:8px;top:8px;background:rgba(10,23,51,.82);color:var(--ink);border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700;pointer-events:none}
 .ve-empty{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:10px;padding:16px;background:var(--arena2);text-align:center}
 .ve-empty[hidden]{display:none}
-.ve-empty ol{margin:0;padding-left:20px;text-align:left;display:grid;gap:4px;font-size:14px;color:var(--mute)}.ve-empty ol b{color:var(--ink)}
-.ve-ctrl{display:flex;align-items:center;gap:8px;min-height:44px}
-.ve-play{width:46px;height:46px;border-radius:50%;background:var(--ball);color:#14213F;display:grid;place-items:center;flex:none}
+.ve-ctrl{display:flex;align-items:center;gap:10px;min-height:48px}
+.ve-play{width:48px;height:48px;border-radius:50%;background:var(--ball);color:#14213F;display:grid;place-items:center;flex:none}
 .ve-play .ico{fill:currentColor}
-.ve-time{font-size:20px}
-/* linha do tempo: agulha fixa no centro, a faixa corre por baixo */
-.ve-tlwrap{position:relative;background:var(--arena2);border:1px solid var(--edge);border-radius:14px;height:104px;overflow:hidden}
-.ve-scroll{height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:0 50%;box-sizing:border-box;overscroll-behavior-x:contain}
-.ve-scroll::-webkit-scrollbar{display:none}
-.ve-track{position:relative;height:100%}
-.ve-ruler{position:relative;height:22px;border-bottom:1px solid var(--edge)}
-.ve-ruler span{position:absolute;top:4px;font-size:10px;color:var(--mute);transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
-.ve-ruler span::after{content:"";position:absolute;left:50%;top:14px;width:1px;height:5px;background:var(--mute)}
-.ve-clips{display:flex;align-items:stretch;height:66px;margin-top:8px;gap:0}
-.ve-clip{position:relative;display:flex;flex:none;height:100%;border-radius:10px;overflow:hidden;border:2px solid var(--arena);background:#1B3A2A var(--th,none) left center/auto 100% repeat-x;text-align:left;padding:0}
-.ve-clip::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,23,51,.15),rgba(10,23,51,.7))}
-.ve-clip.on{border-color:var(--ball);box-shadow:0 0 0 2px var(--ball) inset}
-.ve-cn{position:relative;display:grid;align-content:space-between;padding:4px 6px;overflow:hidden;flex:none;min-width:0}
-.ve-cn i{font-style:normal;font-family:var(--num);font-weight:700;font-size:14px;line-height:1}
-.ve-cn em{position:absolute;top:4px;right:5px;font-style:normal;font-size:10px;font-weight:800;background:var(--ball);color:#14213F;border-radius:5px;padding:0 4px}
-.ve-cn span{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ve-cn small{font-size:10px;color:#D5DEF2;white-space:nowrap}
-.ve-rp{position:relative;flex:none;display:grid;place-items:center;font-size:10px;font-weight:800;color:#14213F;background:repeating-linear-gradient(45deg,rgba(247,205,59,.85),rgba(247,205,59,.85) 6px,rgba(247,205,59,.6) 6px,rgba(247,205,59,.6) 12px);border-left:2px dashed #14213F;white-space:nowrap;overflow:hidden}
-.ve-add{flex:none;width:46px;height:100%;margin-left:8px;border-radius:10px;background:var(--arena3);border:1px dashed var(--mute);display:grid;place-items:center}
-.ve-needle{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none}
-.ve-needle::before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:#fff}
-/* painel contextual e barra de ferramentas */
-.ve-panel{min-height:22px}
+.ve-prog{position:relative;flex:1;min-width:0;height:32px;display:grid;align-items:center}
+.ve-prog input{width:100%;margin:0;accent-color:var(--ball);min-height:0;padding:0;border:0;background:none}
+.ve-ticks{position:absolute;left:8px;right:8px;top:50%;height:14px;margin-top:-7px;pointer-events:none}
+.ve-ticks i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.55);border-radius:1px}
+.ve-time{font-size:15px;white-space:nowrap;flex:none}.ve-time .mute{margin-left:2px}
+/* lista de trechos */
+.ve-list{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain;padding-bottom:2px}
+.ve-lhead{display:flex;align-items:center;gap:8px;padding:0 2px}
+.ve-lhead .btn.sm{min-height:32px}
+.ve-row{background:var(--arena2);border:1px solid var(--edge);border-radius:14px;flex:none}
+.ve-row.on{border-color:var(--ball);box-shadow:0 0 0 1px var(--ball) inset}
+.ve-row.playing .ve-th{outline:3px solid var(--ball);outline-offset:-3px}
+.ve-row.off .ve-rbody{opacity:.45}
+.ve-rmain{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 8px}
+.ve-ck{width:34px;height:34px;border-radius:9px;border:2px solid var(--mute);display:grid;place-items:center;flex:none;color:#14213F}
+.ve-ck.on{background:var(--ball);border-color:var(--ball)}
+.ve-ck .ico{width:20px;height:20px;stroke-width:3}
+.ve-rbody{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;padding:0}
+.ve-th{width:84px;height:48px;border-radius:9px;background:#1B3A2A center/cover;flex:none;position:relative}
+.ve-th i{position:absolute;left:4px;top:3px;font-style:normal;font-family:var(--num);font-weight:700;font-size:14px;text-shadow:0 1px 3px #000}
+.ve-rtx{display:grid;min-width:0;gap:1px}
+.ve-rtx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ve-tags{display:flex;gap:4px;flex-wrap:wrap}
+.ve-tags em{font-style:normal;font-size:10.5px;font-weight:800;background:var(--ball);color:#14213F;border-radius:5px;padding:0 5px}
+.ve-mv{display:flex;flex-direction:column;gap:4px}
+.ve-mv .ve-ib.sm{width:34px;height:26px;border-radius:8px}
+.ve-mv .ico{transform:rotate(90deg)}
+.ve-rtools{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--edge);padding:4px}
+.ve-rtools::-webkit-scrollbar{display:none}
+/* painel da ferramenta e barra de baixo */
+.ve-panel:empty{display:none}
 .ve-hint{margin:0;font-size:12.5px;color:var(--mute);text-align:center}
 .ve-pbox{display:grid;gap:8px;background:var(--arena2);border:1px solid var(--edge);border-radius:14px;padding:10px 12px}
 .ve-pbox .ve-hint{text-align:left}
 .ve-seg{display:grid;grid-template-columns:repeat(4,1fr)}
-.ve-tools{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;background:var(--arena2);border:1px solid var(--edge);border-radius:16px;padding:6px}
-.ve-tools::-webkit-scrollbar{display:none}
-.ve-tool{flex:1 0 64px;min-height:56px;display:grid;justify-items:center;align-content:center;gap:3px;border-radius:11px;font-size:11.5px;font-weight:700;color:var(--ink);padding:0 4px}
+.ve-bar{display:flex;gap:8px;align-items:center}
+.ve-bar .btn{min-height:46px}
+.ve-tool{flex:1 0 62px;min-height:52px;display:grid;justify-items:center;align-content:center;gap:3px;border-radius:11px;font-size:11.5px;font-weight:700;color:var(--ink);padding:0 4px}
 .ve-tool span{white-space:nowrap}
 .ve-tool:active{background:var(--arena3)}
 .ve-tool.on{background:var(--ball);color:#14213F}
 .ve-tool.no{color:#FF8A82}
-.ve-tool.back{flex:0 0 auto;padding:0 10px;color:var(--ball);border-right:1px solid var(--edge);border-radius:11px 0 0 11px}
 .ve-tool:disabled{opacity:.35}
 /* aparar: duas alças sobre a janela do lance */
 .ve-trim{position:relative;height:44px;border-radius:10px;background:repeating-linear-gradient(90deg,var(--arena3) 0 2px,var(--arena) 2px 12px);overflow:hidden}
@@ -326,14 +334,8 @@ body[data-route=editor]{overflow:hidden;-webkit-user-select:none;user-select:non
 .ve-trow{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
 .ve-tk{display:grid;line-height:1.1;min-width:44px}.ve-tk.r{text-align:right}.ve-tk small{font-size:10px;color:var(--mute)}.ve-tk b{font-size:13px}
 .ve-trow .btn.sm{min-height:34px;padding:0 9px;white-space:nowrap}
-/* ordenar */
-.ve-sort{display:grid;gap:6px;max-height:58dvh;overflow:auto}
-.ve-srow{display:flex;align-items:center;gap:10px;background:var(--arena);border:1px solid var(--edge);border-radius:12px;padding:6px 8px}
-.ve-srow .grow{display:grid;min-width:0}.ve-srow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ve-sth{width:64px;height:38px;border-radius:8px;background:#1B3A2A center/cover;display:grid;place-items:center;font-family:var(--num);font-weight:700;text-shadow:0 1px 3px #000;flex:none}
-.ve-srow .ve-ib:first-of-type .ico{transform:rotate(90deg)}.ve-srow .ve-ib:last-of-type .ico{transform:rotate(90deg)}
-@media (max-height:620px){.ve-tlwrap{height:92px}.ve-clips{height:56px}.ve-tool{min-height:48px}}
+@media (max-height:620px){.ve{grid-template-rows:auto clamp(140px,30dvh,300px) auto minmax(0,1fr) auto auto}.ve-th{width:64px;height:38px}}
 @media (orientation:landscape) and (max-height:520px){
-  .ve{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr auto auto auto;column-gap:10px}
-  .ve-top{grid-column:1/-1}.ve-stage{grid-row:2/6}.ve-ctrl,.ve-tlwrap,.ve-panel,.ve-tools{grid-column:2}
+  .ve,.ve.tool{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;column-gap:10px}
+  .ve-top{grid-column:1/-1}.ve-stage{grid-row:2/4;grid-column:1}.ve-ctrl{grid-row:4;grid-column:1}.ve-list{grid-row:2;grid-column:2}.ve-panel{grid-row:3;grid-column:2}.ve-bar{grid-row:4/6;grid-column:2}
 }

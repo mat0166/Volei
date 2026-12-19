@@ -1,10 +1,9 @@
 /* ===================== EDITOR DE VÍDEO =====================
-   Mesmo jeito dos editores de celular (CapCut, InShot, VN):
-   · a tela não rola: prévia em cima, linha do tempo no meio, ferramentas embaixo;
-   · a linha do tempo tem a agulha fixa no centro: arrastar a linha = procurar no vídeo;
-   · sem parte escolhida, a barra mostra as ferramentas do vídeo todo;
-     tocando numa parte, mostra as ferramentas dela, na ordem da edição:
-     Aparar → Dividir → Mover → Velocidade → Replay → Som → Duplicar → Excluir;
+   Simples, no jeito dos editores de celular (CapCut, InShot):
+   · prévia grande em cima: ▶ toca o vídeo montado, trecho após trecho;
+   · embaixo, a lista dos trechos: a caixinha marca o que entra no vídeo;
+     tocar no trecho mostra ele na prévia e abre as ferramentas dele:
+     Aparar → Dividir → Velocidade → Replay → Som → Duplicar → Excluir;
    · tudo tem Desfazer/Refazer; a gravação original nunca é alterada.
    Limites do motor (MP4J): corta com precisão de ~1 s, sem refazer a imagem;
    câmera lenta e acelerado saem sem som.
@@ -30,8 +29,10 @@ const ED = {
   get() { return (A.ui.ed ||= S.get("va_ed_draft", null)); },
   save() { const e = A.ui.ed; if (e) S.set("va_ed_draft", e); },
   cut(id) { return S.get("va_cuts", []).find((x) => x.id === id); },
-  /* partes válidas, na ordem do vídeo */
-  live() { const e = ED.get(); if (!e) return []; return e.items.filter((it) => !it.off && ED.cut(it.c)?.sid); },
+  /* todas as partes da lista (marcadas ou não), na ordem */
+  all() { const e = ED.get(); if (!e) return []; return e.items.filter((it) => ED.cut(it.c)?.sid); },
+  /* partes marcadas: as que entram no vídeo */
+  live() { return ED.all().filter((it) => !it.off); },
   /* duração do trecho gravado (s) */
   src(it) { const c = ED.cut(it.c); if (!c) return 0; return c.t1 > c.t0 ? Math.max(0.5, (c.t1 - c.t0) / 1000) : c.sec || 1; },
   /* duração no vídeo final: velocidade + replay em 0,5× */
@@ -115,11 +116,11 @@ const EDTH = {
   async fill() {
     if (EDTH.busy) return; EDTH.busy = true;
     try {
-      for (const el of document.querySelectorAll(".ve-clip[data-th]")) {
+      for (const el of document.querySelectorAll("#veList [data-th]")) {
         const k = el.dataset.th; if (k in EDTH.mem) continue;
         const c = ED.cut(el.dataset.cid); if (!c) continue;
         EDTH.mem[k] = await EDTH.make(c).catch(() => null);
-        if (EDTH.mem[k]) document.querySelectorAll(`.ve-clip[data-th="${k}"]`).forEach((x) => x.style.setProperty("--th", `url("${EDTH.mem[k]}")`));
+        if (EDTH.mem[k]) document.querySelectorAll(`#veList [data-th="${k}"]`).forEach((x) => x.style.backgroundImage = `url("${EDTH.mem[k]}")`);
       }
     } finally { EDTH.busy = false; }
   },
@@ -128,9 +129,10 @@ const EDTH = {
 /* ------------------------------ prévia: toca a montagem sem precisar criar o vídeo ------------------------------ */
 function edSeq() {
   const segs = []; let t = 0;
-  ED.live().forEach((it, i) => {
-    const src = ED.src(it); const c = ED.cut(it.c);
-    const push = (speed, rp) => { const d = src / speed; segs.push({ i, it, c, a: t, b: t + d, speed, rp, src }); t += d; };
+  const all = ED.all();
+  ED.live().forEach((it, li) => {
+    const src = ED.src(it); const c = ED.cut(it.c); const i = all.indexOf(it);
+    const push = (speed, rp) => { const d = src / speed; segs.push({ i, li, it, c, a: t, b: t + d, speed, rp, src }); t += d; };
     push(it.sp || 1, false); if (it.rp) push(0.5, true);
   });
   return { segs, total: t };
@@ -183,30 +185,20 @@ const EP = {
   },
 };
 
-/* ------------------------------ escala da linha do tempo ------------------------------ */
-const edPPS = () => A.ui.edPps || 12; // pixels por segundo
-function edFitZoom() {
-  const w = Math.min(innerWidth, 900) * 0.8; const tot = Math.max(1, EP.seq.total);
-  A.ui.edPps = Math.max(1.5, Math.min(40, w / tot));
-}
-ACT.edZoom = (d) => { const p = edPPS() * (+d.n > 0 ? 1.6 : 1 / 1.6); A.ui.edPps = Math.max(0.5, Math.min(80, p)); edPaintTl(); };
-
 /* ------------------------------ tela ------------------------------ */
-const edSelIt = () => { const i = A.ui.edSel; const its = ED.live(); return i != null && its[i] ? its[i] : null; };
+const edSelIt = () => { const i = A.ui.edSel; const its = ED.all(); return i != null && its[i] ? its[i] : null; };
 const edSpeedTxt = (v) => ({ 0.25: "0,25×", 0.5: "0,5×", 1: "1×", 2: "2×" })[v] || v + "×";
 
 VIEWS.editor = {
   html() {
     const e = ED.get();
     if (!e) return `<main class="page"><div class="top"><button class="back" data-a="nav" data-r="videos" aria-label="Voltar">${ic("back")}</button><h2>Editor de vídeo</h2></div><div class="empty">Nenhuma montagem aberta.<br><br><button class="btn" data-a="nav" data-r="videos">Ir para Vídeos</button></div></main>`;
-    if (e.items.some((x) => x.off)) e.items = e.items.filter((x) => !x.off); // "parte tirada" da versão antiga = excluída
-    EP.rebuild(); if (!A.ui.edPps) edFitZoom();
+    EP.rebuild();
     return `<main class="ve">
       <header class="ve-top">
         <button class="ve-ib" data-a="edBack" aria-label="Voltar">${ic("back")}</button>
         <button class="ve-title" data-a="edName"><b id="veName">${esc(e.name || "Sem nome")}</b><span class="small mute" id="veSub"></span></button>
         <button class="ve-ib" data-a="edUndo" id="veUndo" aria-label="Desfazer">${ic("undo")}</button>
-        <button class="ve-ib" data-a="edRedo" id="veRedo" aria-label="Refazer">${ic("redo")}</button>
         <button class="btn sm pri ve-exp" data-a="edMake" id="veExp">${ic("export")} Exportar</button>
       </header>
       <section class="ve-stage">
@@ -215,18 +207,13 @@ VIEWS.editor = {
         <div class="ve-empty" id="veEmpty" hidden></div>
       </section>
       <div class="ve-ctrl">
-        <button class="ve-play" data-a="edPlay" id="vePlay" aria-label="Tocar">${ic("play")}</button>
-        <span class="num ve-time"><b id="veT">0:00</b> <span class="mute">/ <span id="veTot">0:00</span></span></span>
-        <span class="grow"></span>
-        <button class="ve-ib sm" data-a="edZoom" data-n="-1" aria-label="Afastar">${ic("minus")}</button>
-        <button class="ve-ib sm" data-a="edZoom" data-n="1" aria-label="Aproximar">${ic("plus")}</button>
+        <button class="ve-play" data-a="edPlay" id="vePlay" aria-label="Ver prévia">${ic("play")}</button>
+        <div class="ve-prog"><input type="range" id="veProg" min="0" max="1" step="0.05" value="0" aria-label="Posição na prévia"><div class="ve-ticks" id="veTicks"></div></div>
+        <span class="num ve-time"><b id="veT">0:00</b><span class="mute">/<span id="veTot">0:00</span></span></span>
       </div>
-      <section class="ve-tlwrap">
-        <div class="ve-scroll" id="veScroll"><div class="ve-track" id="veTrack"></div></div>
-        <div class="ve-needle" aria-hidden="true"></div>
-      </section>
+      <section class="ve-list" id="veList"></section>
       <section class="ve-panel" id="vePanel"></section>
-      <nav class="ve-tools" id="veTools"></nav>
+      <nav class="ve-bar" id="veBar"></nav>
     </main>`;
   },
   after() {
@@ -234,14 +221,8 @@ VIEWS.editor = {
     const v = $("#veV");
     v.addEventListener("click", () => (EP.playing ? EP.pause() : EP.play()));
     v.addEventListener("error", () => { if (v.dataset.u) toast("Este celular não conseguiu mostrar esta parte", "bad"); });
-    const sc = $("#veScroll"); let userT = 0;
-    sc.addEventListener("scroll", () => {
-      if (A.ui.edProg) return; // rolagem feita pelo próprio app
-      if (EP.playing) EP.pause();
-      EP.t = Math.max(0, Math.min(EP.seq.total, sc.scrollLeft / edPPS())); edTime();
-      clearTimeout(userT); userT = setTimeout(() => { if (!A.ui.edTrim) EP.seek(EP.t); }, 90);
-    }, { passive: true });
-    sc.addEventListener("wheel", (ev) => { if (ev.ctrlKey) { ev.preventDefault(); ACT.edZoom({ n: ev.deltaY < 0 ? 1 : -1 }); } }, { passive: false });
+    const pr = $("#veProg"); let tm = 0;
+    pr.addEventListener("input", () => { if (A.ui.edTrim) return; EP.pause(); EP.t = +pr.value; edTime(); clearTimeout(tm); tm = setTimeout(() => EP.seek(EP.t), 80); });
     edPaint();
     if (EP.seq.segs.length) EP.seek(EP.t);
   },
@@ -249,82 +230,92 @@ VIEWS.editor = {
 
 /* redesenha só as partes que mudam (a prévia não é recriada) */
 function edPaint() {
-  if (A.route !== "editor" || !$("#veTrack")) return;
-  const e = ED.get(); const its = ED.live(); const h = EH.st();
-  if (A.ui.edSel != null && !its[A.ui.edSel]) A.ui.edSel = null;
+  if (A.route !== "editor" || !$("#veList")) return;
+  const e = ED.get(); const all = ED.all(); const its = ED.live(); const h = EH.st();
+  if (A.ui.edSel != null && !all[A.ui.edSel]) A.ui.edSel = null;
   $("#veName").textContent = e.name || "Sem nome";
-  $("#veSub").textContent = `${its.length} ${its.length === 1 ? "parte" : "partes"} · ${mmss(EP.seq.total * 1000)}${e.mute ? " · sem som" : ""}`;
-  $("#veUndo").disabled = !h.past.length; $("#veRedo").disabled = !h.fut.length; $("#veExp").disabled = !its.length;
+  $("#veSub").textContent = `${its.length} de ${all.length} ${all.length === 1 ? "trecho" : "trechos"} · ${mmss(EP.seq.total * 1000)}${e.mute ? " · sem som" : ""}`;
+  $("#veUndo").disabled = !h.past.length; $("#veExp").disabled = !its.length;
   const em = $("#veEmpty");
   em.hidden = !!its.length;
-  if (!its.length) em.innerHTML = `<b>Monte seu vídeo em 4 passos</b><ol><li><b>Adicione</b> os trechos (ralis, jogadas)</li><li><b>Corte</b>: apare começo e fim, divida e tire o que não quer</li><li><b>Organize</b> a ordem e ajuste velocidade, replay e som</li><li><b>Exporte</b> e envie</li></ol><button class="btn pri" data-a="edAdd">${ic("plus")} Adicionar trechos</button>`;
+  if (!its.length) em.innerHTML = all.length
+    ? `<b>Nenhum trecho marcado</b><span class="small mute">Marque a caixinha dos trechos que vão entrar no vídeo.</span>`
+    : `<b>Escolha os trechos do vídeo</b><span class="small mute">Depois é só tocar em ▶ para ver a prévia e em Exportar.</span><button class="btn pri" data-a="edAdd">${ic("plus")} Adicionar trechos</button>`;
+  $("main.ve").classList.toggle("tool", !!A.ui.edTool);
   edPaintTl(); edPaintTools(); edTime(); edPlayBtn(); edBadge();
 }
+/* lista dos trechos: caixinha = entra no vídeo; tocar = ver e editar */
 function edPaintTl() {
-  const tr = $("#veTrack"); if (!tr) return;
-  const e = ED.get(); const pps = edPPS(); const tot = EP.seq.total; const its = ED.live();
-  const step = [1, 2, 5, 10, 15, 30, 60, 120, 300].find((s) => s * pps >= 56) || 600;
-  let ruler = ""; for (let s = 0; s <= tot + 0.01; s += step) ruler += `<span style="left:${s * pps}px">${mmss(s * 1000)}</span>`;
-  const sel = A.ui.edSel;
-  const clips = its.map((it, i) => {
-    const c = ED.cut(it.c); const src = ED.src(it); const w1 = (src / (it.sp || 1)) * pps; const w2 = it.rp ? src * 2 * pps : 0;
-    const k = EDTH.key(c); const th = EDTH.mem[k];
-    const tags = [(it.sp || 1) !== 1 ? edSpeedTxt(it.sp) : "", it.mu || e.mute ? "🔇" : ""].filter(Boolean).join(" ");
-    return `<button class="ve-clip ${i === sel ? "on" : ""}" style="width:${Math.max(6, w1 + w2)}px;${th ? `--th:url('${th}')` : ""}" data-a="edSel" data-n="${i}" data-cid="${esc(c.id)}" data-th="${esc(k)}">
-      <span class="ve-cn" style="width:${w1}px"><i>${i + 1}</i>${tags ? `<em>${tags}</em>` : ""}<span>${esc(c.who || c.name || "")}</span><small>${fmtS(ED.secOf(it))}</small></span>${w2 ? `<span class="ve-rp" style="width:${w2}px">replay 0,5×</span>` : ""}</button>`;
+  const box = $("#veList"); if (!box) return;
+  const e = ED.get(); const all = ED.all(); const sel = A.ui.edSel; const nOn = all.filter((it) => !it.off).length;
+  const head = all.length ? `<div class="ve-lhead"><b class="grow">Trechos do vídeo</b><button class="btn sm ghost" data-a="edAllOn">${nOn < all.length ? "Marcar todos" : "Desmarcar todos"}</button></div>` : "";
+  const rows = all.map((it, i) => {
+    const c = ED.cut(it.c); const k = EDTH.key(c); const th = EDTH.mem[k]; const on = !it.off;
+    const tags = [(it.sp || 1) !== 1 ? edSpeedTxt(it.sp) : "", it.rp ? "replay" : "", it.mu || e.mute ? "sem som" : ""].filter(Boolean);
+    const tools = i === sel ? `<div class="ve-rtools">
+        ${tb("edTrimOpen", "trim", "Aparar", on ? "" : "disabled", A.ui.edTool === "trim" ? "on" : "")}
+        ${tb("edSplit", "cut", "Dividir", on ? "" : "disabled")}
+        ${tb("edSpeedOpen", "speed", (it.sp || 1) !== 1 ? edSpeedTxt(it.sp) : "Velocidade", "", A.ui.edTool === "speed" || (it.sp || 1) !== 1 ? "on" : "")}
+        ${tb("edRp", "replay", "Replay", "", it.rp ? "on" : "")}
+        ${tb("edMu", it.mu ? "voloff" : "vol", it.mu ? "Sem som" : "Som", e.mute ? "disabled" : "", it.mu ? "on" : "")}
+        ${tb("edDup", "copy", "Duplicar")}
+        ${tb("edRemove", "trash", "Excluir", "", "no")}
+      </div>` : "";
+    return `<div class="ve-row ${i === sel ? "on" : ""} ${on ? "" : "off"}" data-i="${i}">
+      <div class="ve-rmain">
+        <button class="ve-ck ${on ? "on" : ""}" data-a="edOff" data-n="${i}" aria-label="${on ? "Tirar do vídeo" : "Pôr no vídeo"}">${on ? ic("check") : ""}</button>
+        <button class="ve-rbody" data-a="edSel" data-n="${i}">
+          <span class="ve-th" data-th="${esc(k)}" data-cid="${esc(c.id)}" style="${th ? `background-image:url('${th}')` : ""}"><i>${i + 1}</i></span>
+          <span class="ve-rtx"><b>${esc(c.who || c.name || cutWhen(c, true))}</b><span class="small mute">${fmtS(ED.secOf(it))}${on ? "" : " · fora do vídeo"}</span>${tags.length ? `<span class="ve-tags">${tags.map((t) => `<em>${t}</em>`).join("")}</span>` : ""}</span>
+        </button>
+        <span class="ve-mv"><button class="ve-ib sm" data-a="edMove" data-n="-1" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Subir">${ic("left")}</button><button class="ve-ib sm" data-a="edMove" data-n="1" data-i="${i}" ${i === all.length - 1 ? "disabled" : ""} aria-label="Descer">${ic("right")}</button></span>
+      </div>${tools}
+    </div>`;
   }).join("");
-  tr.style.width = Math.max(1, tot * pps) + "px";
-  tr.innerHTML = `<div class="ve-ruler">${ruler}</div><div class="ve-clips">${clips}<button class="ve-add" data-a="edAdd" aria-label="Adicionar trechos">${ic("plus")}</button></div>`;
+  box.innerHTML = head + rows;
+  // marquinhas das partes na barra da prévia
+  const tk = $("#veTicks"); if (tk) { const tot = EP.seq.total || 1; tk.innerHTML = EP.seq.segs.filter((x) => !x.rp && x.a > 0).map((x) => `<i style="left:${(x.a / tot) * 100}%"></i>`).join(""); }
+  const pr = $("#veProg"); if (pr) { pr.max = Math.max(0.1, EP.seq.total).toFixed(2); pr.disabled = !EP.seq.segs.length; }
   edScrollTo(EP.t);
   setTimeout(() => EDTH.fill(), 50);
 }
+/* acompanha a prévia: barra de posição e trecho que está tocando */
 function edScrollTo(t) {
-  const sc = $("#veScroll"); if (!sc) return;
-  const x = Math.round(t * edPPS()); if (Math.abs(sc.scrollLeft - x) < 1) return;
-  A.ui.edProg = true; sc.scrollLeft = x; requestAnimationFrame(() => requestAnimationFrame(() => { A.ui.edProg = false; }));
+  const pr = $("#veProg"); if (pr && document.activeElement !== pr) pr.value = t;
+  const sg = EP.seq.segs[EP.cur >= 0 ? EP.cur : EP.segAt(t)]; const i = sg ? sg.i : -1;
+  const list = $("#veList"); if (!list) return;
+  const cur = list.querySelector(".ve-row.playing");
+  if (cur && +cur.dataset.i === i) return;
+  cur?.classList.remove("playing");
+  const el = list.querySelector(`.ve-row[data-i="${i}"]`); if (!el) return;
+  el.classList.add("playing");
+  if (EP.playing && A.ui.edSel == null) el.scrollIntoView({ block: "nearest" });
 }
 function edTime() { const a = $("#veT"); if (a) a.textContent = mmss(EP.t * 1000); const b = $("#veTot"); if (b) b.textContent = mmss(EP.seq.total * 1000); }
-function edPlayBtn() { const b = $("#vePlay"); if (!b) return; b.innerHTML = ic(EP.playing ? "pause" : "play"); b.setAttribute("aria-label", EP.playing ? "Pausar" : "Tocar"); }
+function edPlayBtn() { const b = $("#vePlay"); if (!b) return; b.innerHTML = ic(EP.playing ? "pause" : "play"); b.setAttribute("aria-label", EP.playing ? "Pausar" : "Ver prévia"); }
 function edBadge() {
   const b = $("#veBadge"); if (!b) return;
-  if (A.ui.edTrim) { b.textContent = `Aparando a parte ${A.ui.edSel + 1}`; b.hidden = false; return; }
+  if (A.ui.edTrim) { b.textContent = `Aparando o trecho ${A.ui.edSel + 1}`; b.hidden = false; return; }
   const sg = EP.seq.segs[EP.cur >= 0 ? EP.cur : EP.segAt(EP.t)];
   if (!sg) { b.hidden = true; return; }
-  b.hidden = false; b.textContent = `Parte ${sg.i + 1} de ${ED.live().length}${sg.rp ? " · replay 0,5×" : sg.speed !== 1 ? " · " + edSpeedTxt(sg.speed) : ""}${EP.muted(sg) ? " · sem som" : ""}`;
+  b.hidden = false; b.textContent = `Prévia · trecho ${sg.i + 1}${sg.rp ? " · replay 0,5×" : sg.speed !== 1 ? " · " + edSpeedTxt(sg.speed) : ""}${EP.muted(sg) ? " · sem som" : ""}`;
 }
 
-/* barra de ferramentas: do vídeo todo (nada escolhido) ou da parte escolhida */
+/* barra de baixo e painel da ferramenta aberta */
 const tb = (a, icon, label, extra = "", cls = "") => `<button class="ve-tool ${cls}" data-a="${a}" ${extra}>${ic(icon)}<span>${label}</span></button>`;
 function edPaintTools() {
-  const box = $("#veTools"), pan = $("#vePanel"); if (!box) return;
+  const bar = $("#veBar"), pan = $("#vePanel"); if (!bar) return;
   const e = ED.get(); const its = ED.live(); const it = edSelIt(); const i = A.ui.edSel; const tool = A.ui.edTool;
-  if (!it) {
-    box.className = "ve-tools";
-    box.innerHTML = tb("edAdd", "plus", "Adicionar") + tb("edSplit", "cut", "Dividir", its.length ? "" : "disabled") + tb("edSort", "sort", "Ordenar", its.length > 1 ? "" : "disabled")
-      + tb("edMuteAll", e.mute ? "voloff" : "vol", e.mute ? "Sem som" : "Som", its.length ? "" : "disabled") + tb("edName", "text", "Nome");
-    pan.innerHTML = its.length ? `<p class="ve-hint">Arraste a linha do tempo para procurar. Toque numa parte para editar só ela.</p>` : "";
-    return;
-  }
-  box.className = "ve-tools sel";
-  box.innerHTML = `<button class="ve-tool back" data-a="edDesel" aria-label="Voltar às ferramentas do vídeo">${ic("left")}<span>Parte ${i + 1}</span></button>`
-    + tb("edTrimOpen", "trim", "Aparar", "", tool === "trim" ? "on" : "")
-    + tb("edSplit", "cut", "Dividir")
-    + tb("edMove", "left", "Mover", `data-n="-1" ${i === 0 ? "disabled" : ""}`)
-    + tb("edMove", "right", "Mover", `data-n="1" ${i >= its.length - 1 ? "disabled" : ""}`)
-    + tb("edSpeedOpen", "speed", (it.sp || 1) !== 1 ? edSpeedTxt(it.sp) : "Velocidade", "", tool === "speed" || (it.sp || 1) !== 1 ? "on" : "")
-    + tb("edRp", "replay", "Replay", "", it.rp ? "on" : "")
-    + tb("edMu", it.mu ? "voloff" : "vol", it.mu ? "Sem som" : "Som", e.mute ? "disabled" : "", it.mu ? "on" : "")
-    + tb("edDup", "copy", "Duplicar")
-    + tb("edRemove", "trash", "Excluir", "", "no");
+  bar.innerHTML = `<button class="btn grow" data-a="edAdd">${ic("plus")} Adicionar trechos</button>`
+    + `<button class="ve-ib" data-a="edMuteAll" ${its.length ? "" : "disabled"} aria-label="${e.mute ? "Ligar o som do vídeo" : "Tirar o som do vídeo"}">${ic(e.mute ? "voloff" : "vol")}</button>`;
+  if (!it || !tool) { pan.innerHTML = ""; return; }
   const c = ED.cut(it.c);
   if (tool === "speed") {
-    pan.innerHTML = `<div class="ve-pbox"><div class="row"><b class="grow">Velocidade da parte ${i + 1}</b><button class="ve-ib sm" data-a="edToolClose" aria-label="Fechar">${ic("check")}</button></div>
+    pan.innerHTML = `<div class="ve-pbox"><div class="row"><b class="grow">Velocidade do trecho ${i + 1}</b><button class="ve-ib sm" data-a="edToolClose" aria-label="Fechar">${ic("check")}</button></div>
       <div class="seg ve-seg">${[0.25, 0.5, 1, 2].map((v) => `<button class="${(it.sp || 1) === v ? "on" : ""}" data-a="edSpeed" data-v="${v}">${edSpeedTxt(v)}</button>`).join("")}</div>
       <p class="ve-hint">Câmera lenta e acelerado saem sem som.${sessOf(c.sid)?.fps < 50 && (it.sp || 1) < 1 ? " A câmera lenta fica mais suave em gravações de 60 qps." : ""}</p></div>`;
   } else if (tool === "trim") {
     pan.innerHTML = `<div class="ve-pbox" id="veTrimBox"><p class="ve-hint">Carregando…</p></div>`;
-  } else {
-    pan.innerHTML = `<p class="ve-hint">${esc(c.who || c.name || cutWhen(c, true))} · gravado ${fmtS(ED.src(it))}${(it.sp || 1) !== 1 ? " · " + edSpeedTxt(it.sp) : ""}${it.rp ? " · com replay" : ""}</p>`;
   }
 }
 
@@ -332,11 +323,26 @@ function edPaintTools() {
 ACT.edPlay = () => (EP.playing ? EP.pause() : EP.play());
 ACT.edSel = (d) => {
   if (A.ui.edTrim) return;
-  const i = +d.n; const sg = EP.seq.segs.find((s) => s.i === i && !s.rp);
+  const i = +d.n; const it = ED.all()[i]; if (!it) return;
   A.ui.edSel = A.ui.edSel === i ? null : i; A.ui.edTool = null;
-  // leva a agulha para a parte, se estiver fora dela
-  if (A.ui.edSel != null && sg) { const last = [...EP.seq.segs].reverse().find((s) => s.i === i); if (EP.t < sg.a || EP.t >= last.b) { EP.pause(); EP.t = sg.a + 0.01; EP.seek(EP.t); } }
+  // mostra o trecho escolhido na prévia
+  const sg = EP.seq.segs.find((x) => x.it === it && !x.rp);
+  if (A.ui.edSel != null && sg) { EP.pause(); EP.seek(sg.a + 0.01); }
   edPaint();
+  if (A.ui.edSel != null) requestAnimationFrame(() => $("#veList .ve-row.on")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+};
+/* marcar/desmarcar: o trecho desmarcado fica na lista, mas não entra no vídeo */
+ACT.edOff = (d) => {
+  if (A.ui.edTrim) return;
+  const it = ED.all()[+d.n]; if (!it) return; EP.pause();
+  edDo(() => { it.off = !it.off; if (it.off && A.ui.edSel === +d.n) A.ui.edTool = null; }, it.off ? "Trecho de volta no vídeo" : "Trecho fora do vídeo · continua na lista");
+  EP.seek(Math.min(EP.t, EP.seq.total));
+};
+ACT.edAllOn = () => {
+  if (A.ui.edTrim) return;
+  const all = ED.all(); const on = all.some((it) => it.off); EP.pause();
+  edDo(() => { all.forEach((it) => { it.off = !on; }); A.ui.edTool = null; }, on ? "Todos os trechos no vídeo" : "Nenhum trecho marcado");
+  EP.seek(0);
 };
 ACT.edDesel = () => { if (A.ui.edTrim) ACT.edTrimCancel(); A.ui.edSel = null; A.ui.edTool = null; edPaint(); };
 ACT.edToolClose = () => { A.ui.edTool = null; edPaint(); };
@@ -351,9 +357,11 @@ ACT.edBack = () => {
 /* posição de um item da lista de partes válidas dentro de e.items */
 const edIdx = (it) => ED.get().items.indexOf(it);
 ACT.edMove = (d) => {
-  const e = ED.get(); const its = ED.live(); const i = A.ui.edSel, j = i + +d.n; if (i == null || j < 0 || j >= its.length) return;
+  if (A.ui.edTrim) return;
+  const e = ED.get(); const its = ED.all(); const i = d.i != null ? +d.i : A.ui.edSel, j = i + +d.n; if (i == null || j < 0 || j >= its.length) return;
   edDo(() => { const a = edIdx(its[i]), b = edIdx(its[j]); [e.items[a], e.items[b]] = [e.items[b], e.items[a]]; A.ui.edSel = j; });
   const sg = EP.seq.segs.find((s) => s.i === j); if (sg) EP.seek(sg.a + 0.01);
+  requestAnimationFrame(() => $("#veList .ve-row.on")?.scrollIntoView({ block: "nearest" }));
 };
 ACT.edSpeedOpen = () => { A.ui.edTool = A.ui.edTool === "speed" ? null : "speed"; edPaint(); };
 ACT.edSpeed = (d) => { const it = edSelIt(); if (!it) return; edDo(() => { it.sp = +d.v; }); EP.seek(EP.seq.segs.find((s) => s.i === A.ui.edSel)?.a ?? EP.t); };
@@ -366,32 +374,16 @@ ACT.edRemove = () => { const e = ED.get(); const it = edSelIt(); if (!it) return
 ACT.edSplit = () => {
   const e = ED.get(); if (!EP.seq.segs.length) return;
   let k = EP.segAt(EP.t); let sg = EP.seq.segs[k];
-  if (A.ui.edSel != null && sg.i !== A.ui.edSel) { toast("Coloque a agulha em cima da parte escolhida", "bad"); return; }
+  if (A.ui.edSel != null && sg.i !== A.ui.edSel) { toast(edSelIt()?.off ? "Marque o trecho para poder dividir" : "Toque no trecho e pare o vídeo onde quer dividir", "bad", 3000); return; }
   const it = sg.it; const c = sg.c; const s = sessOf(c.sid); if (!s) return;
   const abs = c.t0 + (EP.t - sg.a) * sg.speed * 1000;
   const startOf = (n) => (n > 0 ? s.ts[n - 1] : s.t0);
   let cut = -1; for (let n = c.from + 1; n <= c.to; n++) if (cut < 0 || Math.abs(startOf(n) - abs) < Math.abs(startOf(cut) - abs)) cut = n;
-  if (cut < 0 || abs <= startOf(c.from) + 400 || abs >= s.ts[c.to] - 400) { toast("Muito perto da ponta da parte: mova a agulha um pouco", "bad", 3000); return; }
+  if (cut < 0 || abs <= startOf(c.from) + 400 || abs >= s.ts[c.to] - 400) { toast("Pare o vídeo mais para o meio do trecho e toque de novo", "bad", 3000); return; }
   const mk = (from, to, sfx) => ({ ...c, id: "cut:tmp:" + Date.now() + sfx, from, to, t0: startOf(from), t1: s.ts[to], sec: Math.max(1, Math.round((s.ts[to] - startOf(from)) / 1000)), tmp: true, ed: e.id, rallyOf: undefined, ...(c.vpos != null ? { vpos: c.vpos + (startOf(from) - c.t0) / 1000 } : {}) });
   const c1 = mk(c.from, cut - 1, "a"), c2 = mk(cut, c.to, "b");
   S.set("va_cuts", [...S.get("va_cuts", []), c1, c2]);
-  edDo(() => { const idx = edIdx(it); e.items.splice(idx, 1, { ...it, c: c1.id, rp: false }, { ...it, c: c2.id }); A.ui.edSel = ED.live().indexOf(e.items[idx + 1]); A.ui.edTool = null; }, `Dividido em ${c1.sec} s + ${c2.sec} s`);
-};
-
-/* Ordenar: lista simples para trocar a ordem com folga */
-ACT.edSort = () => {
-  const its = ED.live();
-  sheet(`<h3>Ordem das partes</h3><p class="small mute" style="margin:2px 0 10px">Use as setas. Tudo pode ser desfeito.</p><div class="ve-sort" id="veSort">${edSortRows(its)}</div><button class="btn pri wide" style="margin-top:12px" data-a="close">Pronto</button>`);
-};
-function edSortRows(its) {
-  return its.map((it, i) => { const c = ED.cut(it.c); const k = EDTH.key(c); const th = EDTH.mem[k];
-    return `<div class="ve-srow"><span class="ve-sth" style="${th ? `background-image:url('${th}')` : ""}">${i + 1}</span><span class="grow"><b>${esc(c.who || c.name || cutWhen(c, true))}</b><span class="small mute">${fmtS(ED.secOf(it))}</span></span>
-      <button class="ve-ib sm" data-a="edSortMv" data-n="${i}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Subir">${ic("left")}</button><button class="ve-ib sm" data-a="edSortMv" data-n="${i}" data-d="1" ${i === its.length - 1 ? "disabled" : ""} aria-label="Descer">${ic("right")}</button></div>`; }).join("");
-}
-ACT.edSortMv = (d) => {
-  const e = ED.get(); const its = ED.live(); const i = +d.n, j = i + +d.d; if (j < 0 || j >= its.length) return;
-  edDo(() => { const a = edIdx(its[i]), b = edIdx(its[j]); [e.items[a], e.items[b]] = [e.items[b], e.items[a]]; A.ui.edSel = null; });
-  const box = $("#veSort"); if (box) box.innerHTML = edSortRows(ED.live());
+  edDo(() => { const idx = edIdx(it); e.items.splice(idx, 1, { ...it, c: c1.id, rp: false }, { ...it, c: c2.id }); A.ui.edSel = ED.all().indexOf(e.items[idx + 1]); A.ui.edTool = null; }, `Dividido em ${c1.sec} s + ${c2.sec} s`);
 };
 
 /* Adicionar: os trechos escolhidos entram depois da parte da agulha */
@@ -400,7 +392,7 @@ ACT.edAdd = () => {
   const cuts = visCuts().filter((c) => c.sid);
   const bySess = []; for (const c of cuts.sort((a, b) => (b.at || b.t0) - (a.at || a.t0))) { let g = bySess.find((x) => x.sid === c.sid); if (!g) bySess.push((g = { sid: c.sid, list: [] })); g.list.push(c); }
   A.ui.edPick = {};
-  const where = ED.live().length ? "depois da parte onde está a agulha" : "no vídeo";
+  const where = ED.all().length ? (A.ui.edSel != null ? "depois do trecho escolhido" : "no fim da lista") : "no vídeo";
   sheet(`<h3>Adicionar trechos</h3><p class="small mute" style="margin:2px 0 10px">Os marcados entram ${where}, na ordem em que foram gravados. Pode usar o mesmo trecho mais de uma vez.</p>
     <div class="stack" style="gap:12px;max-height:56dvh;overflow:auto">${bySess.map((g) => { const s = sessOf(g.sid); return `<div class="stack" style="gap:6px"><span class="small mute">${esc(s?.name || (s ? sessDay(s.t0) : "Trechos guardados"))}</span><div class="cutgrid">${g.list.map((c) => `<button class="cutchip" data-a="edPickT" data-i="${esc(c.id)}"><span class="ckb"></span><span class="cc-t">${ic("play")}${cutWhen(c, true)}</span><span class="cc-d">${c.sec} s${inEd.has(c.id) ? " · já usado" : ""}</span>${c.name || c.who ? `<span class="cc-n">${esc(c.name || c.who)}</span>` : ""}</button>`).join("")}</div></div>`; }).join("") || `<p class="mute">Nenhum trecho salvo ainda. Grave um jogo ou guarde trechos em Vídeos.</p>`}</div>
     <button class="btn pri wide" style="margin-top:12px" data-a="edPickOk">Adicionar</button>`);
@@ -409,13 +401,13 @@ ACT.edPickT = (d, el) => { const p = A.ui.edPick; if (p[d.i]) delete p[d.i]; els
 ACT.edPickOk = () => {
   const e = ED.get(); const ids = Object.keys(A.ui.edPick || {}).map(ED.cut).filter(Boolean).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
   closeSheet(); if (!ids.length) return;
-  const its = ED.live(); const at = its.length ? (A.ui.edSel != null ? A.ui.edSel : EP.seq.segs[EP.segAt(EP.t)]?.i ?? its.length - 1) : -1;
+  const its = ED.all(); const at = its.length ? (A.ui.edSel != null ? A.ui.edSel : its.length - 1) : -1;
   edDo(() => {
     const pos = at < 0 ? e.items.length : edIdx(its[at]) + 1;
     e.items.splice(pos, 0, ...ids.map((c) => ({ c: c.id, sp: 1 })));
     A.ui.edSel = null;
   }, `${ids.length} ${ids.length === 1 ? "trecho adicionado" : "trechos adicionados"}`);
-  if (!its.length) { edFitZoom(); edPaintTl(); EP.seek(0); }
+  if (!its.length) EP.seek(0);
 };
 
 /* ------------------------------ Aparar (começo e fim da parte) ------------------------------ */
@@ -451,7 +443,7 @@ ACT.edTrimOpen = async () => {
 function edTrimUI() {
   const T = A.ui.edTrim; const box = $("#veTrimBox"); if (!T || !box) return; const { ctx } = T;
   const pc = (x) => (x / ctx.total) * 100;
-  box.innerHTML = `<div class="row"><b class="grow">Aparar a parte ${A.ui.edSel + 1}</b><span class="small mute">arraste as pontas · fica <b id="veTLen">${fmtS(T.b - T.a)}</b></span></div>
+  box.innerHTML = `<div class="row"><b class="grow">Aparar o trecho ${A.ui.edSel + 1}</b><span class="small mute">arraste as pontas · fica <b id="veTLen">${fmtS(T.b - T.a)}</b></span></div>
     <div class="ve-trim" id="veTrim">
       <div class="ve-tsel" id="veTSel" style="left:${pc(T.a)}%;width:${pc(T.b - T.a)}%"></div>
       <div class="ve-tph" id="veTPh" style="left:${pc(T.a)}%"></div>
@@ -529,7 +521,7 @@ addEventListener("keydown", (ev) => {
   else if ((k === "delete" || k === "backspace") && edSelIt()) ACT.edRemove();
   else if (k === "z" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); ev.shiftKey ? ACT.edRedo() : ACT.edUndo(); }
   else if (k === "y" && ev.ctrlKey) ACT.edRedo();
-  else if (k === "arrowleft") { EP.pause(); EP.seek(EP.t - 1); edScrollTo(EP.t); }
-  else if (k === "arrowright") { EP.pause(); EP.seek(EP.t + 1); edScrollTo(EP.t); }
+  else if (k === "arrowleft") { EP.pause(); EP.seek(EP.t - 1); }
+  else if (k === "arrowright") { EP.pause(); EP.seek(EP.t + 1); }
   else if (k === "escape") ACT.edDesel();
 });
