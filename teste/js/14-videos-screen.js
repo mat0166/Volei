@@ -12,7 +12,7 @@ function gravSection() {
   const preBar = anyR ? `<div class="stack" style="gap:6px"><span class="small mute">O rali começa quantos segundos antes do ponto marcado?</span><div class="seg vqseg">${[15, 25, 35].map((v) => `<button class="${rallyPre() === v ? "on" : ""}" data-a="rallyPre" data-v="${v}">${v} s</button>`).join("")}</div></div>` : "";
   const full = qs.length ? `<div class="stack" style="gap:8px"><div class="row" style="align-items:center"><b class="grow">Vídeos</b><button class="btn sm ${SEL.on() ? "pri" : ""}" data-a="selToggle">${SEL.on() ? "Cancelar" : "Selecionar"}</button></div>${SEL.on() ? `<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-a="selAllSess">Todos</button><button class="btn sm ghost" data-a="selClear">Limpar</button><span class="small mute grow">Toque nos vídeos para marcar.</span></div>` : ""}${qs.length > 1 || (A.ui.vfull && (A.ui.vfull.per !== "all" || A.ui.vfull.cuts || A.ui.vfull.q)) ? fullBar(shown.length, qs.length) : ""}<div class="vlist">${shown.length ? vidCards(shown) : `<p class="small mute">Nenhum vídeo com esse filtro.</p>`}</div></div>` : "";
   setTimeout(() => { const q = $("#vfq"); if (q && q.value) q.oninput?.(); }, 0);
-  const empty = !qs.length && !S.get("va_cuts", []).length && !clips.length && !A.settings.extCam ? `<div class="empty">Nenhuma gravação ainda.<br><br><button class="btn pri" data-a="vtab" data-v="rec">${ic("video")} Gravar um jogo</button></div>` : "";
+  const empty = !qs.length && !S.get("va_cuts", []).length && !clips.length && !A.settings.extCam ? `<div class="empty">Nenhuma gravação ainda.<br><br><button class="btn pri" data-a="vtab" data-v="rec">${ic("video")} Gravar um jogo</button></div>${demoCard()}` : "";
   const camBtn = A.settings.extCam ? `<button class="btn wide camopen" data-a="camOpen">${ic("video")} Abrir vídeo da câmera de ação</button>` : "";
   const cams = camCards(); const camList = cams ? `<div class="stack" style="gap:8px"><b>Câmera de ação</b><div class="vlist">${cams}</div></div>` : "";
   return frdCard() + camBtn + empty + full + camList + orphanCuts((c) => !c.ext) + spaceCard() + scoutBlock() + oldBtn;
@@ -54,7 +54,7 @@ VIEWS.videos = {
     const nG = allSess().length, nE = S.get("va_edits", []).length + (S.get("va_ed_draft", null)?.items?.length ? 1 : 0), nJ = rosterAll().filter((p) => S.get("va_cuts", []).some((c) => c.who === p.name)).length;
     const tabs = [["rec", "Gravar", CAM.isQuick() ? "●" : ""], ["grav", "Gravações", nG || ""], ["mont", "Montados", nE || ""], ["jog", "Jogadores", nJ || ""]];
     let body = "";
-    if (tab === "rec") body = recCard() + camCard() + `<p class="small mute" style="margin:0 4px">Os vídeos gravados aparecem em <b>Gravações</b>. Lá você corta, monta e envia.</p>`;
+    if (tab === "rec") body = recCard() + camCard() + demoCard() + `<p class="small mute" style="margin:0 4px">Os vídeos gravados aparecem em <b>Gravações</b>. Lá você corta, monta e envia.</p>`;
     else if (tab === "grav") body = gravSection();
     else if (tab === "mont") body = editsCard() || `<div class="empty">Nenhum vídeo montado ainda.<br><br>Em <b>Gravações</b>, toque em <b>Montar com os trechos</b>, ou segure trechos para marcar e toque em <b>Montar</b>.<br><br><button class="btn" data-a="vtab" data-v="grav">Ir para Gravações</button></div>`;
     else body = jogadasCard(() => true) || `<div class="empty">Ainda não há trechos.<br><br>Grave um jogo, marque trechos e diga de quem é cada jogada.</div>`;
