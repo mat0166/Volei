@@ -107,9 +107,10 @@ const EDTH = {
     const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(b);
     await new Promise((r) => { v.onloadeddata = r; v.onerror = r; setTimeout(r, 4000); });
     try { v.currentTime = 0.2; await new Promise((r) => { v.onseeked = r; setTimeout(r, 1500); }); } catch {}
-    if (!v.videoWidth) { URL.revokeObjectURL(v.src); return null; }
+    const drop = () => { const u = v.src; v.removeAttribute("src"); v.load(); URL.revokeObjectURL(u); }; // solta o vídeo antes de apagar o endereço
+    if (!v.videoWidth) { drop(); return null; }
     const cv = document.createElement("canvas"); cv.height = 90; cv.width = Math.round((90 * v.videoWidth) / v.videoHeight) || 160;
-    cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height); URL.revokeObjectURL(v.src);
+    cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height); drop();
     const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.7));
     return blob ? URL.createObjectURL(blob) : null;
   },

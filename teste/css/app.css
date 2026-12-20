@@ -232,6 +232,9 @@ body[data-route=placar] input,body[data-route=jogo] input,body[data-route=truco]
 .vtitle{flex:1;display:grid;text-align:left;min-width:0}.vtitle b{font-family:var(--num);font-size:22px;line-height:1.1;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.vtitle .tin{width:16px;height:16px;color:var(--mute)}
 .vstage{position:relative;border-radius:16px;overflow:hidden;background:#000}
 .vstage video{width:100%;max-height:46dvh;display:block;background:#000}
+/* tela do vídeo: o vídeo fica parado em cima e o resto rola por baixo */
+.vpage .vstage{position:sticky;top:max(4px,env(safe-area-inset-top));z-index:6;box-shadow:0 8px 18px rgba(5,12,30,.7)}
+.vpage .vstage video{max-height:38dvh}
 .vrec{position:absolute;left:10px;top:10px;background:var(--ball);color:#14213F;border-radius:8px;padding:2px 9px;font-size:12px;font-weight:800;pointer-events:none}
 .vtl{position:relative;height:46px;background:var(--arena2);border:1px solid var(--edge);border-radius:12px;overflow:hidden;cursor:pointer;touch-action:manipulation}
 .vseg{position:absolute;top:8px;height:28px;border-radius:6px;background:rgba(247,205,59,.22);border:1px solid var(--ball)}

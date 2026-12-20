@@ -80,13 +80,13 @@ function vMarkUI(dur) {
   if (!mk) return `<div class="vmkrow"><button class="btn" data-a="vMkStart">${ic("flag")} Marcar início</button><button class="btn" disabled>Marcar fim</button></div>`;
   if (mk.b == null) return `<div class="vmkrow"><button class="btn ghost" data-a="vMkCancel">${ic("x")} Cancelar</button><button class="btn go" data-a="vMkEnd">${ic("flag")} Marcar fim</button></div><p class="small vnote">Início em ${mmss(mk.a * 1000)}. Quando o lance acabar, toque em <b>Marcar fim</b>.</p>`;
   const lo = Math.max(0, mk.a - 30), hi = Math.min(dur, mk.b + 30);
-  return `<div class="card stack vmkp"><b>Novo trecho · <span id="mkLen">${Math.round(mk.b - mk.a)} s</span></b>
+  return `<div class="card stack vmkp"><div class="row" style="align-items:center"><b class="grow">Novo trecho · <span id="mkLen">${Math.round(mk.b - mk.a)} s</span></b><button class="btn sm" data-a="vMkPrev">${ic("play")} Ver</button></div>
     <label class="field"><span>Começa em <b id="mkAl">${mmss(mk.a * 1000)}</b></span><input id="mkA" type="range" min="${lo}" max="${hi}" step="0.5" value="${mk.a}"></label>
     <div class="row rgn"><button class="btn sm" data-a="vMkN" data-k="a" data-n="-1">−1 s</button><button class="btn sm" data-a="vMkN" data-k="a" data-n="1">+1 s</button><span class="small mute grow" style="text-align:right">o começo</span></div>
     <label class="field"><span>Termina em <b id="mkBl">${mmss(mk.b * 1000)}</b></span><input id="mkB" type="range" min="${lo}" max="${hi}" step="0.5" value="${mk.b}"></label>
     <div class="row rgn"><button class="btn sm" data-a="vMkN" data-k="b" data-n="-1">−1 s</button><button class="btn sm" data-a="vMkN" data-k="b" data-n="1">+1 s</button><span class="small mute grow" style="text-align:right">o fim</span></div>
     <div class="field"><span>De quem é a jogada?</span><div class="whorow">${rosterAll().map((p) => `<button class="whob ${mk.who === p.name ? "on" : ""}" data-a="vMkWho" data-v="${esc(p.name)}">${jersey(p, mk.who === p.name)}<span>${esc(p.name)}</span></button>`).join("")}<button class="whob" data-a="vMkWhoNew"><span class="jer">${ic("plus")}</span><span>Novo</span></button></div></div>
-    <div class="row"><button class="btn ghost" data-a="vMkCancel">Cancelar</button><button class="btn grow" data-a="vMkPrev">${ic("play")} Ver</button><button class="btn pri grow" data-a="vMkSave">${ic("cut")} Guardar trecho</button></div></div>`;
+    <div class="row"><button class="btn ghost" data-a="vMkCancel">Cancelar</button><button class="btn pri grow" data-a="vMkSave">${ic("cut")} Guardar trecho</button></div></div>`;
 }
 const vPlayer = () => $("#vV") || $("#camV");
 ACT.vMkStart = () => { const v = vPlayer(); if (!v) return; A.ui.mk = { a: Math.round(v.currentTime * 2) / 2 }; rerender(); };

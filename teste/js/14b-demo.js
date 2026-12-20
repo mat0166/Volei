@@ -1,77 +1,73 @@
 /* ---------- vídeo de exemplo (só na versão de teste) ----------
-   Gera no próprio celular um jogo de mentira (quadra desenhada, bola, placar e apito),
-   grava como se fosse a câmera e guarda como uma gravação normal, com ralis e trechos.
-   Nenhum vídeo é baixado da internet e nada sai do aparelho. */
-const DEMO_SEC = 60;
+   Um jogo de mentira de 1 minuto (quadra desenhada, bola, placar e apito), feito por nós,
+   sem imagem de ninguém. Fica no próprio site (demo/exemplo.mp4, ~4 MB). O app guarda ele
+   como uma gravação normal, em pedaços de 1 s, com ralis e dois trechos já marcados. */
+const DEMO_PTS = [[9, "us", 1, 0], [17, "them", 1, 1], [26, "us", 2, 1], [36, "us", 3, 1], [44, "them", 3, 2], [53, "us", 4, 2]];
 function demoCard() {
   const has = S.get("va_sess", []).some((x) => x.demo);
-  return `<div class="card stack"><b>Testar com um vídeo de exemplo</b><p class="small mute" style="margin:0">Cria um jogo de mentira de 1 minuto, com placar e ralis, para você testar cortes, o editor e o envio sem precisar gravar.${has ? " Você já tem um, e pode criar outro." : ""}</p><button class="btn wide" data-a="demoMake">${ic("video")} Criar vídeo de exemplo</button></div>`;
+  return `<div class="card stack"><b>Testar com um vídeo de exemplo</b><p class="small mute" style="margin:0">Coloca em Gravações um jogo de mentira de 1 minuto, com placar e ralis, para você testar cortes, o editor e o envio sem precisar gravar.${has ? " Você já tem um, e pode pôr outro." : ""}</p><button class="btn wide" data-a="demoMake">${ic("video")} Pôr vídeo de exemplo</button></div>`;
+}
+/* separa o MP4 em pedaços: cabeçalho + 1 fragmento (moof+mdat) por pedaço, com o tempo de início de cada um */
+function demoSplit(buf) {
+  const dv = new DataView(buf); const u8 = new Uint8Array(buf);
+  const typ = (o) => String.fromCharCode(u8[o + 4], u8[o + 5], u8[o + 6], u8[o + 7]);
+  const kids = (from, to) => { const out = []; let o = from; while (o + 8 <= to) { const sz = dv.getUint32(o); if (sz < 8) break; out.push([o, sz, typ(o)]); o += sz; } return out; };
+  const top = kids(0, buf.byteLength);
+  let vid = null, scale = 1;
+  for (const [o, sz, t] of top) if (t === "moov") for (const [o2, sz2, t2] of kids(o + 8, o + sz)) if (t2 === "trak") {
+    let id = null, ts = null, vide = false;
+    for (const [o3, sz3, t3] of kids(o2 + 8, o2 + sz2)) {
+      if (t3 === "tkhd") id = dv.getUint32(o3 + 8 + (u8[o3 + 8] === 1 ? 20 : 12));
+      if (t3 === "mdia") for (const [o4, , t4] of kids(o3 + 8, o3 + sz3)) { if (t4 === "mdhd") ts = dv.getUint32(o4 + 8 + (u8[o4 + 8] === 1 ? 20 : 12)); if (t4 === "hdlr") vide = typ(o4 + 12) === "vide"; }
+    }
+    if (vide) { vid = id; scale = ts || 1; }
+  }
+  const frags = [];
+  for (let i = 0; i < top.length; i++) {
+    const [o, sz, t] = top[i]; if (t !== "moof") continue;
+    const md = top[i + 1]; const end = md && md[2] === "mdat" ? md[0] + md[1] : o + sz;
+    let start = null;
+    for (const [o2, sz2, t2] of kids(o + 8, o + sz)) if (t2 === "traf") {
+      let id = null, at = null;
+      for (const [o3, , t3] of kids(o2 + 8, o2 + sz2)) { if (t3 === "tfhd") id = dv.getUint32(o3 + 12); if (t3 === "tfdt") at = u8[o3 + 8] === 1 ? Number(dv.getBigUint64(o3 + 12)) : dv.getUint32(o3 + 12); }
+      if (id === vid && at != null) start = at / scale;
+    }
+    frags.push({ a: o, b: end, start });
+  }
+  return frags;
 }
 ACT.demoMake = async () => {
-  if (A.ui.demoBusy) return;
-  const mime = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp8,opus", "video/webm"].find((m) => window.MediaRecorder?.isTypeSupported?.(m));
-  const cv = document.createElement("canvas");
-  if (!mime || !cv.captureStream) { toast("Este navegador não consegue criar o vídeo de exemplo", "bad"); return; }
-  A.ui.demoBusy = true;
-  const W = 1280, H = 720; cv.width = W; cv.height = H; const g = cv.getContext("2d");
-  // apito: um bip curto em cada ponto (o vídeo fica com som, como uma gravação de verdade)
-  let ac = null, dst = null;
-  if (/mp4a|opus/.test(mime)) try { ac = new AudioContext(); dst = ac.createMediaStreamDestination(); } catch {} // só com som se o formato tiver áudio
-  const beep = () => { if (!ac) return; const o = ac.createOscillator(), gn = ac.createGain(); o.frequency.value = 2400; gn.gain.value = 0.15; o.connect(gn).connect(dst); o.start(); o.stop(ac.currentTime + 0.35); };
-  const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...(dst ? dst.stream.getAudioTracks() : [])]);
-  let rec; try { rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4e6, videoKeyFrameIntervalDuration: 1000 }); } catch { rec = new MediaRecorder(stream); }
-  const t0 = Date.now();
-  const sess = { id: "s" + t0, owner: "qdemo" + t0, set: 0, t0, ts: [], mime: rec.mimeType || mime, w: W, h: H, fps: 30, name: "Vídeo de exemplo", demo: true, rallies: [], marks: [] };
-  // pontos: um a cada ~9 s, alternando quem ganha
-  const pts = []; let us = 0, them = 0;
-  for (let s = 9, k = 0; s < DEMO_SEC - 2; s += 8 + (k % 3), k++) { const side = k % 3 === 1 ? "them" : "us"; side === "us" ? us++ : them++; pts.push({ s, side, us, them }); }
-  const puts = [];
-  rec.ondataavailable = (e) => { if (!e.data.size) return; const n = sess.ts.length, t = Date.now(); sess.ts.push(t); sess.bytes = (sess.bytes || 0) + e.data.size; puts.push(VDB.put({ id: "ch:" + sess.id + ":" + String(n).padStart(6, "0"), kind: "ch", sid: sess.id, n, t, blob: e.data })); };
-  const draw = (s) => {
-    // fundo do ginásio e quadra
-    g.fillStyle = "#0A1733"; g.fillRect(0, 0, W, H);
-    g.fillStyle = "#E07A2E"; g.fillRect(140, 250, 1000, 380);
-    g.strokeStyle = "#fff"; g.lineWidth = 6; g.strokeRect(140, 250, 1000, 380);
-    g.beginPath(); g.moveTo(473, 250); g.lineTo(473, 630); g.moveTo(807, 250); g.lineTo(807, 630); g.stroke();
-    g.fillStyle = "#ddd"; g.fillRect(636, 170, 8, 470); g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(560, 170, 160, 70);
-    // jogadores (bolinhas) se mexendo
-    for (let i = 0; i < 12; i++) { const L = i < 6; const bx = L ? 240 + (i % 3) * 140 : 760 + (i % 3) * 140; const by = 320 + Math.floor((i % 6) / 3) * 180; g.fillStyle = L ? "#2F6FE4" : "#E23B3B"; g.beginPath(); g.arc(bx + Math.sin(s * 2 + i) * 18, by + Math.cos(s * 1.6 + i) * 14, 22, 0, 7); g.fill(); }
-    // bola: vai e volta por cima da rede
-    const ph = (s % 2.4) / 2.4, dir = Math.floor(s / 2.4) % 2;
-    const x = dir ? 1000 - ph * 720 : 280 + ph * 720, y = 560 - Math.sin(ph * Math.PI) * 420;
-    g.fillStyle = "#F7CD3B"; g.beginPath(); g.arc(x, y, 20, 0, 7); g.fill(); g.strokeStyle = "#14213F"; g.lineWidth = 3; g.stroke();
-    // placar
-    const last = [...pts].reverse().find((p) => p.s <= s) || { us: 0, them: 0 };
-    g.fillStyle = "rgba(10,23,51,.9)"; g.fillRect(430, 24, 420, 110); g.fillStyle = "#fff"; g.font = "bold 72px sans-serif"; g.textAlign = "center";
-    g.fillText(`${last.us}  ×  ${last.them}`, 640, 108);
-    g.font = "bold 26px sans-serif"; g.fillStyle = "#2F6FE4"; g.fillText("NÓS", 380, 92); g.fillStyle = "#E23B3B"; g.fillText("ELES", 905, 92);
-    const just = pts.find((p) => s >= p.s && s < p.s + 1.5);
-    if (just) { g.fillStyle = just.side === "us" ? "#2F6FE4" : "#E23B3B"; g.font = "bold 54px sans-serif"; g.fillText(just.side === "us" ? "PONTO NOSSO!" : "PONTO DELES", 640, 215); }
-    g.textAlign = "left"; g.font = "bold 24px sans-serif"; g.fillStyle = "rgba(255,255,255,.7)"; g.fillText("VÍDEO DE EXEMPLO · " + mmss(s * 1000), 24, H - 24);
-  };
-  sheet(`<h3>Criando o vídeo de exemplo</h3><p class="small mute">Leva 1 minuto. Deixe o app aberto nesta tela.</p><div class="edring" id="demoRing" style="--p:0"><div><b id="demoPct">0%</b></div></div><canvas id="demoPrev" style="width:100%;border-radius:10px;margin-top:10px"></canvas>`, { sticky: true });
-  const prev = $("#demoPrev"); if (prev) { prev.width = 320; prev.height = 180; }
-  let done = false; const fired = new Set();
-  const loop = () => {
-    if (done) return; const s = (Date.now() - t0) / 1000;
-    draw(s);
-    const pv = $("#demoPrev"); pv?.getContext("2d").drawImage(cv, 0, 0, 320, 180);
-    for (const p of pts) if (s >= p.s && !fired.has(p)) { fired.add(p); beep(); sess.rallies.push({ t: Date.now(), side: p.side, us: p.us, them: p.them, set: 0, gn: 0 }); }
-    const pc = Math.min(100, Math.round((s / DEMO_SEC) * 100)); const r = $("#demoRing"); if (r) r.style.setProperty("--p", pc); const t = $("#demoPct"); if (t) t.textContent = pc + "%";
-    requestAnimationFrame(loop);
-  };
-  draw(0); rec.start(1000); loop();
-  // dois trechos marcados durante o "jogo", como os botões de 30 s / 60 s
-  const marks = [22, 47]; marks.forEach((m) => setTimeout(() => sess.marks.push({ t: Date.now(), sec: 10, how: "demo" }), m * 1000));
-  await new Promise((r) => setTimeout(r, DEMO_SEC * 1000));
-  rec.stop(); await new Promise((r) => (rec.onstop = r)); done = true;
-  stream.getTracks().forEach((t) => t.stop()); ac?.close().catch(() => {});
-  try { await Promise.all(puts); } catch { A.ui.demoBusy = false; closeSheet(); toast("Sem espaço para o vídeo de exemplo", "bad"); return; }
-  sess.t1 = sess.ts.at(-1) || Date.now();
-  S.set("va_sess", [...S.get("va_sess", []), sess]);
-  const cuts = sess.marks.map((mk, i) => { const ts = sess.ts; let from = ts.findIndex((t) => t > mk.t - mk.sec * 1000); if (from < 0) from = 0; let to = ts.findIndex((t) => t >= mk.t); if (to < 0) to = ts.length - 1; const st0 = from ? ts[from - 1] : sess.t0; return { id: "cut:" + sess.owner + ":" + (t0 + i), matchId: sess.owner, sid: sess.id, from, to, t0: st0, t1: ts[to], sec: Math.max(1, Math.round((ts[to] - st0) / 1000)), at: mk.t, name: i ? "Exemplo · bloqueio" : "Exemplo · ataque" }; });
-  S.set("va_cuts", [...S.get("va_cuts", []), ...cuts]);
-  A.ui.demoBusy = false; closeSheet();
-  toast("Vídeo de exemplo pronto em Gravações", "good", 3500);
-  A.ui.vtab = "grav"; go("videos");
+  if (A.ui.demoBusy) return; A.ui.demoBusy = true;
+  toast("Pondo o vídeo de exemplo…", "", 3000);
+  try {
+    const res = await fetch("demo/exemplo.mp4"); if (!res.ok) throw new Error("net");
+    const buf = await res.arrayBuffer(); const frags = demoSplit(buf);
+    if (!frags.length) throw new Error("fmt");
+    const dur = 60; const t0 = Date.now() - dur * 1000; // como uma gravação que acabou agora
+    const sess = { id: "s" + Date.now(), owner: "qdemo" + Date.now(), set: 0, t0, ts: [], mime: "video/mp4", w: 960, h: 540, fps: 30, name: "Vídeo de exemplo", demo: true, rallies: [], marks: [], bytes: buf.byteLength };
+    // pedaço 0 = só o cabeçalho (o app junta ele na frente de qualquer trecho); depois, 1 pedaço por fragmento
+    const put = (n, t, part) => { sess.ts.push(t); return VDB.put({ id: "ch:" + sess.id + ":" + String(n).padStart(6, "0"), kind: "ch", sid: sess.id, n, t, blob: new Blob([part], { type: "video/mp4" }) }); };
+    await put(0, t0, buf.slice(0, frags[0].a));
+    for (let k = 0; k < frags.length; k++) {
+      const f = frags[k]; const next = frags[k + 1]?.start;
+      await put(k + 1, t0 + Math.round((next ?? dur) * 1000), buf.slice(f.a, f.b));
+    }
+    sess.t1 = sess.ts.at(-1);
+    sess.rallies = DEMO_PTS.map(([s, side, us, them]) => ({ t: t0 + s * 1000, side, us, them, set: 0, gn: 0 }));
+    // dois trechos já marcados, como os botões de 30 s / 60 s durante o jogo
+    const marks = [[28, "Exemplo · ataque"], [46, "Exemplo · bloqueio"]];
+    const cuts = marks.map(([s, name], i) => {
+      const mt = t0 + s * 1000; sess.marks.push({ t: mt, sec: 10, how: "demo" });
+      let from = sess.ts.findIndex((t) => t > mt - 10000); if (from < 0) from = 0;
+      let to = sess.ts.findIndex((t) => t >= mt); if (to < 0) to = sess.ts.length - 1;
+      const st0 = from ? sess.ts[from - 1] : t0;
+      return { id: "cut:" + sess.owner + ":" + i, matchId: sess.owner, sid: sess.id, from, to, t0: st0, t1: sess.ts[to], sec: Math.max(1, Math.round((sess.ts[to] - st0) / 1000)), at: mt, name };
+    });
+    S.set("va_sess", [...S.get("va_sess", []), sess]);
+    S.set("va_cuts", [...S.get("va_cuts", []), ...cuts]);
+    toast("Vídeo de exemplo em Gravações", "good", 3000);
+    A.ui.vtab = "grav"; go("videos");
+  } catch (err) {
+    toast(err?.message === "net" || err instanceof TypeError ? "Sem internet: o vídeo de exemplo precisa ser baixado (4 MB)" : err?.name === "QuotaExceededError" ? "Sem espaço no celular" : "Não deu para pôr o vídeo de exemplo", "bad", 4000);
+  } finally { A.ui.demoBusy = false; }
 };
