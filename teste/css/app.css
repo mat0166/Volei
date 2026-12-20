@@ -342,3 +342,12 @@ body[data-route=editor]{overflow:hidden;-webkit-user-select:none;user-select:non
   .ve,.ve.tool{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;column-gap:10px}
   .ve-top{grid-column:1/-1}.ve-stage{grid-row:2/4;grid-column:1}.ve-ctrl{grid-row:4;grid-column:1}.ve-list{grid-row:2;grid-column:2}.ve-panel{grid-row:3;grid-column:2}.ve-bar{grid-row:4/6;grid-column:2}
 }
+/* caixinhas sempre à vista nas abas Ralis e Trechos */
+.rselrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rchipw,.cutw{position:relative;display:grid}
+.rchipw .rchip{padding-right:40px;min-height:52px}
+.ckb.rck,.ckb.cck{position:absolute;top:0;right:0;width:40px;height:100%;max-height:52px;border:0;border-radius:0 9px 9px 0;background:transparent;display:grid;place-items:center;font-size:0}
+.ckb.rck::before,.ckb.cck::before{content:"";width:22px;height:22px;border-radius:6px;border:2px solid var(--mute);box-sizing:border-box}
+.ckb.rck.on::before,.ckb.cck.on::before{background:var(--ball) center/14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314213F' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E");border-color:var(--ball)}
+.cutw .cutchip{padding-right:44px;width:100%;box-sizing:border-box}
+.cutw:has(.cck.on) .cutchip{border-color:var(--ball);background:#2A2A1A}

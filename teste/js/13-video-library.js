@@ -49,8 +49,10 @@ function rallyRange(m, st, r) {
 }
 const cutWhen = (c, short) => { if (c.vpos != null) return short ? mmss(c.vpos * 1000) : `no minuto ${mmss(c.vpos * 1000)} do vídeo da câmera`; const s = c.sid && sessOf(c.sid); return s && c.at ? (short ? mmss(c.at - s.t0) : `no minuto ${mmss(c.at - s.t0)} do vídeo`) : new Date(c.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
 const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
-function cutChip(c) {
+/* split = caixinha separada: tocar no trecho abre, tocar na caixinha marca */
+function cutChip(c, split) {
   const sel = SEL.on(), on = sel && SEL.has("c", c.id);
+  if (split) return `<div class="cutw">${cutChip({ ...c }, false).replace(/data-a="selCut"/, 'data-a="openCut"').replace(/<span class="ckb[^"]*">[^<]*<\/span>/, "")}${sel ? `<button class="ckb cck ${on ? "on" : ""}" data-a="selCut" data-i="${esc(c.id)}" aria-label="${on ? "Desmarcar" : "Marcar"} trecho">${on ? "✓" : ""}</button>` : ""}</div>`;
   return `<button class="cutchip ${on ? "picked" : ""}" data-a="${sel ? "selCut" : "openCut"}" data-i="${esc(c.id)}" data-lp="c">${sel ? `<span class="ckb ${on ? "on" : ""}">${on ? "✓" : ""}</span>` : ""}<span class="cc-t">${ic("play")}${cutWhen(c, true)}</span><span class="cc-d">${c.sec} s${c.sent ? " · enviado" : c.dl ? " · baixado" : ""}</span>${c.name || c.who ? `<span class="cc-n">${esc(c.name || c.who)}${c.name && c.who ? ` · ${esc(c.who)}` : ""}</span>` : ""}</button>`;
 }
 function sessDay(t) { const d = new Date(t), n = new Date(); const same = d.toDateString() === n.toDateString(); const y = new Date(n - 864e5).toDateString() === d.toDateString(); return (same ? "Hoje" : y ? "Ontem" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })) + " · " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); }

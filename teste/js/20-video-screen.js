@@ -123,16 +123,16 @@ function rallyGroupsHTML(pts, o) {
   if (!pts.length) return `<p class="small mute">Os ralis aparecem aqui quando alguém marca os pontos no Placar telão enquanto grava.</p>`;
   const groups = []; for (const p of pts) { const k = p.gn + ":" + p.set; let g = groups.find((x) => x.k === k); if (!g) groups.push((g = { k, gn: p.gn, set: p.set, items: [] })); g.items.push(p); }
   const multi = new Set(pts.map((p) => p.gn)).size > 1; const sel = o.sel;
-  return `${sel ? `<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-a="${o.allA}" data-v="all" ${o.attr}>Todos</button><button class="btn sm" data-a="${o.allA}" data-v="us" ${o.attr}>Só pontos nossos</button><button class="btn sm ghost" data-a="${o.allA}" data-v="none" ${o.attr}>Limpar</button></div>
-      <div class="rselbar"><span class="grow"><b>${sel.length}</b> ${sel.length === 1 ? "rali" : "ralis"}</span><button class="btn sm pri" data-a="${o.makeA}" ${o.attr} ${sel.length ? "" : "disabled"}>${ic("film")} Montar vídeo</button></div>` : ""}
+  return `${sel ? `<div class="row rselrow"><button class="btn sm" data-a="${o.allA}" data-v="all" ${o.attr}>Todos</button><button class="btn sm" data-a="${o.allA}" data-v="us" ${o.attr}>Só pontos nossos</button><button class="btn sm ghost" data-a="${o.allA}" data-v="none" ${o.attr}>Limpar</button></div>
+      <div class="rselbar"><span class="grow">${sel.length ? `<b>${sel.length}</b> ${sel.length === 1 ? "rali marcado" : "ralis marcados"}` : `<span class="small mute">Marque as caixinhas dos ralis que quer no vídeo</span>`}</span><button class="btn sm pri" data-a="${o.makeA}" ${o.attr} ${sel.length ? "" : "disabled"}>${ic("film")} Montar vídeo</button></div>` : ""}
     ${groups.map((g) => `<div class="vgrp"><div class="row" style="align-items:center"><b class="grow">${multi ? `Jogo ${g.gn + 1} · ` : ""}Set ${g.set + 1} <span class="small mute">· ${g.items.length} ${g.items.length === 1 ? "rali" : "ralis"}</span></b><button class="btn sm ghost" data-a="vJump" data-t="${g.items[0].start}" aria-label="Ir para o começo">${ic("play")}</button></div>
-      <div class="rgrid">${g.items.map((p) => { const on = sel?.includes(p.i); return `<button class="rchip ${p.side} ${on ? "on" : ""}" data-a="${sel ? o.togA : o.tapA}" data-n="${p.i}" ${o.attr}>${sel ? `<span class="ckb ${on ? "on" : ""}">${on ? "✓" : ""}</span>` : ""}<b>${p.us}×${p.them}</b><span>${p.side === "us" ? "nosso" : "deles"}${p.saved ? " · ✓" : ""}</span></button>`; }).join("")}</div></div>`).join("")}`;
+      <div class="rgrid">${g.items.map((p) => { const on = sel?.includes(p.i); return `<div class="rchipw"><button class="rchip ${p.side} ${on ? "on" : ""}" data-a="${o.tapA}" data-n="${p.i}" ${o.attr}><b>${p.us}×${p.them}</b><span>${p.side === "us" ? "nosso" : "deles"}${p.saved ? " · ✓" : ""}</span></button>${sel ? `<button class="ckb rck ${on ? "on" : ""}" data-a="${o.togA}" data-n="${p.i}" ${o.attr} aria-label="${on ? "Desmarcar" : "Marcar"} rali">${on ? "✓" : ""}</button>` : ""}</div>`; }).join("")}</div></div>`).join("")}`;
 }
 function trechosHTML(cuts) {
-  const sel = SEL.on();
-  return `<div class="row" style="align-items:center"><span class="small mute grow">${cuts.length ? "Toque para ajustar, dizer de quem é ou enviar." : ""}</span>${cuts.length ? `<button class="btn sm ${sel ? "pri" : ""}" data-a="selToggle">${sel ? "Cancelar" : "Selecionar"}</button>` : ""}</div>
-    ${sel ? `<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-a="selAllCuts">Todos</button><button class="btn sm ghost" data-a="selClear">Limpar</button></div>` : ""}
-    ${cuts.length ? `<div class="cutgrid">${cuts.map(cutChip).join("")}</div>` : `<p class="small mute">Nenhum trecho ainda. Use <b>Marcar início / Marcar fim</b> enquanto assiste, ou guarde um rali.</p>`}`;
+  const st = SEL.st(); if (cuts.length && !st.on) st.on = true; // caixinhas sempre à vista nesta aba
+  const n = SEL.ids("c").length;
+  return `${cuts.length ? `<div class="row rselrow"><span class="small mute grow">Toque no trecho para ver. Marque a caixinha para montar ou enviar.</span><button class="btn sm" data-a="selAllCuts">Todos</button>${n ? `<button class="btn sm ghost" data-a="selClear">Limpar</button>` : ""}</div>` : ""}
+    ${cuts.length ? `<div class="cutgrid">${cuts.map((c) => cutChip(c, true)).join("")}</div>` : `<p class="small mute">Nenhum trecho ainda. Use <b>Marcar início / Marcar fim</b> enquanto assiste, ou guarde um rali.</p>`}`;
 }
 
 /* ---------- tela de um vídeo (gravação do app ou recebido) ---------- */
@@ -146,7 +146,8 @@ VIEWS.video = {
     const pts = (s.rallies || []).map((r, i) => ({ i, pos: (r.t - s.t0) / 1000, start: Math.max(0, (rallyWin(s, i)[0] - s.t0) / 1000), side: r.side, us: r.us, them: r.them, set: r.set, gn: r.gn || 0, saved: saved.has(s.id + ":" + i) }));
     const segs = cuts.map((c) => ({ a: (c.t0 - s.t0) / 1000, b: (c.t1 - s.t0) / 1000 }));
     const sub = A.ui.vsub || (pts.length ? "ra" : "tr");
-    const sel = A.ui.rsel?.sid === s.id ? A.ui.rsel.set : null;
+    if (A.ui.rsel?.sid !== s.id) A.ui.rsel = { sid: s.id, set: [] };
+    const sel = A.ui.rsel.set;
     return `<main class="page vpage">
       <div class="top"><button class="back" data-a="vBack" aria-label="Voltar">${ic("back")}</button><button class="vtitle" data-a="renSess" data-i="${s.id}"><b>${s.name ? esc(s.name) : sessDay(s.t0)} ${ic("edit", "tin")}</b><span class="small mute">${s.from ? "de " + esc(s.from) + " · " : ""}${s.name ? sessDay(s.t0) + " · " : ""}${mmss(dur * 1000)}</span></button><button class="back" data-a="vMenu" aria-label="Mais opções">${ic("menu")}</button></div>
       <div class="stack" style="gap:10px">
@@ -154,7 +155,7 @@ VIEWS.video = {
         ${vTimeline(dur, pts, segs)}
         ${vMarkUI(dur)}
         <div class="row"><button class="btn pri grow" data-a="vEditWhole" data-i="${s.id}">${ic("cut")} Editar o vídeo</button><button class="btn" data-a="sendSess" data-i="${s.id}">${ic("share")} Enviar</button></div>
-        <div class="vsubs"><button class="${sub === "ra" ? "on" : ""}" data-a="vSub" data-v="ra">Ralis · ${pts.length}</button><button class="${sub === "tr" ? "on" : ""}" data-a="vSub" data-v="tr">Trechos · ${cuts.length}</button>${sub === "ra" && pts.length ? `<button class="vselb ${sel ? "on" : ""}" data-a="rselToggle" data-i="${s.id}">${sel ? "Cancelar" : "Selecionar"}</button>` : ""}</div>
+        <div class="vsubs"><button class="${sub === "ra" ? "on" : ""}" data-a="vSub" data-v="ra">Ralis · ${pts.length}</button><button class="${sub === "tr" ? "on" : ""}" data-a="vSub" data-v="tr">Trechos · ${cuts.length}</button></div>
         <div class="stack" style="gap:10px">${sub === "ra" ? rallyGroupsHTML(pts, { sel, attr: `data-i="${s.id}"`, allA: "rselAll", makeA: "rselMake", togA: "rselTog", tapA: "playRally" }) : trechosHTML(cuts)}</div>
         ${sub === "ra" && pts.length ? `<div class="stack" style="gap:6px"><span class="small mute">Tamanho padrão do rali: começa quantos segundos antes do ponto?</span><div class="seg vqseg">${[15, 25, 35].map((v) => `<button class="${rallyPre() === v ? "on" : ""}" data-a="rallyPre" data-v="${v}">${v} s</button>`).join("")}</div></div>` : ""}
       </div>${SEL.bar()}</main>`;
@@ -212,7 +213,8 @@ VIEWS.camera = {
     const pts = g && rec.conf ? g.pts.map((p, i) => ({ i, pos: CAMX.pos(rec, p.t), start: camWin(rec, g, i)[0], side: p.side, us: p.us, them: p.them, set: p.set, gn: 0, saved: saved.has(i) })).filter((p, i) => { const w = camWin(rec, g, i); return w[1] > w[0]; }) : [];
     const segs = cuts.map((c) => ({ a: c.vpos, b: c.vpos + c.sec }));
     const sub = A.ui.vsub || (pts.length ? "ra" : "tr");
-    const csel = A.ui.csel?.id === rec.id ? A.ui.csel.set : null;
+    if (A.ui.csel?.id !== rec.id) A.ui.csel = { id: rec.id, set: [] };
+    const csel = A.ui.csel.set;
     let sync = "";
     const games = QLOG.all().filter((x) => x.pts.length).slice(-8).reverse();
     if (hasFile && !g) sync = `<div class="card stack"><b>Separar em ralis</b><p class="small mute" style="margin:0">${games.length ? "Não achei um placar do telão no mesmo horário deste vídeo. Se algum destes for o jogo, escolha:" : "Para separar os ralis sozinho, alguém marca os pontos no Placar telão enquanto a câmera grava."}</p>
@@ -227,7 +229,7 @@ VIEWS.camera = {
           ${vTimeline(dur, pts, segs)}${sync}${rec.conf || !g ? vMarkUI(dur) : ""}`
         : `<div class="card stack"><b>O vídeo inteiro fica na galeria</b><p class="small mute" style="margin:0">Para ver o jogo, os ralis e marcar trechos novos, abra o arquivo de novo. Os trechos já guardados estão aqui embaixo.</p><button class="btn pri" data-a="camReopen" data-i="${esc(rec.id)}">${ic("video")} Abrir ${esc(rec.name)}</button></div>`}
         ${hasFile && g && rec.conf ? `<div class="row"><span class="small mute grow">Placar: ${esc(g.a || "Nós")} × ${esc(g.b || "Eles")}</span><button class="btn sm ghost" data-a="camResync">Reajustar horário</button></div>` : ""}
-        <div class="vsubs"><button class="${sub === "ra" ? "on" : ""}" data-a="vSub" data-v="ra">Ralis · ${pts.length}</button><button class="${sub === "tr" ? "on" : ""}" data-a="vSub" data-v="tr">Trechos · ${cuts.length}</button>${sub === "ra" && pts.length && hasFile ? `<button class="vselb ${csel ? "on" : ""}" data-a="cselToggle">${csel ? "Cancelar" : "Selecionar"}</button>` : ""}</div>
+        <div class="vsubs"><button class="${sub === "ra" ? "on" : ""}" data-a="vSub" data-v="ra">Ralis · ${pts.length}</button><button class="${sub === "tr" ? "on" : ""}" data-a="vSub" data-v="tr">Trechos · ${cuts.length}</button></div>
         <div class="stack" style="gap:10px">${sub === "ra" ? (hasFile ? rallyGroupsHTML(pts, { sel: csel, attr: "", allA: "cselAll", makeA: "cselMake", togA: "cselTog", tapA: "camRally" }) : `<p class="small mute">Abra o vídeo para ver os ralis.</p>`) : trechosHTML(cuts)}</div>
         ${sub === "ra" && pts.length ? `<div class="stack" style="gap:6px"><span class="small mute">Tamanho padrão do rali: começa quantos segundos antes do ponto?</span><div class="seg vqseg">${[15, 25, 35].map((v) => `<button class="${camRallyPre() === v ? "on" : ""}" data-a="rallyPre" data-v="${v}">${v} s</button>`).join("")}</div></div>` : ""}
       </div>${SEL.bar()}</main>`;
