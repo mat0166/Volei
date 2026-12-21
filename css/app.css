@@ -224,7 +224,8 @@ body[data-route=placar] input,body[data-route=jogo] input,body[data-route=truco]
 .vthumb.cam{background:#2a2350}
 .vthumb .vpi{width:22px;height:22px;color:#fff;opacity:.85;fill:currentColor;stroke:none}
 .vthumb .du{position:absolute;right:4px;bottom:3px;font-size:11px;font-weight:700;background:rgba(10,23,51,.85);border-radius:5px;padding:0 5px;color:#fff}
-.vthumb .ckb{position:absolute;top:5px;left:5px;background:rgba(10,23,51,.6)}
+.vthumb .ckb{position:absolute;top:5px;left:5px;background:rgba(10,23,51,.6)}.vthumb .ckb.on{background:var(--ball);border-color:var(--ball)}
+.sweepbar .meter{flex:1 1 100%}.sweepbar .grow{display:flex;align-items:center;gap:6px}.sweepbar svg{width:18px;height:18px}
 .vci{display:grid;gap:2px;flex:1;min-width:0}.vci b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vbd{display:flex;gap:4px;flex-wrap:wrap}.vbd i{font-style:normal;font-size:11px;font-weight:700;background:var(--arena3);border-radius:6px;padding:1px 6px;color:#C9D3EA}.vbd i.ok{background:rgba(23,196,124,.18);color:var(--us)}
 .vchev{transform:scaleX(-1);color:var(--mute);display:flex}

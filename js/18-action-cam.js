@@ -265,5 +265,5 @@ ACT.cselMake = async () => {
     if (!c) { const [a, b] = camWin(rec, g, i); const p = g.pts[i]; c = await camSave(a, b, { rally: i, name: `Rali ${p.us}×${p.them} · set ${p.set + 1}` }); }
     if (c) ids.push(c.id);
   }
-  A.ui.csel = null; if (ids.length) edStart(ids, `Ralis · ${rec.name.replace(/\.mp4$/i, "")}`);
+  A.ui.csel = null; if (ids.length) edCombo(ids, `Ralis · ${rec.name.replace(/\.mp4$/i, "")}`);
 };
