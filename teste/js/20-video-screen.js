@@ -46,8 +46,8 @@ const sessDur = (s) => Math.max(0, ((s.t1 || s.ts?.at(-1) || s.t0) - s.t0) / 100
 const qName = (s) => (s.h ? (Math.max(s.w, s.h) >= 3800 ? "4K" : Math.min(s.w, s.h) >= 1000 ? "Full HD" : "HD") : "");
 function vidCards(list) {
   const cuts = visCuts();
-  return list.filter((s) => !s.trimmed && !SEL.pendingS(s.id)).sort((a, b) => b.t0 - a.t0).map((s) => {
-    const mine = cuts.filter((c) => c.sid === s.id && !SEL.pendingC(c.id)); const nr = (s.rallies || []).length;
+  return list.filter((s) => !s.trimmed).sort((a, b) => b.t0 - a.t0).map((s) => {
+    const mine = cuts.filter((c) => c.sid === s.id); const nr = (s.rallies || []).length;
     const key = [s.name || "", ...mine.map((c) => c.name || "")].join(" ").toLowerCase();
     const sel = SEL.on(), on = sel && SEL.has("s", s.id); const q = qName(s);
     return `<button class="vcard ${on ? "picked" : ""}" data-a="${sel ? "selSess" : "openVid"}" data-i="${s.id}" data-key="${esc(key)}" data-lp="s">
@@ -122,9 +122,9 @@ ACT.vJump = (d) => { const v = vPlayer(); if (!v) return; v.currentTime = Math.m
 function rallyGroupsHTML(pts, o) {
   if (!pts.length) return `<p class="small mute">Os ralis aparecem aqui quando alguém marca os pontos no Placar telão enquanto grava.</p>`;
   const groups = []; for (const p of pts) { const k = p.gn + ":" + p.set; let g = groups.find((x) => x.k === k); if (!g) groups.push((g = { k, gn: p.gn, set: p.set, items: [] })); g.items.push(p); }
-  const multi = new Set(pts.map((p) => p.gn)).size > 1; const sel = o.sel;
+  const multi = new Set(pts.map((p) => p.gn)).size > 1; const sel = o.sel; const nc = SEL.ids("c").length;
   return `${sel ? `<div class="row rselrow"><button class="btn sm" data-a="${o.allA}" data-v="all" ${o.attr}>Todos</button><button class="btn sm" data-a="${o.allA}" data-v="us" ${o.attr}>Só pontos nossos</button><button class="btn sm ghost" data-a="${o.allA}" data-v="none" ${o.attr}>Limpar</button></div>
-      <div class="rselbar"><span class="grow">${sel.length ? `<b>${sel.length}</b> ${sel.length === 1 ? "rali marcado" : "ralis marcados"}` : `<span class="small mute">Marque as caixinhas dos ralis que quer no vídeo</span>`}</span><button class="btn sm pri" data-a="${o.makeA}" ${o.attr} ${sel.length ? "" : "disabled"}>${ic("film")} Montar vídeo</button></div>` : ""}
+      <div class="rselbar"><span class="grow">${sel.length || nc ? `<b>${sel.length}</b> ${sel.length === 1 ? "rali" : "ralis"}${nc ? ` + <b>${nc}</b> ${nc === 1 ? "trecho" : "trechos"}` : ""} ${sel.length + nc === 1 ? "marcado" : "marcados"}` : `<span class="small mute">Marque as caixinhas dos ralis que quer no vídeo</span>`}</span><button class="btn sm pri" data-a="${sel.length ? o.makeA : "selEdit"}" ${o.attr} ${sel.length || nc ? "" : "disabled"}>${ic("film")} Montar vídeo</button></div>` : ""}
     ${groups.map((g) => `<div class="vgrp"><div class="row" style="align-items:center"><b class="grow">${multi ? `Jogo ${g.gn + 1} · ` : ""}Set ${g.set + 1} <span class="small mute">· ${g.items.length} ${g.items.length === 1 ? "rali" : "ralis"}</span></b><button class="btn sm ghost" data-a="vJump" data-t="${g.items[0].start}" aria-label="Ir para o começo">${ic("play")}</button></div>
       <div class="rgrid">${g.items.map((p) => { const on = sel?.includes(p.i); return `<div class="rchipw"><button class="rchip ${p.side} ${on ? "on" : ""}" data-a="${o.tapA}" data-n="${p.i}" ${o.attr}><b>${p.us}×${p.them}</b><span>${p.side === "us" ? "nosso" : "deles"}${p.saved ? " · ✓" : ""}</span></button>${sel ? `<button class="ckb rck ${on ? "on" : ""}" data-a="${o.togA}" data-n="${p.i}" ${o.attr} aria-label="${on ? "Desmarcar" : "Marcar"} rali">${on ? "✓" : ""}</button>` : ""}</div>`; }).join("")}</div></div>`).join("")}`;
 }
@@ -141,7 +141,7 @@ VIEWS.video = {
     vKeep("#vV");
     const s = sessOf(A.ui.vid);
     if (!s || s.trimmed) { setTimeout(() => { A.ui.vtab = "grav"; go("videos"); }, 0); return `<main class="page"></main>`; }
-    const dur = sessDur(s); const cuts = visCuts().filter((c) => c.sid === s.id && !SEL.pendingC(c.id)).sort((a, b) => a.t0 - b.t0);
+    const dur = sessDur(s); const cuts = visCuts().filter((c) => c.sid === s.id).sort((a, b) => a.t0 - b.t0);
     const saved = new Set(cuts.map((c) => c.rallyOf).filter(Boolean));
     const pts = (s.rallies || []).map((r, i) => ({ i, pos: (r.t - s.t0) / 1000, start: Math.max(0, (rallyWin(s, i)[0] - s.t0) / 1000), side: r.side, us: r.us, them: r.them, set: r.set, gn: r.gn || 0, saved: saved.has(s.id + ":" + i) }));
     const segs = cuts.map((c) => ({ a: (c.t0 - s.t0) / 1000, b: (c.t1 - s.t0) / 1000 }));
@@ -170,7 +170,7 @@ VIEWS.video = {
   },
 };
 ACT.vBack = () => { A.ui.mk = null; A.ui.rsel = null; if (SEL.on()) { const st = SEL.st(); st.on = false; st.s = {}; st.c = {}; } A.ui.vtab = "grav"; go("videos"); };
-ACT.vSub = (d) => { A.ui.vsub = d.v; A.ui.rsel = null; if (SEL.on() && d.v !== "tr") { const st = SEL.st(); st.on = false; st.s = {}; st.c = {}; } rerender(); };
+ACT.vSub = (d) => { A.ui.vsub = d.v; rerender(); }; // trocar de aba não desmarca nada: ralis e trechos podem ficar marcados juntos
 ACT.vMenu = () => {
   const s = sessOf(A.ui.vid); if (!s) return; const has = visCuts().some((c) => c.sid === s.id);
   sheet(`<h3>${s.name ? esc(s.name) : sessDay(s.t0)}</h3><div class="vmenu">
@@ -208,7 +208,7 @@ VIEWS.camera = {
     if (!rec) return `<main class="page">${back}<div class="empty">Escolha o vídeo da câmera na galeria.<br><br><button class="btn pri" data-a="camOpen">${ic("video")} Abrir vídeo da câmera</button></div></main>`;
     const hasFile = CAMX.file && CAMX.file.size === rec.size && CAMX.X;
     const g = CAMX.game(rec); const dur = rec.dur;
-    const cuts = visCuts().filter((c) => c.ext === rec.id && !SEL.pendingC(c.id)).sort((a, b) => a.vpos - b.vpos);
+    const cuts = visCuts().filter((c) => c.ext === rec.id).sort((a, b) => a.vpos - b.vpos);
     const saved = new Set(cuts.map((c) => c.rally));
     const pts = g && rec.conf ? g.pts.map((p, i) => ({ i, pos: CAMX.pos(rec, p.t), start: camWin(rec, g, i)[0], side: p.side, us: p.us, them: p.them, set: p.set, gn: 0, saved: saved.has(i) })).filter((p, i) => { const w = camWin(rec, g, i); return w[1] > w[0]; }) : [];
     const segs = cuts.map((c) => ({ a: c.vpos, b: c.vpos + c.sec }));

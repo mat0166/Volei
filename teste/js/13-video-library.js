@@ -18,17 +18,45 @@ async function downloadSession(sid) {
   const when = new Date(s.t0); const tag = `${when.toISOString().slice(0, 10)}-${String(when.getHours()).padStart(2, "0")}h${String(when.getMinutes()).padStart(2, "0")}`;
   await saveFile(`${slug(s.name || m?.title || "gravacao")}-completo-${tag}.${extOf(b.type)}`, b, b.type);
 }
-/* apaga o vídeo completo do app, mantendo só os pedaços usados nos cortes */
 /* Libera espaço de uma gravação cujo vídeo completo foi apagado: mantém só os pedaços dos trechos que ainda existem.
-   Sem nenhum trecho, apaga a gravação inteira. */
-async function sweepSession(sid) {
-  const s = sessOf(sid); if (!s?.trimmed) return;
+   Sem nenhum trecho, apaga a gravação inteira. A lista do que falta limpar fica salva (va_sweep):
+   se a página for fechada ou atualizada no meio, a limpeza continua quando o app abrir de novo. */
+const SWEEP = { done: 0, total: 0, f: 0 };
+let sweepRun = null;
+function sweepSession(sid) {
+  const s = sid && sessOf(sid); if (s && !s.trimmed) sid = null; // vídeo completo ainda guardado: nada a limpar
+  if (sid) S.set("va_sweep", [...new Set([...S.get("va_sweep", []), sid])]);
+  if (!sweepRun && S.get("va_sweep", []).length) sweepRun = sweepLoop().finally(() => { sweepRun = null; if (S.get("va_sweep", []).length) sweepSession(); });
+  return sweepRun || Promise.resolve();
+}
+async function sweepLoop() {
+  SWEEP.done = 0; SWEEP.f = 0; SWEEP.total = S.get("va_sweep", []).length;
+  try {
+    for (;;) {
+      const q = S.get("va_sweep", []); if (!q.length) break;
+      SWEEP.total = Math.max(SWEEP.total, SWEEP.done + q.length); SWEEP.f = 0; sweepUI();
+      const sid = q[0];
+      try { await sweepOne(sid); } catch {}
+      S.set("va_sweep", S.get("va_sweep", []).filter((x) => x !== sid));
+      SWEEP.done++; SWEEP.f = 0; sweepUI();
+    }
+  } finally { SWEEP.total = 0; sweepUI(); }
+}
+async function sweepOne(sid) {
+  const s = sessOf(sid); if (s && !s.trimmed) return;
   const cuts = S.get("va_cuts", []).filter((x) => x.sid === sid);
-  const keep = new Set(cuts.length ? [0] : []);
+  if (!cuts.length) { await VDB.delPrefix("ch:" + sid); await VDB.del("th:" + sid).catch(() => {}); S.set("va_sess", S.get("va_sess", []).filter((x) => x.id !== sid)); return; }
+  const keep = new Set([0]);
   for (const c of cuts) for (let n = c.from; n <= c.to; n++) keep.add(n);
-  const cs = await VDB.list("ch:" + sid);
-  for (const c of cs) if (!keep.has(c.n)) await VDB.del(c.id).catch(() => {});
-  if (!cuts.length) S.set("va_sess", S.get("va_sess", []).filter((x) => x.id !== sid));
+  const del = (await VDB.keys("ch:" + sid)).filter((k) => !keep.has(+String(k).slice(String(k).lastIndexOf(":") + 1)));
+  for (let i = 0; i < del.length; i += 40) { await VDB.delMany(del.slice(i, i + 40)); SWEEP.f = Math.min(1, (i + 40) / del.length); sweepUI(); }
+}
+/* barra de progresso da limpeza: atualiza só a barra; no fim redesenha a tela */
+function sweepUI() {
+  const els = document.querySelectorAll(".sweepbar");
+  if (!SWEEP.total) { if (els.length) { toast("Apagado", "good"); rerender(); } return; }
+  const pct = Math.round(((SWEEP.done + SWEEP.f) / SWEEP.total) * 100);
+  els.forEach((el) => { el.querySelector(".meter i").style.width = Math.max(4, pct) + "%"; el.querySelector(".swp").textContent = pct + "%"; });
 }
 async function trimSession(sid) {
   S.set("va_sess", S.get("va_sess", []).map((x) => (x.id === sid ? { ...x, trimmed: true } : x)));
@@ -58,8 +86,8 @@ function cutChip(c, split) {
 function sessDay(t) { const d = new Date(t), n = new Date(); const same = d.toDateString() === n.toDateString(); const y = new Date(n - 864e5).toDateString() === d.toDateString(); return (same ? "Hoje" : y ? "Ontem" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })) + " · " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); }
 function sessRows(list) {
   const cuts = S.get("va_cuts", []);
-  return list.filter((s) => !s.trimmed && !SEL.pendingS(s.id)).sort((a, b) => b.t0 - a.t0).map((s) => {
-    const mine = cuts.filter((c) => c.sid === s.id && !SEL.pendingC(c.id)).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
+  return list.filter((s) => !s.trimmed).sort((a, b) => b.t0 - a.t0).map((s) => {
+    const mine = cuts.filter((c) => c.sid === s.id).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
     const mins = Math.max(1, Math.round(((s.t1 || s.ts?.at(-1) || s.t0) - s.t0) / 60000));
     const q = s.h ? (Math.max(s.w, s.h) >= 3800 ? "4K" : Math.min(s.w, s.h) >= 1000 ? "Full HD" : "HD") : "";
     const key = [s.name || "", ...mine.map((c) => c.name || "")].join(" ").toLowerCase();
@@ -76,7 +104,7 @@ function sessRows(list) {
 /* trechos cujo vídeo completo já foi apagado continuam acessíveis */
 function orphanCuts(filter) {
   const live = new Set(S.get("va_sess", []).filter((x) => !x.trimmed).map((x) => x.id));
-  const list = visCuts().filter((c) => filter(c) && !(c.sid && live.has(c.sid)) && !SEL.pendingC(c.id)).sort((a, b) => b.t0 - a.t0);
+  const list = visCuts().filter((c) => filter(c) && !(c.sid && live.has(c.sid))).sort((a, b) => b.t0 - a.t0);
   return list.length ? `<div class="card stack"><b>Trechos guardados</b><p class="small mute">O vídeo completo destes trechos já foi apagado do app.</p><div class="row" style="flex-wrap:wrap;gap:6px">${list.map((c) => (c.sid ? `<div class="cutgrid">${cutChip(c)}</div>` : `<span class="row" style="gap:6px"><button class="btn sm" data-a="playCut" data-i="${esc(c.id)}">${ic("play")} ${c.sec} s</button><button class="btn sm" data-a="dlCut" data-i="${esc(c.id)}" aria-label="Baixar">${ic("down")}</button><button class="btn sm ghost" data-a="delCut" data-i="${esc(c.id)}" aria-label="Apagar">${ic("trash")}</button></span>`)).join("")}</div></div>` : "";
 }
 async function playSessAt(sid, sec, endSec) {
@@ -127,7 +155,7 @@ function rallyCutFor(s, i) {
 ACT.rselMake = (d) => {
   const r = A.ui.rsel; const s = sessOf(d.i); if (!r || !s || !r.set.length) return;
   const ids = r.set.slice().sort((a, b) => a - b).map((i) => rallyCutFor(s, i).id);
-  A.ui.rsel = null; edStart(ids, `Ralis · ${s.name || sessDay(s.t0)}`);
+  A.ui.rsel = null; edCombo(ids, `Ralis · ${s.name || sessDay(s.t0)}`);
 };
 /* ---------- rali: abre com começo e fim ajustáveis, depois guarda como trecho ou baixa ---------- */
 function rangeSheet(o) {
@@ -327,8 +355,6 @@ const SEL = {
   tog(k, id) { const o = SEL.st()[k]; if (o[id]) delete o[id]; else o[id] = 1; },
   ids(k) { return Object.keys(SEL.st()[k]); },
   n() { return SEL.ids("s").length + SEL.ids("c").length; },
-  pendingS(id) { return !!A.ui.pend?.s.includes(id); },
-  pendingC(id) { return !!A.ui.pend?.c.includes(id); },
   /* estimativa do espaço que volta: pedaços que ninguém mais usa */
   frees() {
     const sel = SEL.st(), cuts = S.get("va_cuts", []); let total = 0;
@@ -347,7 +373,7 @@ const SEL = {
     return total;
   },
   bar() {
-    if (A.ui.pend) return `<div class="selbar"><span class="grow">${A.ui.pend.n} ${A.ui.pend.n === 1 ? "item apagado" : "itens apagados"}</span><button class="btn sm pri" data-a="selUndo">Desfazer</button></div>`;
+    if (SWEEP.total) { const pct = Math.round(((SWEEP.done + SWEEP.f) / SWEEP.total) * 100); return `<div class="selbar sweepbar"><span class="grow">${ic("trash")} Apagando… <b class="swp">${pct}%</b></span><div class="meter"><i style="width:${Math.max(4, pct)}%"></i></div></div>`; }
     if (!SEL.on() || !SEL.n()) return "";
     const f = SEL.frees();
     return `<div class="selbar"><span class="grow"><b>${SEL.n()}</b> ${SEL.n() === 1 ? "selecionado" : "selecionados"}${f > 0 ? ` · libera cerca de <b>${fmtMB(f)}</b>` : ""}</span><div class="selbtns">${SEL.ids("c").length ? `<button class="btn sm" data-a="selEdit">${ic("film")} Montar</button>` : ""}<button class="btn sm" data-a="selSend">${ic("share")} Enviar</button><button class="btn sm" data-a="selDl">${ic("down")} Baixar</button><button class="btn sm no" data-a="selDel">${ic("trash")} Apagar</button></div></div>`;
@@ -376,25 +402,22 @@ ACT.selDl = async () => {
   toast(`${total} ${total === 1 ? "arquivo baixado" : "arquivos baixados"} para Downloads`, "good", 2500);
   const st = SEL.st(); st.on = false; st.s = {}; st.c = {}; rerender();
 };
-/* apaga na hora para a tela e só de verdade depois de 8 s, se ninguém desfizer */
-async function selCommit() {
-  const p = A.ui.pend; if (!p) return; A.ui.pend = null; clearTimeout(p.timer);
-  S.set("va_cuts", S.get("va_cuts", []).filter((x) => !p.c.includes(x.id)));
-  for (const id of p.s) await trimSession(id);
-  for (const sid of p.sweep) await sweepSession(sid);
-  if (A.route === "videos") rerender();
-}
+/* apagar: some do app na hora (já fica salvo assim, mesmo se a página for atualizada);
+   os arquivos do celular são limpos em seguida, com barra de progresso */
 ACT.selDel = async () => {
-  await selCommit();
-  const st = SEL.st(); const s = SEL.ids("s"), c = SEL.ids("c"); if (!s.length && !c.length) return;
-  const sweep = [...new Set(S.get("va_cuts", []).filter((x) => c.includes(x.id) && x.sid).map((x) => x.sid))];
-  A.ui.pend = { s, c, sweep, n: s.length + c.length, timer: setTimeout(selCommit, 8000) };
-  st.on = false; st.s = {}; st.c = {}; rerender();
+  const s = SEL.ids("s"), c = SEL.ids("c"); const n = s.length + c.length; if (!n) return;
+  if (!(await ask(`Apagar ${n === 1 ? "o item marcado" : `os ${n} itens marcados`}?`, "Não dá para desfazer.", "Apagar", true))) return;
+  const cuts = S.get("va_cuts", []);
+  const sids = new Set([...s, ...cuts.filter((x) => c.includes(x.id) && x.sid).map((x) => x.sid)]);
+  S.set("va_cuts", cuts.filter((x) => !c.includes(x.id)));
+  S.set("va_sess", S.get("va_sess", []).map((x) => (s.includes(x.id) ? { ...x, trimmed: true } : x)));
+  S.set("va_sweep", [...new Set([...S.get("va_sweep", []), ...sids])]);
+  const st = SEL.st(); st.on = false; st.s = {}; st.c = {};
+  sweepSession(); rerender();
 };
-ACT.selUndo = () => { const p = A.ui.pend; if (!p) return; clearTimeout(p.timer); A.ui.pend = null; toast("Nada foi apagado"); rerender(); };
 /* medidor de espaço e sugestões de limpeza */
 function spaceCard() {
-  const sess = S.get("va_sess", []).filter((x) => !x.trimmed && !SEL.pendingS(x.id));
+  const sess = S.get("va_sess", []).filter((x) => !x.trimmed);
   if (!sess.length && !S.get("va_cuts", []).length && !S.get("va_edits", []).length) return "";
   const cuts = S.get("va_cuts", []);
   const grp = (list) => ({ n: list.length, b: list.reduce((a, x) => a + (x.bytes || 0), 0), ids: list.map((x) => x.id) });

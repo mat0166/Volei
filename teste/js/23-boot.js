@@ -6,6 +6,7 @@
   if (r && VIEWS[r] && !["relatorio", "lances", "video", "camera"].includes(r) && !(r === "editor" && !S.get("va_ed_draft", null))) A.route = r;
   if (A.route === "jogo" && !A.live) A.route = "inicio";
   render(true);
+  setTimeout(() => sweepSession(), 600); // termina uma exclusão que ficou pela metade (página fechada ou atualizada)
   if (fromGoogle) setTimeout(() => { if (A.ui.gResume) { const s = A.ui.gResume; A.ui.gResume = null; if (s.act) FRD.resume(s); else drvRun(s); } else toast("Login do Google cancelado ou recusado", "bad", 4000); }, 300);
   if (fromInvite) setTimeout(() => FRD.welcome(), 300);
   /* botão Voltar do celular: volta para o início do app; no início, pergunta antes de sair */
