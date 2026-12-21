@@ -383,7 +383,7 @@ ACT.selToggle = () => { const st = SEL.st(); st.on = !st.on; st.s = {}; st.c = {
 ACT.selCut = (d) => { SEL.tog("c", d.i); rerender(); };
 ACT.selSess = (d) => { SEL.tog("s", d.i); rerender(); };
 ACT.selWhole = (d) => { const st = SEL.st(); st.s[d.i] = 1; S.get("va_cuts", []).filter((c) => c.sid === d.i).forEach((c) => (st.c[c.id] = 1)); rerender(); };
-ACT.selClear = () => { const st = SEL.st(); st.s = {}; st.c = {}; rerender(); };
+ACT.vselClear = () => { const st = SEL.st(); st.s = {}; st.c = {}; rerender(); };
 ACT.selAllCuts = () => { const st = SEL.st(); document.querySelectorAll(".cutchip[data-i]").forEach((el) => (st.c[el.dataset.i] = 1)); rerender(); };
 ACT.selAllSess = () => { const st = SEL.st(); document.querySelectorAll(".sess-h[data-i], .vcard[data-a=selSess]").forEach((el) => (st.s[el.dataset.i] = 1)); rerender(); };
 async function dlCutQuiet(c) {

@@ -549,6 +549,7 @@ ACT.edMake = async () => {
 addEventListener("keydown", (ev) => {
   if (A.route !== "editor" || ev.target.closest?.("input,textarea") || $("#scrim")) return;
   const k = ev.key.toLowerCase();
+  if (A.ui.edTrim && k !== " " && k !== "escape") return; // aparando: só tocar/pausar e Esc (sair) valem
   if (k === " ") { ev.preventDefault(); ACT.edPlay(); }
   else if (k === "s" && !ev.ctrlKey) ACT.edSplit();
   else if ((k === "delete" || k === "backspace") && edSelIt()) ACT.edRemove();
