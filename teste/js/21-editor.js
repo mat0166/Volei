@@ -89,8 +89,10 @@ function edDo(fn, msg) {
   h.past.push(before); if (h.past.length > 60) h.past.shift(); h.fut = [];
   ED.save(); EP.rebuild(); edPaint(); if (msg) toast(msg, "", 1600);
 }
-ACT.edUndo = () => { const h = EH.st(); if (!h.past.length) return; h.fut.push(EH.snap()); EH.load(h.past.pop()); A.ui.edSel = null; A.ui.edTool = null; EP.rebuild(); edPaint(); toast("Desfeito", "", 1200); };
-ACT.edRedo = () => { const h = EH.st(); if (!h.fut.length) return; h.past.push(EH.snap()); EH.load(h.fut.pop()); A.ui.edSel = null; A.ui.edTool = null; EP.rebuild(); edPaint(); toast("Refeito", "", 1200); };
+/* sai do modo aparar sem aplicar (usado por ações que mudam a lista) */
+function edTrimLeave() { if (A.ui.edTrim || A.ui.edTool === "trim") ACT.edTrimCancel(); }
+ACT.edUndo = () => { const h = EH.st(); if (!h.past.length) return; edTrimLeave(); h.fut.push(EH.snap()); EH.load(h.past.pop()); A.ui.edSel = null; A.ui.edTool = null; EP.rebuild(); edPaint(); toast("Desfeito", "", 1200); };
+ACT.edRedo = () => { const h = EH.st(); if (!h.fut.length) return; edTrimLeave(); h.past.push(EH.snap()); EH.load(h.fut.pop()); A.ui.edSel = null; A.ui.edTool = null; EP.rebuild(); edPaint(); toast("Refeito", "", 1200); };
 function edReset() { A.ui.edH = null; A.ui.edSel = null; A.ui.edTool = null; A.ui.edTrim = null; EP.t = 0; EP.playing = false; EDV.clear(); }
 
 /* ------------------------------ vídeos das partes (cache) ------------------------------ */
@@ -229,7 +231,8 @@ VIEWS.editor = {
   after() {
     const e = ED.get(); if (!e) return;
     const v = $("#veV");
-    v.addEventListener("click", () => (EP.playing ? EP.pause() : EP.play()));
+    v.addEventListener("click", () => ACT.edPlay());
+    v.addEventListener("play", edPlayBtn); v.addEventListener("pause", edPlayBtn);
     v.addEventListener("error", () => { if (v.dataset.u) toast("Este celular não conseguiu mostrar esta parte", "bad"); });
     const pr = $("#veProg"); let tm = 0;
     pr.addEventListener("input", () => { if (A.ui.edTrim) return; EP.pause(); EP.t = +pr.value; edTime(); clearTimeout(tm); tm = setTimeout(() => EP.seek(EP.t), 80); });
@@ -243,6 +246,8 @@ function edPaint() {
   if (A.route !== "editor" || !$("#veList")) return;
   const e = ED.get(); const all = ED.all(); const its = ED.live(); const h = EH.st();
   if (A.ui.edSel != null && !all[A.ui.edSel]) A.ui.edSel = null;
+  // sempre tem um trecho escolhido, para as ferramentas (Aparar, Dividir…) já aparecerem
+  if (A.ui.edSel == null && all.length) { const sg = EP.seq.segs[EP.cur >= 0 ? EP.cur : EP.segAt(EP.t)]; A.ui.edSel = sg && all[sg.i] ? sg.i : 0; }
   $("#veName").textContent = e.name || "Sem nome";
   $("#veSub").textContent = `${its.length} de ${all.length} ${all.length === 1 ? "trecho" : "trechos"} · ${mmss(EP.seq.total * 1000)}${e.mute ? " · sem som" : ""}`;
   $("#veUndo").disabled = !h.past.length; $("#veExp").disabled = !its.length;
@@ -299,10 +304,15 @@ function edScrollTo(t) {
   cur?.classList.remove("playing");
   const el = list.querySelector(`.ve-row[data-i="${i}"]`); if (!el) return;
   el.classList.add("playing");
-  if (EP.playing && A.ui.edSel == null) el.scrollIntoView({ block: "nearest" });
+  // tocando, as ferramentas acompanham o trecho que está na prévia
+  if (EP.playing && !A.ui.edTool && !A.ui.edTrim && A.ui.edSel !== i) { A.ui.edSel = i; edPaintTl(); $("#veList .ve-row.on")?.scrollIntoView({ block: "nearest" }); }
 }
 function edTime() { const a = $("#veT"); if (a) a.textContent = mmss(EP.t * 1000); const b = $("#veTot"); if (b) b.textContent = mmss(EP.seq.total * 1000); }
-function edPlayBtn() { const b = $("#vePlay"); if (!b) return; b.innerHTML = ic(EP.playing ? "pause" : "play"); b.setAttribute("aria-label", EP.playing ? "Pausar" : "Ver prévia"); }
+function edPlayBtn() {
+  const v = $("#veV"); const on = A.ui.edTrim ? !!(v && !v.paused && !v.ended) : EP.playing;
+  const b = $("#vePlay"); if (b) { b.innerHTML = ic(on ? "pause" : "play"); b.setAttribute("aria-label", on ? "Pausar" : "Ver prévia"); }
+  const t = $("#veTPlay"); if (t) t.innerHTML = on && A.ui.edTrim ? `${ic("pause")} Pausar` : `${ic("play")} Ver`;
+}
 function edBadge() {
   const b = $("#veBadge"); if (!b) return;
   if (A.ui.edTrim) { b.textContent = `Aparando o trecho ${A.ui.edSel + 1}`; b.hidden = false; return; }
@@ -330,14 +340,15 @@ function edPaintTools() {
 }
 
 /* ------------------------------ ações gerais ------------------------------ */
-ACT.edPlay = () => (EP.playing ? EP.pause() : EP.play());
+/* ▶ amarelo: toca/pausa a prévia; aparando, toca/pausa o trecho que vai ficar */
+ACT.edPlay = () => (A.ui.edTrim ? edTrimToggle() : EP.playing ? EP.pause() : EP.play());
 ACT.edSel = (d) => {
   if (A.ui.edTrim) return;
   const i = +d.n; const it = ED.all()[i]; if (!it) return;
-  A.ui.edSel = A.ui.edSel === i ? null : i; A.ui.edTool = null;
+  A.ui.edSel = i; A.ui.edTool = null;
   // mostra o trecho escolhido na prévia
   const sg = EP.seq.segs.find((x) => x.it === it && !x.rp);
-  if (A.ui.edSel != null && sg) { EP.pause(); EP.seek(sg.a + 0.01); }
+  if (sg) { EP.pause(); EP.seek(sg.a + 0.01); }
   edPaint();
   if (A.ui.edSel != null) requestAnimationFrame(() => $("#veList .ve-row.on")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
 };
@@ -396,13 +407,14 @@ ACT.edSplit = () => {
   edDo(() => { const idx = edIdx(it); e.items.splice(idx, 1, { ...it, c: c1.id, rp: false }, { ...it, c: c2.id }); A.ui.edSel = ED.all().indexOf(e.items[idx + 1]); A.ui.edTool = null; }, `Dividido em ${c1.sec} s + ${c2.sec} s`);
 };
 
-/* Adicionar: os trechos escolhidos entram depois da parte da agulha */
+/* Adicionar: os trechos escolhidos entram no fim da lista */
 ACT.edAdd = () => {
+  edTrimLeave(); // aparando? sai do aparar (sem aplicar) para a lista e as ferramentas voltarem
   const e = ED.get(); const inEd = new Set(e.items.map((x) => x.c));
   const cuts = visCuts().filter((c) => c.sid);
   const bySess = []; for (const c of cuts.sort((a, b) => (b.at || b.t0) - (a.at || a.t0))) { let g = bySess.find((x) => x.sid === c.sid); if (!g) bySess.push((g = { sid: c.sid, list: [] })); g.list.push(c); }
   A.ui.edPick = {};
-  const where = ED.all().length ? (A.ui.edSel != null ? "depois do trecho escolhido" : "no fim da lista") : "no vídeo";
+  const where = ED.all().length ? "no fim da lista" : "no vídeo";
   sheet(`<h3>Adicionar trechos</h3><p class="small mute" style="margin:2px 0 10px">Os marcados entram ${where}, na ordem em que foram gravados. Pode usar o mesmo trecho mais de uma vez.</p>
     <div class="stack" style="gap:12px;max-height:56dvh;overflow:auto">${bySess.map((g) => { const s = sessOf(g.sid); return `<div class="stack" style="gap:6px"><span class="small mute">${esc(s?.name || (s ? sessDay(s.t0) : "Trechos guardados"))}</span><div class="cutgrid">${g.list.map((c) => `<button class="cutchip" data-a="edPickT" data-i="${esc(c.id)}"><span class="ckb"></span><span class="cc-t">${ic("play")}${cutWhen(c, true)}</span><span class="cc-d">${c.sec} s${inEd.has(c.id) ? " · já usado" : ""}</span>${c.name || c.who ? `<span class="cc-n">${esc(c.name || c.who)}</span>` : ""}</button>`).join("")}</div></div>`; }).join("") || `<p class="mute">Nenhum trecho salvo ainda. Grave um jogo ou guarde trechos em Vídeos.</p>`}</div>
     <button class="btn pri wide" style="margin-top:12px" data-a="edPickOk">Adicionar</button>`);
@@ -411,13 +423,16 @@ ACT.edPickT = (d, el) => { const p = A.ui.edPick; if (p[d.i]) delete p[d.i]; els
 ACT.edPickOk = () => {
   const e = ED.get(); const ids = Object.keys(A.ui.edPick || {}).map(ED.cut).filter(Boolean).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
   closeSheet(); if (!ids.length) return;
-  const its = ED.all(); const at = its.length ? (A.ui.edSel != null ? A.ui.edSel : its.length - 1) : -1;
+  const its = ED.all(); const at = its.length - 1; // sempre no fim (um trecho está sempre escolhido agora)
   edDo(() => {
     const pos = at < 0 ? e.items.length : edIdx(its[at]) + 1;
-    e.items.splice(pos, 0, ...ids.map((c) => ({ c: c.id, sp: 1 })));
-    A.ui.edSel = null;
+    const add = ids.map((c) => ({ c: c.id, sp: 1 }));
+    e.items.splice(pos, 0, ...add);
+    A.ui.edSel = ED.all().indexOf(add[0]); A.ui.edTool = null; // o primeiro adicionado já fica escolhido, com as ferramentas
   }, `${ids.length} ${ids.length === 1 ? "trecho adicionado" : "trechos adicionados"}`);
-  if (!its.length) EP.seek(0);
+  // a prévia vai para o trecho adicionado, que já está escolhido
+  const sg = EP.seq.segs.find((x) => x.i === A.ui.edSel && !x.rp); EP.pause(); EP.seek(sg ? sg.a + 0.01 : 0);
+  requestAnimationFrame(() => $("#veList .ve-row.on")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
 };
 
 /* ------------------------------ Aparar (começo e fim da parte) ------------------------------ */
@@ -463,7 +478,7 @@ function edTrimUI() {
     <div class="ve-trow"><span class="ve-tk"><small>Começo</small><b id="veTAl">${fmtS(T.a)}</b></span><button class="btn sm" data-a="edTN" data-k="a" data-n="-1">−1 s</button><button class="btn sm" data-a="edTN" data-k="a" data-n="1">+1 s</button>
       <span class="grow"></span><button class="btn sm" data-a="edTN" data-k="b" data-n="-1">−1 s</button><button class="btn sm" data-a="edTN" data-k="b" data-n="1">+1 s</button><span class="ve-tk r"><small>Fim</small><b id="veTBl">${fmtS(T.b)}</b></span></div>
     ${ctx.short ? `<p class="ve-hint">O vídeo completo desta gravação já foi apagado: dá só para diminuir.</p>` : ""}
-    <div class="ve-trow"><button class="btn sm" data-a="edTPlay">${ic("play")} Ver</button><span class="grow"></span><button class="btn sm ghost" data-a="edTrimCancel">Cancelar</button><button class="btn sm pri" data-a="edTrimOk">${ic("check")} Aplicar</button></div>`;
+    <div class="ve-trow"><button class="btn sm" data-a="edTPlay" id="veTPlay">${ic("play")} Ver</button><span class="grow"></span><button class="btn sm ghost" data-a="edTrimCancel">Cancelar</button><button class="btn sm pri" data-a="edTrimOk">${ic("check")} Aplicar</button></div>`;
   const A_ = $("#veTA"), B_ = $("#veTB");
   A_.oninput = () => edTrimSync("a"); B_.oninput = () => edTrimSync("b");
   const v = $("#veV"); v.ontimeupdate = () => { const T2 = A.ui.edTrim; const ph = $("#veTPh"); if (!T2 || !ph) { v.ontimeupdate = null; return; } const x = v.currentTime - T2.ctx.base; ph.style.left = pc(Math.max(0, Math.min(T2.ctx.total, x))) + "%"; if (!v.paused && x >= T2.b) v.pause(); };
@@ -480,7 +495,15 @@ function edTrimSync(who) {
   const v = $("#veV"); v.pause(); try { v.currentTime = T.ctx.base + (who === "b" ? b : a); } catch {}
 }
 ACT.edTN = (d) => { const el = $(d.k === "a" ? "#veTA" : "#veTB"); if (!el) return; el.value = Math.max(0, Math.min(+el.max, +el.value + +d.n)); edTrimSync(d.k); };
-ACT.edTPlay = () => { const T = A.ui.edTrim; const v = $("#veV"); if (!T || !v) return; v.currentTime = T.ctx.base + T.a; v.play().catch(() => {}); };
+/* toca de onde parou (ou do começo, se estiver fora do trecho) e pausa se já estiver tocando */
+function edTrimToggle(fromStart) {
+  const T = A.ui.edTrim; const v = $("#veV"); if (!T || !v) return;
+  if (!v.paused && !v.ended) { v.pause(); return; }
+  const x = v.currentTime - T.ctx.base;
+  if (fromStart || x < T.a - 0.05 || x >= T.b - 0.15) try { v.currentTime = T.ctx.base + T.a; } catch {}
+  v.play().catch(() => {});
+}
+ACT.edTPlay = () => edTrimToggle(true);
 ACT.edTrimCancel = () => { const v = $("#veV"); if (v) v.ontimeupdate = null; A.ui.edTrim = null; A.ui.edTool = null; EP.cur = -1; if (v) v.dataset.u = ""; edPaint(); EP.seek(EP.t); };
 ACT.edTrimOk = async () => {
   const T = A.ui.edTrim; const e = ED.get(); if (!T) return; const it = T.it; const c = ED.cut(it.c); const { ctx } = T; if (!c) return;
