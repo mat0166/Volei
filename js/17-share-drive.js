@@ -306,11 +306,12 @@ function editsCard() {
   if (!list.length && !draft) return "";
   return `<div class="card stack"><b>Vídeos montados</b>${draft}
     ${list.length ? `<video id="vplayerE" controls playsinline style="width:100%;max-height:50dvh;background:#000;border-radius:12px;display:none"></video>` : ""}
-    ${list.map((e) => `<div class="edrow"><button class="edth" data-a="edPlay" data-i="${e.id}" aria-label="Assistir">${ic("play")}<span>${mmss(e.sec * 1000)}</span></button><div class="grow"><b>${esc(e.name)}</b>${e.sent ? ` <span class="dlbadge">enviado</span>` : e.dl ? ` <span class="dlbadge">baixado</span>` : ""}<span class="small mute">${sessDay(e.at)} · ${e.n} ${e.n === 1 ? "corte" : "cortes"} · ${fmtMB(e.bytes)}</span></div>
+    ${list.map((e) => `<div class="edrow"><button class="edth" data-a="edWatch" data-i="${e.id}" aria-label="Assistir">${ic("play")}<span>${mmss(e.sec * 1000)}</span></button><div class="grow"><b>${esc(e.name)}</b>${e.sent ? ` <span class="dlbadge">enviado</span>` : e.dl ? ` <span class="dlbadge">baixado</span>` : ""}<span class="small mute">${sessDay(e.at)} · ${e.n} ${e.n === 1 ? "corte" : "cortes"} · ${fmtMB(e.bytes)}</span></div>
       <button class="ibtn" data-a="edSend" data-i="${e.id}" aria-label="Enviar">${ic("share")}</button><button class="ibtn ghost" data-a="edDel" data-i="${e.id}" aria-label="Apagar">${ic("trash")}</button></div>`).join("")}</div>`;
 }
 const edBlob = async (id) => (await VDB.get("ed:" + id).catch(() => null))?.blob || null;
-ACT.edPlay = async (d) => { const v = $("#vplayerE"); const b = await edBlob(d.i); if (!v || !b) { toast("Vídeo não encontrado", "bad"); return; } if (v.dataset.blob) URL.revokeObjectURL(v.dataset.blob); const u = URL.createObjectURL(b); v.dataset.blob = u; v.src = u; v.style.display = ""; v.play().catch(() => {}); v.scrollIntoView({ behavior: "smooth", block: "center" }); };
+/* (nome próprio: ACT.edPlay é o ▶ do editor) */
+ACT.edWatch = async (d) => { const v = $("#vplayerE"); const b = await edBlob(d.i); if (!v || !b) { toast("Vídeo não encontrado", "bad"); return; } if (v.dataset.blob) URL.revokeObjectURL(v.dataset.blob); const u = URL.createObjectURL(b); v.dataset.blob = u; v.src = u; v.style.display = ""; v.play().catch(() => {}); v.scrollIntoView({ behavior: "smooth", block: "center" }); };
 ACT.edSend = async (d) => { const e = edits().find((x) => x.id === d.i); const b = await edBlob(d.i); if (!e || !b) { toast("Vídeo não encontrado", "bad"); return; } sendSheet([{ blob: b, name: slug(e.name) + ".mp4" }], { src: [["e", e.id]], done: (how) => markSent("e", e.id, how) }); };
 ACT.edDel = async (d) => { const e = edits().find((x) => x.id === d.i); if (!e || !(await ask("Apagar este vídeo montado?", "Os cortes usados nele continuam salvos.", "Apagar", true))) return; await VDB.del("ed:" + d.i).catch(() => {}); S.set("va_edits", edits().filter((x) => x.id !== d.i)); toast("Vídeo montado apagado"); rerender(); };
 

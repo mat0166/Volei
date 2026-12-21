@@ -90,7 +90,7 @@ function vMarkUI(dur) {
 }
 const vPlayer = () => $("#vV") || $("#camV");
 ACT.vMkStart = () => { const v = vPlayer(); if (!v) return; A.ui.mk = { a: Math.round(v.currentTime * 2) / 2 }; rerender(); };
-ACT.vMkEnd = () => { const v = vPlayer(); const mk = A.ui.mk; if (!v || !mk) return; let b = Math.round(v.currentTime * 2) / 2; if (b < mk.a + 1) b = mk.a + 10; mk.b = b; v.pause(); rerender(); };
+ACT.vMkEnd = () => { const v = vPlayer(); const mk = A.ui.mk; if (!v || !mk) return; let b = Math.round(v.currentTime * 2) / 2; if (b < mk.a + 1) b = mk.a + 10; if (v.duration > 0) b = Math.min(b, v.duration); if (b < mk.a + 1) { toast("Volte um pouco o vídeo e marque o início de novo", "bad", 3000); return; } mk.b = b; v.pause(); rerender(); };
 ACT.vMkCancel = () => { A.ui.mk = null; rerender(); };
 ACT.vMkWho = (d) => { const mk = A.ui.mk; if (!mk) return; mk.who = mk.who === d.v ? null : d.v; rerender(); };
 ACT.vMkWhoNew = async () => { const v = await askText("Nome do jogador", "", "Ex.: Matheus"); const n = (v || "").trim().slice(0, 24); if (n) { S.set("va_vplayers", [...new Set([...S.get("va_vplayers", []), n])]); if (A.ui.mk) A.ui.mk.who = n; } rerender(); };
@@ -131,7 +131,7 @@ function rallyGroupsHTML(pts, o) {
 function trechosHTML(cuts) {
   const st = SEL.st(); if (cuts.length && !st.on) st.on = true; // caixinhas sempre à vista nesta aba
   const n = SEL.ids("c").length;
-  return `${cuts.length ? `<div class="row rselrow"><span class="small mute grow">Toque no trecho para ver. Marque a caixinha para montar ou enviar.</span><button class="btn sm" data-a="selAllCuts">Todos</button>${n ? `<button class="btn sm ghost" data-a="selClear">Limpar</button>` : ""}</div>` : ""}
+  return `${cuts.length ? `<div class="row rselrow"><span class="small mute grow">Toque no trecho para ver. Marque a caixinha para montar ou enviar.</span><button class="btn sm" data-a="selAllCuts">Todos</button>${n ? `<button class="btn sm ghost" data-a="vselClear">Limpar</button>` : ""}</div>` : ""}
     ${cuts.length ? `<div class="cutgrid">${cuts.map((c) => cutChip(c, true)).join("")}</div>` : `<p class="small mute">Nenhum trecho ainda. Use <b>Marcar início / Marcar fim</b> enquanto assiste, ou guarde um rali.</p>`}`;
 }
 
@@ -194,7 +194,7 @@ ACT.vEditWhole = (d) => {
   const s = sessOf(d.i); if (!s?.ts?.length) return;
   const draftId = "e" + Date.now();
   const c = { id: "cut:tmp:" + Date.now(), matchId: s.owner, sid: s.id, from: 0, to: s.ts.length - 1, sec: Math.max(1, Math.round(sessDur(s))), t0: s.t0, t1: s.ts.at(-1), at: s.t0, tmp: true, ed: draftId, name: "Vídeo inteiro" };
-  const go2 = () => { edCleanTmp(S.get("va_ed_draft", null)); S.set("va_cuts", [...S.get("va_cuts", []), c]); A.ui.ed = { id: draftId, name: s.name ? `${s.name} (editado)` : "Vídeo editado", items: [{ c: c.id, sp: 1 }], sel: 0, mute: false, whole: s.id }; ED.save(); A.ui.edAll = false; go("editor"); };
+  const go2 = () => { edCleanTmp(S.get("va_ed_draft", null)); edReset(); S.set("va_cuts", [...S.get("va_cuts", []), c]); A.ui.ed = { id: draftId, name: s.name ? `${s.name} (editado)` : "Vídeo editado", items: [{ c: c.id, sp: 1 }], sel: 0, mute: false, whole: s.id }; ED.save(); A.ui.edAll = false; go("editor"); };
   const cur = S.get("va_ed_draft", null);
   if (cur?.items?.length) ask("Começar uma edição nova?", `A montagem “${cur.name || "sem nome"}” ainda não virou vídeo e será trocada por esta.`, "Começar nova").then((ok) => ok && go2()); else go2();
 };
