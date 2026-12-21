@@ -265,7 +265,7 @@ ACT.cutWhoNew = async (d) => {
   ACT.openCut({ i: d.i });
 };
 function jogadasCard(filter) {
-  const cuts = visCuts().filter((c) => c.sid && filter(c) && !SEL.pendingC(c.id));
+  const cuts = visCuts().filter((c) => c.sid && filter(c));
   const tagged = cuts.filter((c) => c.who);
   if (!cuts.length) return "";
   const ps = rosterAll().filter((p) => tagged.some((c) => c.who === p.name));

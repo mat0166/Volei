@@ -48,6 +48,10 @@ const VDB = (() => {
     put: (clip) => tx("readwrite", (s) => s.put(clip)),
     get: (id) => tx("readonly", (s) => s.get(id)),
     del: (id) => tx("readwrite", (s) => s.delete(id)),
+    /* só as chaves (sem carregar os vídeos), e apagar várias de uma vez numa transação só */
+    keys: (pre) => tx("readonly", (s) => s.getAllKeys(IDBKeyRange.bound(pre + ":", pre + ":\uffff"))).then((k) => k || []),
+    delMany: (ids) => tx("readwrite", (s) => { for (const id of ids) s.delete(id); }),
+    delPrefix: (pre) => tx("readwrite", (s) => s.delete(IDBKeyRange.bound(pre + ":", pre + ":\uffff"))),
     list: async (matchId) => { const all = await tx("readonly", (s) => (matchId ? s.getAll(IDBKeyRange.bound(matchId + ":", matchId + ":\uffff")) : s.getAll())); return (all || []).sort((a, b) => a.t0 - b.t0); },
   };
 })();

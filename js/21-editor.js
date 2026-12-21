@@ -59,7 +59,16 @@ function edStart(ids, name) {
   else make();
 }
 ACT.edOpen = () => { if (!ED.get()) return; go("editor"); };
+/* ralis e trechos marcados na tela do vídeo entram juntos na montagem, em ordem de tempo */
+function edCombo(ids, name) {
+  const when = (c) => (c.vpos != null ? c.vpos * 1000 : c.at || c.t0);
+  const all = [...new Set([...ids, ...SEL.ids("c")])].map((id) => ED.cut(id)).filter((c) => c?.sid).sort((a, b) => when(a) - when(b));
+  const st = SEL.st(); st.on = false; st.s = {}; st.c = {};
+  edStart(all.map((c) => c.id), name);
+}
 ACT.selEdit = () => {
+  if (A.route === "video" && A.ui.rsel?.set.length) return ACT.rselMake({ i: A.ui.rsel.sid });
+  if (A.route === "camera" && A.ui.csel?.set.length) return ACT.cselMake();
   const cs = SEL.ids("c").map((id) => ED.cut(id)).filter((c) => c?.sid).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
   const ss = SEL.ids("s"); const extra = S.get("va_cuts", []).filter((c) => ss.includes(c.sid) && !cs.includes(c)).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
   const all = [...cs, ...extra]; const st = SEL.st(); st.on = false; st.s = {}; st.c = {};
