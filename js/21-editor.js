@@ -89,8 +89,10 @@ function edDo(fn, msg) {
   h.past.push(before); if (h.past.length > 60) h.past.shift(); h.fut = [];
   ED.save(); EP.rebuild(); edPaint(); if (msg) toast(msg, "", 1600);
 }
-ACT.edUndo = () => { const h = EH.st(); if (!h.past.length) return; h.fut.push(EH.snap()); EH.load(h.past.pop()); A.ui.edSel = null; A.ui.edTool = null; EP.rebuild(); edPaint(); toast("Desfeito", "", 1200); };
-ACT.edRedo = () => { const h = EH.st(); if (!h.fut.length) return; h.past.push(EH.snap()); EH.load(h.fut.pop()); A.ui.edSel = null; A.ui.edTool = null; EP.rebuild(); edPaint(); toast("Refeito", "", 1200); };
+/* sai do modo aparar sem aplicar (usado por ações que mudam a lista) */
+function edTrimLeave() { if (A.ui.edTrim || A.ui.edTool === "trim") ACT.edTrimCancel(); }
+ACT.edUndo = () => { const h = EH.st(); if (!h.past.length) return; edTrimLeave(); h.fut.push(EH.snap()); EH.load(h.past.pop()); A.ui.edSel = null; A.ui.edTool = null; EP.rebuild(); edPaint(); toast("Desfeito", "", 1200); };
+ACT.edRedo = () => { const h = EH.st(); if (!h.fut.length) return; edTrimLeave(); h.past.push(EH.snap()); EH.load(h.fut.pop()); A.ui.edSel = null; A.ui.edTool = null; EP.rebuild(); edPaint(); toast("Refeito", "", 1200); };
 function edReset() { A.ui.edH = null; A.ui.edSel = null; A.ui.edTool = null; A.ui.edTrim = null; EP.t = 0; EP.playing = false; EDV.clear(); }
 
 /* ------------------------------ vídeos das partes (cache) ------------------------------ */
@@ -407,6 +409,7 @@ ACT.edSplit = () => {
 
 /* Adicionar: os trechos escolhidos entram no fim da lista */
 ACT.edAdd = () => {
+  edTrimLeave(); // aparando? sai do aparar (sem aplicar) para a lista e as ferramentas voltarem
   const e = ED.get(); const inEd = new Set(e.items.map((x) => x.c));
   const cuts = visCuts().filter((c) => c.sid);
   const bySess = []; for (const c of cuts.sort((a, b) => (b.at || b.t0) - (a.at || a.t0))) { let g = bySess.find((x) => x.sid === c.sid); if (!g) bySess.push((g = { sid: c.sid, list: [] })); g.list.push(c); }
@@ -427,7 +430,9 @@ ACT.edPickOk = () => {
     e.items.splice(pos, 0, ...add);
     A.ui.edSel = ED.all().indexOf(add[0]); A.ui.edTool = null; // o primeiro adicionado já fica escolhido, com as ferramentas
   }, `${ids.length} ${ids.length === 1 ? "trecho adicionado" : "trechos adicionados"}`);
-  if (!its.length) EP.seek(0);
+  // a prévia vai para o trecho adicionado, que já está escolhido
+  const sg = EP.seq.segs.find((x) => x.i === A.ui.edSel && !x.rp); EP.pause(); EP.seek(sg ? sg.a + 0.01 : 0);
+  requestAnimationFrame(() => $("#veList .ve-row.on")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
 };
 
 /* ------------------------------ Aparar (começo e fim da parte) ------------------------------ */
