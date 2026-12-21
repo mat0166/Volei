@@ -244,6 +244,8 @@ function edPaint() {
   if (A.route !== "editor" || !$("#veList")) return;
   const e = ED.get(); const all = ED.all(); const its = ED.live(); const h = EH.st();
   if (A.ui.edSel != null && !all[A.ui.edSel]) A.ui.edSel = null;
+  // sempre tem um trecho escolhido, para as ferramentas (Aparar, Dividir…) já aparecerem
+  if (A.ui.edSel == null && all.length) { const sg = EP.seq.segs[EP.cur >= 0 ? EP.cur : EP.segAt(EP.t)]; A.ui.edSel = sg && all[sg.i] ? sg.i : 0; }
   $("#veName").textContent = e.name || "Sem nome";
   $("#veSub").textContent = `${its.length} de ${all.length} ${all.length === 1 ? "trecho" : "trechos"} · ${mmss(EP.seq.total * 1000)}${e.mute ? " · sem som" : ""}`;
   $("#veUndo").disabled = !h.past.length; $("#veExp").disabled = !its.length;
@@ -300,7 +302,8 @@ function edScrollTo(t) {
   cur?.classList.remove("playing");
   const el = list.querySelector(`.ve-row[data-i="${i}"]`); if (!el) return;
   el.classList.add("playing");
-  if (EP.playing && A.ui.edSel == null) el.scrollIntoView({ block: "nearest" });
+  // tocando, as ferramentas acompanham o trecho que está na prévia
+  if (EP.playing && !A.ui.edTool && !A.ui.edTrim && A.ui.edSel !== i) { A.ui.edSel = i; edPaintTl(); $("#veList .ve-row.on")?.scrollIntoView({ block: "nearest" }); }
 }
 function edTime() { const a = $("#veT"); if (a) a.textContent = mmss(EP.t * 1000); const b = $("#veTot"); if (b) b.textContent = mmss(EP.seq.total * 1000); }
 function edPlayBtn() {
@@ -340,10 +343,10 @@ ACT.edPlay = () => (A.ui.edTrim ? edTrimToggle() : EP.playing ? EP.pause() : EP.
 ACT.edSel = (d) => {
   if (A.ui.edTrim) return;
   const i = +d.n; const it = ED.all()[i]; if (!it) return;
-  A.ui.edSel = A.ui.edSel === i ? null : i; A.ui.edTool = null;
+  A.ui.edSel = i; A.ui.edTool = null;
   // mostra o trecho escolhido na prévia
   const sg = EP.seq.segs.find((x) => x.it === it && !x.rp);
-  if (A.ui.edSel != null && sg) { EP.pause(); EP.seek(sg.a + 0.01); }
+  if (sg) { EP.pause(); EP.seek(sg.a + 0.01); }
   edPaint();
   if (A.ui.edSel != null) requestAnimationFrame(() => $("#veList .ve-row.on")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
 };
@@ -402,13 +405,13 @@ ACT.edSplit = () => {
   edDo(() => { const idx = edIdx(it); e.items.splice(idx, 1, { ...it, c: c1.id, rp: false }, { ...it, c: c2.id }); A.ui.edSel = ED.all().indexOf(e.items[idx + 1]); A.ui.edTool = null; }, `Dividido em ${c1.sec} s + ${c2.sec} s`);
 };
 
-/* Adicionar: os trechos escolhidos entram depois da parte da agulha */
+/* Adicionar: os trechos escolhidos entram no fim da lista */
 ACT.edAdd = () => {
   const e = ED.get(); const inEd = new Set(e.items.map((x) => x.c));
   const cuts = visCuts().filter((c) => c.sid);
   const bySess = []; for (const c of cuts.sort((a, b) => (b.at || b.t0) - (a.at || a.t0))) { let g = bySess.find((x) => x.sid === c.sid); if (!g) bySess.push((g = { sid: c.sid, list: [] })); g.list.push(c); }
   A.ui.edPick = {};
-  const where = ED.all().length ? (A.ui.edSel != null ? "depois do trecho escolhido" : "no fim da lista") : "no vídeo";
+  const where = ED.all().length ? "no fim da lista" : "no vídeo";
   sheet(`<h3>Adicionar trechos</h3><p class="small mute" style="margin:2px 0 10px">Os marcados entram ${where}, na ordem em que foram gravados. Pode usar o mesmo trecho mais de uma vez.</p>
     <div class="stack" style="gap:12px;max-height:56dvh;overflow:auto">${bySess.map((g) => { const s = sessOf(g.sid); return `<div class="stack" style="gap:6px"><span class="small mute">${esc(s?.name || (s ? sessDay(s.t0) : "Trechos guardados"))}</span><div class="cutgrid">${g.list.map((c) => `<button class="cutchip" data-a="edPickT" data-i="${esc(c.id)}"><span class="ckb"></span><span class="cc-t">${ic("play")}${cutWhen(c, true)}</span><span class="cc-d">${c.sec} s${inEd.has(c.id) ? " · já usado" : ""}</span>${c.name || c.who ? `<span class="cc-n">${esc(c.name || c.who)}</span>` : ""}</button>`).join("")}</div></div>`; }).join("") || `<p class="mute">Nenhum trecho salvo ainda. Grave um jogo ou guarde trechos em Vídeos.</p>`}</div>
     <button class="btn pri wide" style="margin-top:12px" data-a="edPickOk">Adicionar</button>`);
@@ -417,11 +420,12 @@ ACT.edPickT = (d, el) => { const p = A.ui.edPick; if (p[d.i]) delete p[d.i]; els
 ACT.edPickOk = () => {
   const e = ED.get(); const ids = Object.keys(A.ui.edPick || {}).map(ED.cut).filter(Boolean).sort((a, b) => (a.at || a.t0) - (b.at || b.t0));
   closeSheet(); if (!ids.length) return;
-  const its = ED.all(); const at = its.length ? (A.ui.edSel != null ? A.ui.edSel : its.length - 1) : -1;
+  const its = ED.all(); const at = its.length - 1; // sempre no fim (um trecho está sempre escolhido agora)
   edDo(() => {
     const pos = at < 0 ? e.items.length : edIdx(its[at]) + 1;
-    e.items.splice(pos, 0, ...ids.map((c) => ({ c: c.id, sp: 1 })));
-    A.ui.edSel = null;
+    const add = ids.map((c) => ({ c: c.id, sp: 1 }));
+    e.items.splice(pos, 0, ...add);
+    A.ui.edSel = ED.all().indexOf(add[0]); A.ui.edTool = null; // o primeiro adicionado já fica escolhido, com as ferramentas
   }, `${ids.length} ${ids.length === 1 ? "trecho adicionado" : "trechos adicionados"}`);
   if (!its.length) EP.seek(0);
 };
