@@ -22,19 +22,20 @@ VIEWS.historico = {
       <div class="stack">
         <input type="search" placeholder="Buscar por time, nome, data ou placar" value="${esc(A.ui.hq || "")}" data-i="hq" aria-label="Buscar">
         <div class="seg">${[["all", "Todas"], ["win", "Vitórias"], ["loss", "Derrotas"], ["treino", "Treinos"]].map(([k, l]) => `<button class="${f === k ? "on" : ""}" data-a="hf" data-k="${k}">${l}</button>`).join("")}</div>
+        ${list.length > 1 && !nSel ? `<p class="small mute" style="margin:0 4px">Marque a caixinha de duas ou mais partidas para analisar juntas.</p>` : ""}
         ${list.length ? list.map((m) => `<div class="hrow card">
           <label class="hchk"><input type="checkbox" ${sel[m.id] ? "checked" : ""} data-c="hsel" data-id="${m.id}" aria-label="Selecionar"></label>
           <button class="hmain" data-a="openReport" data-id="${m.id}">
             <span class="small mute">${fmtDate(m.date)}${m.finished ? "" : " · em andamento"}${m.kind === "treino" ? " · treino" : ""}</span>
             <b>${esc(m.title)}</b>
-            <span class="num hres"><span class="${m.won.us > m.won.them ? "us" : m.won.us < m.won.them ? "them" : ""}">${m.won.us} × ${m.won.them}</span> <span class="small mute">${m.sets.map((s) => s.join("–")).join("  ")}</span></span>
+            <span class="num hres"><span class="${m.won.us > m.won.them ? "us" : m.won.us < m.won.them ? "them" : ""}">${m.won.us} × ${m.won.them}</span> <span class="small mute hsets">${m.sets.length === 1 ? "set" : "sets"} · ${m.sets.map((s) => s.join("–")).join(" · ")}</span></span>
           </button>
           <button class="btn sm ghost" data-a="hMore" data-id="${m.id}" aria-label="Opções">${ic("menu")}</button>
         </div>`).join("") : `<div class="empty">${A.matches.length ? "Nenhuma partida com esse filtro." : "As partidas aparecem aqui assim que você começa um jogo."}</div>`}
       </div>
       ${nSel ? `<div class="hbar"><span>${nSel} selecionada${nSel > 1 ? "s" : ""}</span><button class="btn sm" data-a="hClear">Limpar</button><button class="btn pri" data-a="hAnalyze">${ic("chart")} Analisar juntas</button></div>` : ""}
       <style>.hrow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px}.hchk input{width:22px;height:22px}
-      .hmain{display:grid;gap:2px;text-align:left}.hres{font-size:22px;font-weight:800}
+      .hmain{display:grid;gap:2px;text-align:left}.hres{font-size:22px;font-weight:800}.hsets{font-size:13px;font-weight:600;letter-spacing:0}
       .hbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;background:var(--arena3);border:1px solid var(--edge);padding:8px 8px 8px 16px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:20;font-weight:700}</style>
     </main>`;
   },

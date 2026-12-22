@@ -13,9 +13,9 @@ VIEWS.ajustes = {
           <p class="small mute">Os dados ficam neste aparelho (${(bytes / 1024).toFixed(0)} KB de partidas e times; vídeos à parte). Faça backup para não perder ao trocar de celular ou limpar o navegador.</p>
           <div class="row"><button class="btn pri" data-a="backup">${ic("down")} Baixar backup completo</button><button class="btn" data-a="importJson">Restaurar backup</button><button class="btn" data-a="csvAll">${ic("down")} Todas as partidas em CSV</button></div>
         </section>
-        <section class="card stack"><h3>Vídeo</h3>
-          <div class="grid2"><label class="field"><span>Segundos antes do rali (vídeo externo)</span><input type="number" min="0" max="15" value="${A.settings.pre}" data-c="setN" data-k="pre"></label>
-          <label class="field"><span>Segundos depois do ponto</span><input type="number" min="0" max="15" value="${A.settings.post}" data-c="setN" data-k="post"></label></div>
+        <section class="card stack"><h3>Ralis das partidas com scout</h3><p class="small mute" style="margin:0">Folga extra nos vídeos dos ralis de partidas antigas, gravadas junto com o scout. O tamanho do rali dos vídeos em Gravações se escolhe na tela de cada vídeo (15, 25 ou 35 s).</p>
+          <div class="grid2"><label class="field"><span>Folga antes do rali (s)</span><input type="number" min="0" max="15" value="${A.settings.pre}" data-c="setN" data-k="pre"></label>
+          <label class="field"><span>Folga depois do ponto (s)</span><input type="number" min="0" max="15" value="${A.settings.post}" data-c="setN" data-k="post"></label></div>
         </section>
         <section class="card stack"><h3>Apagar tudo</h3><p class="small mute">Remove times, partidas, vídeos e ajustes deste aparelho.</p><button class="btn no" data-a="wipe">${ic("trash")} Apagar todos os dados</button></section>
       </div></main>`;

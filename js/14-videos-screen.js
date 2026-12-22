@@ -1,7 +1,13 @@
 /* ---------- tela Vídeos: abas Gravar · Gravações · Montados · Jogadores ---------- */
 function recCard() {
-  return `<div class="card stack"><b>Gravar o jogo</b>${CAM.isQuick() ? "" : vqSeg()}<p class="small mute" style="margin:0">Grava o jogo inteiro. Durante a gravação, toque em 30 s ou 60 s para marcar um trecho.</p>${CAM.isQuick() ? `<div class="row"><button class="btn grow" data-a="qCut" data-s="30">${ic("cut")} Cortar 30 s</button><button class="btn grow" data-a="qCut" data-s="60">${ic("cut")} Cortar 60 s</button></div>` : ""}<button class="btn ${CAM.isQuick() ? "no" : "pri"} wide" data-a="recToggle">${ic("video")} ${CAM.isQuick() ? "Parar gravação" : "Começar gravação"}</button></div>`;
+  return `<div class="card stack"><b>Gravar o jogo</b><p class="small mute" style="margin:0">Grava o jogo inteiro. Durante a gravação, toque em 30 s ou 60 s para marcar um trecho.</p>${CAM.isQuick() ? "" : vqMini()}${CAM.isQuick() ? `<div class="row"><button class="btn grow" data-a="qCut" data-s="30">${ic("cut")} Cortar 30 s</button><button class="btn grow" data-a="qCut" data-s="60">${ic("cut")} Cortar 60 s</button></div>` : ""}<button class="btn ${CAM.isQuick() ? "no" : "pri"} wide" data-a="recToggle">${ic("video")} ${CAM.isQuick() ? "Parar gravação" : "Começar gravação"}</button></div>`;
 }
+/* qualidade numa linha; os detalhes abrem só se a pessoa quiser mudar */
+function vqMini() {
+  const q = (VQ.find((x) => x[0] === CAM.quality()) || VQ[0]), f = A.settings.vfps === 30 ? 30 : 60;
+  return `<details class="vqmini" ${A.ui.vqOpen ? "open" : ""}><summary><span class="grow">${ic("video")} ${q[1]} · ${f} qps</span><span class="btn sm">Mudar</span></summary>${vqSeg()}</details>`;
+}
+document.addEventListener("toggle", (e) => { if (e.target.classList?.contains("vqmini")) A.ui.vqOpen = e.target.open; }, true);
 const allSess = () => S.get("va_sess", []).filter((x) => !x.trimmed);
 function gravSection() {
   const clips = S.get("va_qclips", []);
@@ -65,7 +71,7 @@ VIEWS.videos = {
     ${SEL.bar()}</main>`;
   },
   after() {
-    selLongPress(); spaceFill(); THUMB.fill();
+    selLongPress(); spaceFill(); THUMB.fill(); edThumbFill();
     document.querySelectorAll("details.rgrp").forEach((el) => (el.ontoggle = () => ((A.ui.rOpen ||= {})[el.dataset.k] = el.open)));
     const q = $("#vfq");
     if (q) q.oninput = () => { // filtra na hora, sem redesenhar a tela (o teclado continua aberto)
