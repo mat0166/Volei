@@ -6,7 +6,7 @@ const TRN = {
   add(w) {
     const t = TR.st(); const all = TRN.all(); const c0 = TRN.cur(); let n = c0 && all.find((x) => x.id === c0.id);
     if (!n) { n = { id: "n" + Date.now(), t0: Date.now(), list: [] }; all.push(n); }
-    const rec = { id: "p" + Date.now(), w, a: t.a, b: t.b, us: t.us, th: t.th, games: t.bo === 3 ? `${t.w.us}×${t.w.th}` : null, ms: (t.doneAt || Date.now()) - (t.t0 || Date.now()), at: Date.now() };
+    const rec = { id: "p" + Date.now(), w, a: t.a, b: t.b, us: t.end ? null : t.us, th: t.end ? null : t.th, games: t.bo !== 1 ? `${t.w.us}×${t.w.th}` : null, ms: (t.doneAt || Date.now()) - (t.t0 || Date.now()), at: Date.now() };
     n.list.push(rec); n.last = Date.now(); S.set("va_truco_n", all.slice(-30)); t.nrec = rec.id; TR.save();
   },
   undo() { const t = TR.st(); if (!t.nrec) return; const all = TRN.all(); for (const n of all) n.list = n.list.filter((x) => x.id !== t.nrec); S.set("va_truco_n", all); t.nrec = null; },
@@ -22,7 +22,7 @@ ACT.trNight = () => {
   const nightHtml = (n, open) => { const c = TRN.tally(n); const a = n.list.at(-1)?.a || t.a, b = n.list.at(-1)?.b || t.b; const lead = c.us === c.th ? null : c.us > c.th ? "us" : "th";
     return `<div class="trnbox"><div class="row" style="align-items:center"><b class="grow">${n.id === cur?.id ? "Hoje à noite" : new Date(n.t0).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })}</b><span class="small mute">desde ${new Date(n.t0).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span></div>
       <div class="trnsc"><div class="${lead === "us" ? "on" : ""}"><span>${esc(a)}</span><b>${c.us}</b></div><div class="${lead === "th" ? "on" : ""}"><span>${esc(b)}</span><b>${c.th}</b></div></div>
-      ${open ? `<div class="trnl2">${n.list.slice().reverse().map((x, i) => `<div class="row"><span class="grow"><i class="dot ${x.w}"></i>${n.list.length - i}ª partida · ${esc(x.w === "us" ? x.a : x.b)}</span><span class="small mute">${x.games ? "jogos " + x.games + " · " : ""}${x.us} × ${x.th} · ${TR.dur(x.ms)}</span></div>`).join("")}</div>` : ""}</div>`; };
+      ${open ? `<div class="trnl2">${n.list.slice().reverse().map((x, i) => `<div class="row"><span class="grow"><i class="dot ${x.w}"></i>${n.list.length - i}ª partida · ${x.w === "tie" ? "empate" : esc(x.w === "us" ? x.a : x.b)}</span><span class="small mute">${x.games ? "jogos " + x.games + " · " : ""}${x.us == null ? "" : `${x.us} × ${x.th} · `}${TR.dur(x.ms)}</span></div>`).join("")}</div>` : ""}</div>`; };
   const old = all.filter((n) => n.id !== cur?.id).slice(-6).reverse();
   sheet(`<h3>Noites de truco</h3>${cur?.list.length ? nightHtml(cur, true) : `<p class="mute">Nenhuma partida terminada hoje ainda.</p>`}
     ${old.length ? `<p class="small mute" style="margin:14px 0 6px">Noites anteriores</p>${old.map((n) => nightHtml(n, false)).join("")}` : ""}
@@ -39,12 +39,18 @@ const TR = {
   CARDS: [["4", "♣", 0], ["7", "♥", 1], ["A", "♠", 0], ["7", "♦", 1]],
   st() { return (A.ui.tr ||= S.get("va_truco", null) || { setup: true, mode: "paulista", bo: 3, a: "Nós", b: "Eles", us: 0, th: 0, r: 0, ask: null, w: { us: 0, th: 0 }, h: [], done: null }); },
   save() { S.set("va_truco", A.ui.tr); },
+  /* t.bo = quantos jogos tem a partida (0 = livre, só termina em "Encerrar"); t.end = encerrada pela pessoa */
+  need() { return Math.floor(TR.st().bo / 2) + 1; },
+  lead() { const { w } = TR.st(); return w.us === w.th ? "tie" : w.us > w.th ? "us" : "th"; },
+  over() { const t = TR.st(); if (t.end) return true; return !!t.bo && (Math.max(t.w.us, t.w.th) >= TR.need() || t.w.us + t.w.th >= t.bo); },
+  boNm() { const { bo } = TR.st(); return bo === 0 ? "Livre" : bo === 1 ? "Jogo único" : `Melhor de ${bo}`; },
+  boHint() { const { bo } = TR.st(); return bo === 0 ? "Sem número definido: joguem quantos quiserem e toquem em Encerrar no fim." : bo === 1 ? "Quem ganhar o jogo ganha a partida." : `Ganha quem vencer ${TR.need()} jogos primeiro.${bo % 2 ? "" : ` Pode empatar em ${bo / 2} × ${bo / 2}.`}`; },
   lad() { return TR.LAD[TR.st().mode] || TR.LAD.paulista; },
   val() { const t = TR.st(); return TR.lad()[t.r] ?? TR.lad()[0]; },
   mao() { const t = TR.st(); if (t.us === 11 && t.th === 11) return "ferro"; if (t.us === 11) return "us"; if (t.th === 11) return "th"; return null; },
   nm(s) { const t = TR.st(); return s === "us" ? t.a : t.b; },
   oth: (s) => (s === "us" ? "th" : "us"),
-  snap() { const t = TR.st(); t.h.push(JSON.stringify([t.us, t.th, t.r, t.ask, t.w, t.done])); if (t.h.length > 200) t.h.shift(); },
+  snap() { const t = TR.st(); t.h.push(JSON.stringify([t.us, t.th, t.r, t.ask, t.w, t.done, t.end || null])); if (t.h.length > 200) t.h.shift(); },
   fan(cls = "") { return `<div class="trfan ${cls}" aria-hidden="true">${TR.CARDS.map(([r, s, red], i) => `<span class="trcd ${red ? "red" : ""}" style="--i:${i}"><span class="r">${r}<br>${s}</span><span class="c">${s}</span></span>`).join("")}</div>`; },
   dur(ms) { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; },
   clock() { const t = TR.st(); const g = t.g0 || t.t0; return g ? `<span class="trclock" data-trclock>${ic("clock")} ${TR.dur(Date.now() - g)}</span>` : ""; },
@@ -82,6 +88,7 @@ VIEWS.truco = {
       .trf .l{font-size:13px;color:#9CC6AF}
       .trin{background:#0F4D33;border:1px solid #2F7D5A;border-radius:10px;color:#FFF8E6;height:46px;padding:0 12px;font-size:16px;width:100%;box-sizing:border-box}
       .trsg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}.trsg button{background:#0F4D33;color:#F6EBD2;border:1px solid #2F7D5A;border-radius:10px;min-height:44px;font-size:15px;font-weight:600}.trsg button.on{background:#F2C84B;color:#3A2A06;border-color:#F2C84B}
+      .trstep{display:grid;grid-template-columns:56px 1fr 56px;gap:6px;align-items:center;text-align:center}.trstep button{background:#0F4D33;color:#F6EBD2;border:1px solid #2F7D5A;border-radius:10px;height:48px;font-size:24px;font-weight:800}.trstep button[disabled]{opacity:.3}.trstep b{font-family:Georgia,serif;font-size:30px;font-weight:500;color:#F2C84B}
       .trgo{background:#F2C84B;color:#3A2A06;border-radius:14px;min-height:56px;font-size:19px;font-family:Georgia,serif;width:100%}
       .trwin{background:#FBF6EA;color:#2A1E0E;border-radius:18px;padding:18px;display:grid;gap:10px;text-align:center}
       .trwin h3{font-family:Georgia,serif;font-weight:500;font-size:26px;margin:0;color:#0F4D33}
@@ -123,22 +130,30 @@ VIEWS.truco = {
         ${TR.fan()}
         <div class="trf"><span class="l">Duplas</span><input class="trin" id="trA" value="${esc(t.a)}" maxlength="18" placeholder="Nós"><input class="trin" id="trB" value="${esc(t.b)}" maxlength="18" placeholder="Eles"></div>
         <div class="trf"><span class="l">Regra</span><div class="trsg"><button class="${t.mode === "paulista" ? "on" : ""}" data-a="trSet" data-k="mode" data-v="paulista">Paulista</button><button class="${t.mode === "mineiro" ? "on" : ""}" data-a="trSet" data-k="mode" data-v="mineiro">Mineiro</button></div><span class="l">Valores da mão: ${lad.join(" · ")}</span></div>
-        <div class="trf"><span class="l">Partida</span><div class="trsg"><button class="${t.bo === 1 ? "on" : ""}" data-a="trSet" data-k="bo" data-v="1">1 jogo</button><button class="${t.bo === 3 ? "on" : ""}" data-a="trSet" data-k="bo" data-v="3">Melhor de 3</button></div></div>
+        <div class="trf"><span class="l">Quantos jogos</span>
+          <div class="trsg">${[[1, "1 jogo"], [3, "Melhor de 3"], [5, "Melhor de 5"]].map(([n, l]) => `<button class="${!t.boc && t.bo === n ? "on" : ""}" data-a="trSet" data-k="bo" data-v="${n}">${l}</button>`).join("")}</div>
+          <div class="trsg"><button class="${t.boc ? "on" : ""}" data-a="trBoPick">Escolher</button><button class="${!t.boc && t.bo === 0 ? "on" : ""}" data-a="trSet" data-k="bo" data-v="0">Livre</button></div>
+          ${t.boc ? `<div class="trstep"><button data-a="trBoN" data-d="-1" ${t.bo <= 2 ? "disabled" : ""} aria-label="Menos um jogo">−</button><span><b>${t.bo}</b> jogos</span><button data-a="trBoN" data-d="1" ${t.bo >= 99 ? "disabled" : ""} aria-label="Mais um jogo">+</button></div>` : ""}
+          <span class="l">${TR.boHint()}</span></div>
         ${TRN.card()}
         <div style="flex:1"></div>
         <button class="trgo" data-a="trStart">Começar o jogo</button>
       </div></main>`;
     }
     if (t.done) {
-      const w = t.done, nm = TR.nm(w), over = t.bo === 1 || t.w[w] >= 2;
+      const over = TR.over(), multi = t.bo !== 1, lead = TR.lead(), nd = TR.need();
+      const title = !over ? `${esc(TR.nm(t.done))} venceu o jogo` : !multi ? `${esc(TR.nm(t.done))} ganhou a partida` : lead === "tie" ? "Partida empatada" : `${esc(TR.nm(lead))} ganhou a partida`;
+      const dots = (s, c) => Array.from({ length: nd }, (_, i) => `<i class="${t.w[s] > i ? c : ""}"></i>`).join("");
+      const line = `Jogos: ${esc(t.a)} <b>${t.w.us} × ${t.w.th}</b> ${esc(t.b)}`;
       return `${css}<main class="tr"><div class="trw">
         ${TR.fan()}
-        <div class="trwin"><span style="font-size:14px;color:#7A6A48">${t.bo === 3 ? "Melhor de 3" : "Jogo único"}</span>
-          <h3>${esc(nm)} ${over ? "ganhou a partida" : "venceu o jogo"}</h3>
-          <div style="font-family:Georgia,serif;font-size:52px;color:#2A1E0E">${t.us} × ${t.th}</div>
-          <div style="font-size:14px;color:#5C4E33">Este jogo: <b>${TR.dur((t.doneAt || Date.now()) - (t.g0 || t.t0 || Date.now()))}</b>${t.bo === 3 ? ` · Partida: <b>${TR.dur((t.doneAt || Date.now()) - (t.t0 || Date.now()))}</b>` : ""}</div>
-          ${t.bo === 3 ? `<div class="trqd">${[0, 1].map((i) => `<i class="${t.w.us > i ? "a" : ""}"></i>`).join("")}<span style="margin:0 6px">×</span>${[0, 1].map((i) => `<i class="${t.w.th > i ? "b" : ""}"></i>`).join("")}</div>` : ""}
+        <div class="trwin"><span style="font-size:14px;color:#7A6A48">${TR.boNm()}</span>
+          <h3>${title}</h3>
+          <div style="font-family:Georgia,serif;font-size:52px;color:#2A1E0E">${t.end ? `${t.w.us} × ${t.w.th}` : `${t.us} × ${t.th}`}</div>
+          <div style="font-size:14px;color:#5C4E33">${t.end ? "Placar em jogos · " : `Este jogo: <b>${TR.dur((t.doneAt || Date.now()) - (t.g0 || t.t0 || Date.now()))}</b>${multi ? " · " : ""}`}${multi ? `Partida: <b>${TR.dur((t.doneAt || Date.now()) - (t.t0 || Date.now()))}</b>` : ""}</div>
+          ${!multi || t.end ? "" : t.bo && t.bo % 2 && nd <= 4 ? `<div class="trqd">${dots("us", "a")}<span style="margin:0 6px">×</span>${dots("th", "b")}</div>` : `<div style="font-size:16px">${line}</div>`}
           <div class="trsg" style="margin-top:6px"><button style="background:transparent;color:#0F4D33;border-color:#0F4D33" data-a="trUndo">Desfazer</button><button class="on" data-a="trNext">${over ? "Nova partida" : "Próximo jogo"}</button></div>
+          ${t.bo === 0 && !over ? `<div class="trsg"><button data-a="trEnd">Encerrar a partida</button></div>` : ""}
         </div>
         ${TRN.card()}
         <div style="flex:1"></div>
@@ -173,7 +188,7 @@ VIEWS.truco = {
       ${panel("th", "#C8381F")}
       ${al ? `<div class="tralw">${al}</div>` : ""}
       <div class="ptonly">${tools}</div>
-      ${t.bo === 3 ? `<div class="trgames">Jogos: ${esc(t.a)} ${t.w.us} × ${t.w.th} ${esc(t.b)}</div>` : ""}
+      ${t.bo !== 1 ? `<div class="trgames">${TR.boNm()} · Jogos: ${esc(t.a)} ${t.w.us} × ${t.w.th} ${esc(t.b)}</div>` : ""}
     </div></main>`;
   },
   after() {
@@ -187,12 +202,16 @@ setInterval(() => { if (A.route !== "truco") return; const t = TR.st(); const g 
 if (!window.__trRot) { window.__trRot = true; matchMedia("(orientation:landscape)").addEventListener?.("change", () => A.route === "truco" && rerender()); }
 
 ACT.goTruco = () => { TR.st(); go("truco"); };
-ACT.trSet = (d) => { const t = TR.st(); t[d.k] = d.k === "bo" ? +d.v : d.v; TR.save(); rerender(); };
-ACT.trStart = () => { FX.unlock?.(); const t = TR.st(); Object.assign(t, { setup: false, us: 0, th: 0, r: 0, ask: null, m11: false, w: { us: 0, th: 0 }, h: [], done: null, t0: Date.now(), g0: Date.now(), doneAt: null }); TR.save(); rerender(); };
+ACT.trSet = (d) => { const t = TR.st(); t[d.k] = d.k === "bo" ? +d.v : d.v; if (d.k === "bo") t.boc = false; TR.save(); rerender(); };
+ACT.trBoPick = () => { const t = TR.st(); if (!t.boc) { t.boc = true; t.bo = t.bon || 7; } TR.save(); rerender(); };
+ACT.trBoN = (d) => { const t = TR.st(); t.bo = t.bon = Math.max(2, Math.min(99, t.bo + +d.d)); TR.save(); rerender(); };
+ACT.trStart = () => { FX.unlock?.(); const t = TR.st(); Object.assign(t, { setup: false, us: 0, th: 0, r: 0, ask: null, m11: false, w: { us: 0, th: 0 }, h: [], done: null, end: null, nrec: null, t0: Date.now(), g0: Date.now(), doneAt: null }); TR.save(); rerender(); };
 function trCheckWin(s) {
   const t = TR.st();
-  if (t[s] >= 12) { t[s] = 12; t.w[s]++; t.done = s; t.doneAt = Date.now(); FX.play("set"); if (t.bo === 1 || t.w[s] >= 2) TRN.add(s); }
+  if (t[s] >= 12) { t[s] = 12; t.w[s]++; t.done = s; t.doneAt = Date.now(); FX.play("set"); if (TR.over()) TRN.add(t.bo === 1 ? s : TR.lead()); }
 }
+/* partida livre: a pessoa encerra; vence quem tiver mais jogos (o jogo em andamento não conta) */
+ACT.trEnd = () => { const t = TR.st(); closeSheet(); if (t.bo !== 0 || t.end || !(t.w.us + t.w.th)) return; TR.snap(); if (!t.done) t.doneAt = Date.now(); t.ask = null; t.end = t.done = TR.lead(); FX.play("set"); TRN.add(t.end); TR.save(); rerender(); };
 ACT.trPt = (d) => {
   const t = TR.st(); TR.snap();
   if (d.d === "+") { t[d.s] = Math.min(12, t[d.s] + TR.val()); t.r = 0; t.ask = null; t.m11 = false; FX.play(d.s === "us" ? "us" : "them"); trCheckWin(d.s); }
@@ -210,13 +229,14 @@ ACT.trM11 = (d) => {
   else { const o = TR.oth(m); t[o] = Math.min(12, t[o] + TR.lad()[0]); t.r = 0; FX.play(o === "us" ? "us" : "them"); trCheckWin(o); }
   TR.save(); rerender();
 };
-ACT.trUndo = () => { const t = TR.st(); const x = t.h.pop(); if (!x) { toast("Nada para desfazer"); return; } const [us, th, r, ask, w, done] = JSON.parse(x); const wasDone = t.done; Object.assign(t, { us, th, r, ask, w, done, m11: false }); if (!done) t.doneAt = null; if (wasDone && !done) TRN.undo(); FX.play("undo"); TR.save(); rerender(); };
+ACT.trUndo = () => { const t = TR.st(); const x = t.h.pop(); if (!x) { toast("Nada para desfazer"); return; } const [us, th, r, ask, w, done, end = null] = JSON.parse(x); Object.assign(t, { us, th, r, ask, w, done, end, m11: false }); if (!done) t.doneAt = null; if (!done || !TR.over()) TRN.undo(); FX.play("undo"); TR.save(); rerender(); };
 ACT.trReset = async () => { if (!(await ask("Zerar o placar do truco?", "Os pontos deste jogo voltam para 0.", "Zerar", true))) return; const t = TR.st(); TR.snap(); Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null, g0: Date.now(), doneAt: null }); TR.save(); rerender(); };
-ACT.trNext = () => { const t = TR.st(); const over = t.bo === 1 || t.w[t.done] >= 2; t.nrec = null; Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null, h: [], g0: Date.now(), doneAt: null }); if (over) { t.w = { us: 0, th: 0 }; t.t0 = Date.now(); } TR.save(); rerender(); };
+ACT.trNext = () => { const t = TR.st(); const over = TR.over(); t.nrec = null; t.end = null; Object.assign(t, { us: 0, th: 0, r: 0, ask: null, m11: false, done: null, h: [], g0: Date.now(), doneAt: null }); if (over) { t.w = { us: 0, th: 0 }; t.t0 = Date.now(); } TR.save(); rerender(); };
 ACT.trMenu = () => {
   const t = TR.st();
   sheet(`<h3>Ajustes do truco</h3>
-    <div class="row"><span class="grow">Regra: <b>${t.mode === "paulista" ? "Paulista" : "Mineiro"}</b> · ${t.bo === 3 ? "melhor de 3" : "1 jogo"}</span></div>
+    <div class="row"><span class="grow">Regra: <b>${t.mode === "paulista" ? "Paulista" : "Mineiro"}</b> · ${TR.boNm().toLowerCase()}</span></div>
+    ${t.bo === 0 && t.w.us + t.w.th ? `<button class="btn wide" data-a="trEnd">${ic("check")} Encerrar a partida livre</button>` : ""}
     <button class="btn wide" data-a="trNight">${ic("list")} Noite de truco: partidas de cada dupla</button>
     <button class="btn wide" data-a="trNew">${ic("refresh")} Nova partida (trocar duplas ou regra)</button>
     <button class="btn wide" data-a="trSound">${ic("mic")} Som ao marcar: ${A.settings.sounds ? "ligado" : "desligado"}</button>
