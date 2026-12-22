@@ -387,8 +387,18 @@ const E = (() => {
     }
     return z;
   }
+  /** Por onde o atacante bateu, pela função e posição dele no rali. */
+  function spotOf(r, e) {
+    if (e.d === "segunda") return "segunda";
+    const i = (r.court?.[e.side] || []).indexOf(e.pid);
+    if (i < 0) return null;
+    const role = rolesAt(r.sp[e.side], 0)[i];
+    if (role === "S") return "segunda";
+    if (isBack(i + 1) || e.d === "pipe") return "fundo";
+    return role === "M1" || role === "M2" ? "meio" : role === "OP" ? "saida" : "entrada";
+  }
   /** Distribuição do levantamento: para onde foi cada ataque, por rotação e pela bola que chegou. */
-  function setDist(rallies, side, spotOf) {
+  function setDist(rallies, side) {
     const zero = () => ({ entrada: 0, meio: 0, saida: 0, fundo: 0, segunda: 0, t: 0 });
     const o = { all: zero(), rot: {}, ball: {}, eff: {} };
     for (const r of rallies) {

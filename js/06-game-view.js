@@ -33,12 +33,11 @@ function panelIdle(st) {
   const tl = m.config.toLimit, sl = m.config.subsLimit;
   const t = st.tos[st.cur] || { us: 0, them: 0 }, sb = st.subs[st.cur] || { us: 0, them: 0 };
   return `<div class="idle">
-    ${dirPanel() || `
     <div class="feed" data-keep="feed">
       <p class="small mute">Rali ${st.rallies.filter((r) => r.set === st.cur).length + 1} · saque ${st.serving === "us" ? "nosso" : "deles"}</p>
       ${evs.length ? evs.map((e) => `<p class="fe ${e.side || ""}">${esc(evLabel(e))}</p>`).join("") : `<p class="mute">Toque num atleta para registrar a jogada, ou use + Nós / + Eles.</p>`}
       ${lastR && !evs.length ? `<p class="small mute">Último: ${esc(lastR.evs.length ? evLabel(lastR.evs[lastR.evs.length - 1]) : "")}</p>` : ""}
-    </div>`}
+    </div>
     <div class="tools">
       <button class="tool" data-a="timeout" data-side="us">${ic("timer")}<span>Tempo nosso</span><b class="num">${t.us}${tl ? "/" + tl : ""}</b></button>
       <button class="tool" data-a="timeout" data-side="them">${ic("timer")}<span>Tempo deles</span><b class="num">${t.them}${tl ? "/" + tl : ""}</b></button>
@@ -198,7 +197,7 @@ body[data-route=jogo]{overflow:hidden}
 /* celular em pé e baixo: quadra e botões menores para sobrar painel */
 @media (orientation:portrait) and (max-height:900px){.courtwrap{width:min(92%,max(230px,calc(100dvh - 500px)));padding-bottom:4%}.pz{padding:8px 10px}
   .ctrl .seg{flex-wrap:nowrap}.ctrl .seg button{padding:0 8px}.ctrl .btn.sm{padding:0 8px}}
-@media (orientation:portrait) and (max-height:760px){.ctrl .seg button,.ctrl .btn.sm{min-height:32px}.big{min-height:52px}.dq{height:86px!important}.tok .tn{font-size:17px}.tok .tl{font-size:9px}}
+@media (orientation:portrait) and (max-height:760px){.ctrl .seg button,.ctrl .btn.sm{min-height:32px}.big{min-height:52px}.tok .tn{font-size:17px}.tok .tl{font-size:9px}}
 @media (orientation:landscape) and (min-width:640px){
   .game{grid-template-columns:96px minmax(0,1fr) minmax(300px,42%) 96px;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"sb sb sb sb" "msg msg msg msg" "bu cz pz bt"}
   .game.lr{grid-template-columns:96px minmax(300px,42%) minmax(0,1fr) 96px;grid-template-areas:"sb sb sb sb" "msg msg msg msg" "bu pz cz bt"}
@@ -239,7 +238,6 @@ ACT.act = (d) => {
   rec(evs);
   if (r === "j") FX.play("neutral");
   gs.det = null;
-  dirOffer(M()?.events[M().events.length - 1]?.id);
 };
 function bindLongPress() {
   document.querySelectorAll(".tok").forEach((el) => {
@@ -287,7 +285,6 @@ function attribReplace(newEv) {
   saveMatch(m); gs.attrib = null;
   toast(evLabel(m.events.find((e) => e.id === old.id)), "good");
   rerender();
-  dirOffer(old.id);
 }
 ACT.attrCancel = () => { G().attrib = null; rerender(); };
 
@@ -353,7 +350,6 @@ ACT.menu = () => {
     <button class="btn" data-a="log">${ic("list")} Lances e correções</button>
     <button class="btn" data-a="fixOpen">${ic("edit")} Ajustar placar / saque / rodízio</button>
     <button class="btn" data-a="lrSwap">${ic("swap")} Quadra à ${G().flipLR ? "direita" : "esquerda"}</button>
-    <button class="btn" data-a="dirToggle">${ic("ball")} Perguntar onde a bola caiu: ${dirAsks() ? "sim" : "não"}</button>
     <button class="btn" data-a="nav" data-r="voz">${ic("mic")} Comandos de voz</button>
     <button class="btn" data-a="endSetAsk">${ic("flag")} Encerrar set agora</button>
     <button class="btn no" data-a="endMatchAsk">${ic("flag")} Encerrar partida</button>

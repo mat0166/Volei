@@ -75,7 +75,7 @@ const slug = (s) => V.norm(s).replace(/\s+/g, "-").slice(0, 40) || "partida";
 
 /* ------------------------------ CSV ------------------------------ */
 function csvFor(ms) {
-  const head = ["partida", "data", "set", "rali", "placar_nos", "placar_eles", "saque", "rotacao_nos", "lado", "atleta", "numero", "posicao", "fundamento", "resultado", "nota", "detalhe", "ponto_para", "hora", "saiu_de", "zona_onde_caiu"];
+  const head = ["partida", "data", "set", "rali", "placar_nos", "placar_eles", "saque", "rotacao_nos", "lado", "atleta", "numero", "posicao", "fundamento", "resultado", "nota", "detalhe", "ponto_para", "hora"];
   const rows = [head];
   for (const m of ms) {
     const st = E.replay(m);
@@ -85,8 +85,7 @@ function csvFor(ms) {
       const p = e.pid ? m.teams[e.side]?.players.find((x) => x.id === e.pid) : null;
       rows.push([m.title, new Date(m.createdAt).toLocaleDateString("pt-BR"), r.set + 1, r.i + 1, r.before.us, r.before.them, r.server === "us" ? "nos" : "eles", "P" + r.sp.us,
         e.t === "pt" ? (e.to === "us" ? "nos" : "eles") : e.side === "us" ? "nos" : "eles", p?.name || "", p?.num || "", p ? E.POS_LABEL[p.pos] || "" : "",
-        e.sk || (e.why ? e.why : "ponto rápido"), e.t === "pt" ? "ponto" : { p: "ponto", j: "em jogo", e: "erro" }[e.r], e.gr || "", e.d || "", (E.pointOf(e) || "") === "us" ? "nos" : E.pointOf(e) ? "eles" : "", new Date(e.ts).toLocaleTimeString("pt-BR"),
-        e.sk === "Ataque" ? { entrada: "entrada", meio: "meio", saida: "saída", fundo: "fundo", segunda: "de segunda" }[DIR.spotOf(r, e)] || "" : "", e.z ? DIR.zoneOf(e.z) || "fora" : ""]);
+        e.sk || (e.why ? e.why : "ponto rápido"), e.t === "pt" ? "ponto" : { p: "ponto", j: "em jogo", e: "erro" }[e.r], e.gr || "", e.d || "", (E.pointOf(e) || "") === "us" ? "nos" : E.pointOf(e) ? "eles" : "", new Date(e.ts).toLocaleTimeString("pt-BR")]);
     }
   }
   return "\ufeff" + rows.map((r) => r.map((c) => { const s = String(c ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(";")).join("\n");

@@ -5,7 +5,6 @@
 const SPOT_N = { entrada: "Entrada", meio: "Meio", saida: "Saída", fundo: "Fundo", segunda: "De segunda" };
 const SPOT_C = { entrada: "#3987e5", meio: "#d95926", saida: "#199e70", fundo: "#c98500", segunda: "#d55181" };
 const SPOT_DE = { entrada: "da entrada", meio: "do meio", saida: "da saída", fundo: "do fundo", segunda: "de segunda" };
-const znTxt = (z) => `zona ${z} (${DIR.ZN[z]})`;
 
 const ANL = (() => {
   const nPl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
@@ -29,12 +28,6 @@ const ANL = (() => {
     /* mesma ordem de desempate do gráfico por rotação */
     const d = (x) => x[1].w - x[1].l, xs = [1, 6, 5, 4, 3, 2].map((n) => [n, rot[n]]).filter(([, o]) => o.w + o.l >= 5);
     return { worst: xs.slice().sort((a, b) => d(a) - d(b))[0], best: xs.slice().sort((a, b) => d(b) - d(a))[0] };
-  }
-  /** Onde o nosso saque rendeu mais: ralis ganhos por zona de queda. */
-  function serveTargets(rallies, side) {
-    const it = DIR.list(rallies, side, "Saque").filter((x) => x.zn);
-    const z = Object.entries(DIR.byZone(it)).filter(([, a]) => a.t >= 4).sort((a, b) => b[1].w / b[1].t - a[1].w / a[1].t);
-    return z.length >= 2 ? { best: z[0], worst: z[z.length - 1] } : null;
   }
 
   function build({ ms, sts, rallies, perMatch, full, setF }) {
@@ -101,8 +94,8 @@ const ANL = (() => {
     const pw = lines.filter((l) => l.sk.Passe.t >= 5).sort((a, b) => E.passIndex(a.sk.Passe) - E.passIndex(b.sk.Passe))[0];
     if (pw && E.passIndex(pw.sk.Passe) < 45) B1(7, `${esc(plabel(pw))} sofreu na recepção: índice ${E.passIndex(pw.sk.Passe)} em ${pw.sk.Passe.t} passes.`);
 
-    /* ---- levantamento e direção ---- */
-    const ds = E.setDist(rallies, "us", DIR.spotOf);
+    /* ---- levantamento ---- */
+    const ds = E.setDist(rallies, "us");
     if (ds.all.t >= 12) {
       const ks = Object.keys(SPOT_N).filter((k) => ds.all[k]).sort((a, b) => ds.all[b] - ds.all[a]), k = ks[0], p = E.pct(ds.all[k], ds.all.t);
       if (p >= 50) B1(p / 5, `Levantamento previsível: ${p}% dos ataques saíram ${SPOT_DE[k]} (${ds.all[k]} de ${ds.all.t}).`, "Distribuição: com passe A, obrigar o levantador a usar pelo menos três atacantes diferentes por série.");
@@ -110,17 +103,8 @@ const ANL = (() => {
       const ef = Object.entries(ds.eff).filter(([, a]) => a.t >= 4).map(([s, a]) => [s, E.net(a), a]).sort((a, b) => b[1] - a[1])[0];
       if (ef && ef[0] !== k && ef[1] >= 25 && ds.all[ef[0]] / ds.all.t <= 0.25) G1(8, `Dá para usar mais o ataque ${SPOT_DE[ef[0]]}: ${ef[2].p} pontos em ${ef[2].t} bolas (eficiência ${ef[1]}%), mas recebeu só ${E.pct(ds.all[ef[0]], ds.all.t)}% dos levantamentos.`);
     }
-    const dirTxt = (side) => {
-      const it = DIR.list(rallies, side, "Ataque"), inn = it.filter((x) => x.zn); if (inn.length < 8) return null;
-      const [z, a] = topKey(DIR.byZone(inn), (v) => v.t); const ln = it.map(DIR.lineOf).filter(Boolean), dg = ln.filter((x) => x === "diagonal").length;
-      return { z, a, n: inn.length, p: E.pct(a.t, inn.length), diag: ln.length >= 6 ? E.pct(dg, ln.length) : null };
-    };
-    const du = dirTxt("us");
-    if (du && du.p >= 35) B1(du.p / 5, `Ataque com alvo repetido: ${du.p}% das bolas caíram na ${znTxt(du.z)} deles${du.diag != null ? `, e ${du.diag}% dos ataques de ponta foram na diagonal` : ""}.`, "Direção do ataque: alternar diagonal e paralela com alvo no chão, sem avisar o defensor.");
 
     /* ---- adversário ---- */
-    const tg = serveTargets(rallies, "us");
-    if (tg && tg.best[1].w / tg.best[1].t - tg.worst[1].w / tg.worst[1].t >= 0.2) O1(20, `Onde sacar neles: na ${znTxt(tg.best[0])} ganhamos ${tg.best[1].w} de ${tg.best[1].t} ralis. Na ${znTxt(tg.worst[0])}, ${tg.worst[1].w ? "só " + tg.worst[1].w : "nenhum"} de ${tg.worst[1].t}.`);
     const et = E.errorTypes(rallies, "them"), etT = et.nfT + et.fT;
     if (et.nfT >= 4 && won) O1(8, `Eles nos deram ${et.nfT} pontos em erros não forçados (${E.pct(et.nfT, won)}% dos nossos).`);
     if (full.length) {
@@ -133,10 +117,8 @@ const ANL = (() => {
       const rx = rotExtremes(E.byRotation(fr2, "them"));
       if (rx.worst && rx.worst[1].l - rx.worst[1].w >= 3) O1(12, `Pior rotação deles: levantador em P${rx.worst[0]}, ${rx.worst[1].w} pontos ganhos e ${rx.worst[1].l} perdidos.`);
       if (rx.best && rx.best[1].w - rx.best[1].l >= 3) O1(11, `Melhor rotação deles: levantador em P${rx.best[0]}, ${rx.best[1].w} ganhos e ${rx.best[1].l} perdidos.`);
-      const dt = E.setDist(fr2, "them", DIR.spotOf);
+      const dt = E.setDist(fr2, "them");
       if (dt.all.t >= 10) { const [k, v] = topKey(Object.fromEntries(Object.keys(SPOT_N).map((x) => [x, dt.all[x]])), (x) => x); O1(14, `O levantador deles procura mais o ataque ${SPOT_DE[k]}: ${E.pct(v, dt.all.t)}% das bolas (${v} de ${dt.all.t}).`); }
-      const d2 = dirTxt("them");
-      if (d2 && d2.p >= 25) O1(13, `O ataque deles cai mais na nossa ${znTxt(d2.z)}: ${d2.p}% das bolas${d2.diag != null ? `. Na ponta, ${d2.diag}% vão na diagonal` : ""}.`);
     }
     const by = (l, n) => l.sort((a, b) => b[0] - a[0]).slice(0, n).map((x) => x[1]);
     const acts = rallies.reduce((n, r) => n + (r.evs.some((e) => e.t === "act" && !e.auto) ? 1 : 0), 0);
@@ -157,7 +139,7 @@ const ANL = (() => {
   const KEYS = Object.keys(SPOT_N);
   const stack = (label, o) => `<div class="stk"><span class="stl">${label}<small class="mute">${nPl(o.t, "bola", "bolas")}</small></span><span class="stb">${KEYS.filter((k) => o[k]).map((k) => { const p = E.pct(o[k], o.t); return `<i style="flex:${o[k]};background:${SPOT_C[k]}" title="${SPOT_N[k]}: ${o[k]} de ${o.t} (${p}%)">${p >= 14 ? p + "%" : ""}</i>`; }).join("")}</span></div>`;
   function distCard(rallies, side) {
-    const d = E.setDist(rallies, side, DIR.spotOf);
+    const d = E.setDist(rallies, side);
     if (d.all.t < 3) return `<div class="card"><h3>Distribuição do levantador</h3><p class="small mute">Registre os ataques com o atleta para ver para quem o levantador joga em cada rotação e com cada passe.</p></div>`;
     const used = KEYS.filter((k) => d.all[k]);
     return `<div class="card"><h3>Distribuição do levantador</h3><p class="small mute">Para onde foi a bola em cada ataque registrado.</p>
@@ -167,32 +149,13 @@ const ANL = (() => {
       <h4>Por rotação (posição do levantador)</h4>${[1, 6, 5, 4, 3, 2].filter((n) => d.rot[n]).map((n) => stack("P" + n, d.rot[n])).join("")}
       <h4>Resultado de cada opção</h4><div class="scroll"><table class="pt"><thead><tr><th>Opção</th><th>Bolas</th><th>Pontos</th><th>Erros</th><th>Eficiência</th></tr></thead><tbody>${used.map((k) => { const a = d.eff[k]; return `<tr><td>${SPOT_N[k]}</td><td class="num">${a.t}</td><td class="num">${a.p}</td><td class="num">${a.e}</td><td class="num">${E.net(a)}%</td></tr>`; }).join("")}</tbody></table></div></div>`;
   }
-  function dirCard(rallies, side, teams) {
-    const sk = A.ui.dirSk === "Saque" ? "Saque" : "Ataque";
-    const all = DIR.list(rallies, side, sk);
-    const nm = (pid) => { for (const t of teams) { const p = t.players.find((x) => x.id === pid); if (p) return plabel(p); } return "Atleta"; };
-    const cnt = {}; for (const x of all) if (x.e.pid) cnt[x.e.pid] = (cnt[x.e.pid] || 0) + 1;
-    const who = cnt[A.ui.dirWho] ? A.ui.dirWho : "";
-    const it = who ? all.filter((x) => x.e.pid === who) : all;
-    const zs = Object.entries(DIR.byZone(it)).sort((a, b) => b[1].t - a[1].t), ln = it.map(DIR.lineOf).filter(Boolean), dg = ln.filter((x) => x === "diagonal").length;
-    return `<div class="card"><h3>Direção do ${sk.toLowerCase()}</h3>
-      <div class="row" style="margin-top:8px"><div class="seg">${["Ataque", "Saque"].map((s) => `<button class="${s === sk ? "on" : ""}" data-a="dirSk" data-k="${s}">${s}</button>`).join("")}</div>
-      ${Object.keys(cnt).length > 1 ? `<select data-c="dirWho" aria-label="Atleta" style="flex:1;min-width:150px"><option value="">Todos os atletas</option>${Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([id, n]) => `<option value="${id}" ${id === who ? "selected" : ""}>${esc(nm(id))} (${n})</option>`).join("")}</select>` : ""}</div>
-      ${it.length ? `<p class="small mute">Quem bate está embaixo. Zona mais escura recebeu mais bolas. ${nPl(it.length, "bola marcada", "bolas marcadas")}.</p>
-        ${DIR.map(it, `Direção do ${sk.toLowerCase()}, ${it.length} bolas`, (e) => nm(e.pid))}${DIR.legend}
-        ${sk === "Ataque" && ln.length ? `<p class="small">Ataques de ponta: <b>${E.pct(dg, ln.length)}%</b> na diagonal e <b>${100 - E.pct(dg, ln.length)}%</b> na paralela.</p>` : ""}
-        <div class="scroll"><table class="pt dt"><thead><tr><th>Onde caiu</th><th>Bolas</th><th>${sk === "Saque" ? "Aces" : "Pontos"}</th><th>Erros</th><th>Rali ganho</th></tr></thead><tbody>${zs.map(([z, a]) => `<tr><td>${+z ? `${z} · ${DIR.ZN[z]}` : "Fora da quadra"}</td><td class="num">${a.t}</td><td class="num">${a.p}</td><td class="num">${a.e}</td><td class="num">${E.pct(a.w, a.t)}%</td></tr>`).join("")}</tbody></table></div>`
-      : `<p class="small mute">Nenhum ${sk.toLowerCase()} com direção marcada. Durante o jogo, depois de registrar um saque ou ataque, toque na quadra onde a bola caiu. Também dá para marcar depois, em Lances.</p>`}</div>`;
-  }
   const CSS = `.anl h4,.rep .card h4{margin:14px 0 6px;font-size:15px;font-family:var(--num)}.ans{font-size:16px;margin:8px 0 4px}
     .ang{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 18px}.anb ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.anb li{padding-left:12px;border-left:3px solid var(--mute);font-size:15px}
     .anb.g li{border-color:var(--us)}.anb.r li{border-color:var(--them)}.anb.o li{border-color:var(--zone)}.anb.t li{border-color:var(--ball)}
-    .dt td:first-child,.dt th{white-space:normal}.stk{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;font-size:14px}.stl{display:grid;line-height:1.2}.stl small{font-size:11px}
+    .stk{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;font-size:14px}.stl{display:grid;line-height:1.2}.stl small{font-size:11px}
     .stb{display:flex;gap:2px;height:24px}.stb i{font-style:normal;font-size:12px;font-weight:700;color:#fff;display:grid;place-items:center;border-radius:3px;min-width:3px;overflow:hidden;text-shadow:0 0 3px rgba(0,0,0,.7)}
     .stleg{display:flex;flex-wrap:wrap;gap:4px 14px}.stleg span{display:inline-flex;align-items:center;gap:5px}.stleg i{width:11px;height:11px;border-radius:3px}
-    .rep,.rep *{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media print{.card{break-inside:avoid}.anl{break-inside:auto}.stb i{color:#fff}}${DIR.CSS}`;
-  return { build, html, distCard, dirCard, CSS };
+    .rep,.rep *{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media print{.card{break-inside:avoid}.anl{break-inside:auto}.stb i{color:#fff}}`;
+  return { build, html, distCard, CSS };
 })();
-ACT.dirSk = (d) => { A.ui.dirSk = d.k; rerender(); };
-ACT.dirWho = (d, el) => { A.ui.dirWho = el.value; rerender(); };
-ACT.repSide = (d) => { A.ui.repSide = d.k; A.ui.dirWho = ""; rerender(); };
+ACT.repSide = (d) => { A.ui.repSide = d.k; rerender(); };

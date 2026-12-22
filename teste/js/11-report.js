@@ -105,7 +105,7 @@ VIEWS.relatorio = {
       </section>
       ${ANL.html(ANL.build({ ms, sts, rallies, perMatch: sts.map(inSet), full, setF }))}
       <div class="seg rsd" role="group" aria-label="De quem são os números">${[["us", single ? single.teams.us.name : "Nosso time"], ["them", single ? single.teams.them.name : "Adversários"]].map(([k, l]) => `<button class="${sd === k ? "on" : ""}" data-a="repSide" data-k="${k}">${esc(l)}</button>`).join("")}</div>
-      ${!hasDet ? `<div class="card"><h3>O que dá para ver do adversário</h3><p class="small mute">Esta partida foi marcada no modo Focado, só com os nossos atletas. Por isso, aqui aparecem a virada de bola, de onde vieram os pontos e onde o nosso saque rendeu mais. Para ter atletas, rotações, levantador e direção do ataque deles, escolha o modo Completo ao criar o jogo e cadastre o time adversário.</p></div>`
+      ${!hasDet ? `<div class="card"><h3>O que dá para ver do adversário</h3><p class="small mute">Esta partida foi marcada no modo Focado, só com os nossos atletas. Por isso, aqui aparecem a virada de bola, de onde vieram os pontos e os erros que decidiram ralis. Para ter atletas, rotações e levantador deles, escolha o modo Completo ao criar o jogo e cadastre o time adversário.</p></div>`
         : !ours && full.length < ms.length ? `<p class="small mute">Atletas, rotações e mapas vêm só das partidas no modo Completo (${full.length} de ${ms.length}).</p>` : ""}
       <section class="kpis">
         ${kpi(E.pct(ph.k1w, ph.k1) + "%", "Side-out (K1)", `${ph.k1w}/${ph.k1} recebendo`)}
@@ -140,8 +140,7 @@ VIEWS.relatorio = {
         const anyAtk = Object.values(zo).some((x) => x.atk.t), anyPas = Object.values(zo).some((x) => x.pas.t);
         const errBars = (o, cls) => bars(Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v, v, cls]), Math.max(1, ...Object.values(o)));
         return `<div class="grid2">
-          ${hasDet ? ANL.dirCard(detR, sd, det.map((m) => m.teams[sd])) : ""}${hasDet ? ANL.distCard(detR, sd) : ""}
-          ${!ours ? serveTargetCard(rallies) : ""}
+          ${hasDet ? ANL.distCard(detR, sd) : ""}
           ${!hasDet ? "" : `<div class="card"><h3>Ataque por posição de quadra</h3><p class="small mute">Posição do atacante no rodízio: P4, P3 e P2 na rede, P5, P6 e P1 no fundo. Por onde ele atacou de fato está na distribuição do levantador. Número = eficiência (pontos − erros) ÷ ataques.</p>${anyAtk ? court("atk") : `<p class="small mute">Sem ataques com atleta registrado.</p>`}</div>
           <div class="card"><h3>Recepção por posição de quadra</h3><p class="small mute">Índice de passe (0–100) de quem recebeu em cada posição.</p>${anyPas ? court("pas") : `<p class="small mute">Sem recepções com atleta registrado.</p>`}</div>`}
           <div class="card"><h3>${ours ? "Nossos erros" : "Erros deles"} que deram ponto</h3><p class="small mute">Não forçados: <b class="them">${er.nfT}</b> · ${ours ? "Forçados pelo adversário" : "Forçados por nós"}: <b>${er.fT}</b></p>
@@ -191,13 +190,6 @@ VIEWS.relatorio = {
     </main>`;
   },
 };
-/** Resultado do nosso saque por zona de queda: serve nos dois modos de marcação. */
-function serveTargetCard(rallies) {
-  const it = DIR.list(rallies, "us", "Saque").filter((x) => x.zn);
-  const z = Object.entries(DIR.byZone(it)).sort((a, b) => b[1].w / b[1].t - a[1].w / a[1].t);
-  return `<div class="card"><h3>Onde sacar neles</h3>${it.length ? `<p class="small mute">Ralis que ganhamos sacando em cada zona da quadra deles. Poucas bolas numa zona ainda não dizem muito.</p>${bars(z.map(([n, a]) => [`${n} · ${DIR.ZN[n]}`, E.pct(a.w, a.t), `${E.pct(a.w, a.t)}% (${a.w}/${a.t})`]), 100)}`
-    : `<p class="small mute">Marque onde o nosso saque caiu durante o jogo para ver em que zona eles têm mais dificuldade.</p>`}</div>`;
-}
 ACT.repSet = (d) => { A.ui.repSet = d.k === "" ? null : +d.k; rerender(); };
 ACT.evoP = (d, el) => { A.ui.evoP = el.value; rerender(); };
 ACT.evoM = (d) => { A.ui.evoM = d.k; rerender(); };
