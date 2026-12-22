@@ -1,5 +1,5 @@
 // Funciona sem internet: guarda o app no aparelho. Com internet, busca sempre a versão nova da página.
-const C = "volei-v44";
+const C = "volei-v45";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css", "./js/01-engine.js", "./js/02-voice.js", "./js/03-core.js", "./js/04-home-teams-new.js", "./js/05-game-core.js", "./js/06-game-view.js", "./js/07-game-voice.js", "./js/08-phone-camera.js", "./js/09-scoreboard.js", "./js/10-history.js", "./js/11-report.js", "./js/12-rally-log.js", "./js/13-video-library.js", "./js/14-videos-screen.js", "./js/14b-demo.js", "./js/15-voice-training.js", "./js/16-settings.js", "./js/17-share-drive.js", "./js/18-action-cam.js", "./js/19-friends.js", "./js/20-video-screen.js", "./js/21-editor.js", "./js/22-truco.js", "./js/23-boot.js", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C && k.startsWith(C.replace(/\d+$/, ""))).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

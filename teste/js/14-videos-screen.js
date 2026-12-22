@@ -56,7 +56,7 @@ VIEWS.videos = {
     let body = "";
     if (tab === "rec") body = recCard() + camCard() + demoCard() + `<p class="small mute" style="margin:0 4px">Os vídeos gravados aparecem em <b>Gravações</b>. Lá você corta, monta e envia.</p>`;
     else if (tab === "grav") body = gravSection();
-    else if (tab === "mont") body = editsCard() || `<div class="empty">Nenhum vídeo montado ainda.<br><br>Em <b>Gravações</b>, toque em <b>Montar com os trechos</b>, ou segure trechos para marcar e toque em <b>Montar</b>.<br><br><button class="btn" data-a="vtab" data-v="grav">Ir para Gravações</button></div>`;
+    else if (tab === "mont") body = editsCard() || `<div class="empty">Nenhum vídeo montado ainda.<br><br>Em <b>Gravações</b>, abra um vídeo, marque as caixinhas dos ralis ou trechos e toque em <b>Montar vídeo</b>.<br><br><button class="btn" data-a="vtab" data-v="grav">Ir para Gravações</button></div>`;
     else body = jogadasCard(() => true) || `<div class="empty">Ainda não há trechos.<br><br>Grave um jogo, marque trechos e diga de quem é cada jogada.</div>`;
     return `<main class="page">
       <div class="top"><button class="back" data-a="home" aria-label="Voltar">${ic("back")}</button><h2>Vídeos</h2></div>

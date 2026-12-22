@@ -186,7 +186,7 @@ ACT.vMenuGo = async (d) => {
   if (d.v === "send") ACT.sendSess({ i: id });
   if (d.v === "dl") ACT.dlSess({ i: id });
   if (d.v === "mont") ACT.sessEdit({ i: id });
-  if (d.v === "seq") { const list = visCuts().filter((c) => c.sid === id).sort((a, b) => a.t0 - b.t0); const s = sessOf(id); const v = $("#vV"); if (!v || !list.length) return; let k = 0; const next = () => { if (k >= list.length) { v.removeEventListener("timeupdate", h); return; } const c = list[k++]; v.currentTime = (c.t0 - s.t0) / 1000; v.play().catch(() => {}); A.ui.seqEnd = (c.t1 - s.t0) / 1000; }; const h = () => { if (v.currentTime >= A.ui.seqEnd) next(); }; v.addEventListener("timeupdate", h); next(); }
+  if (d.v === "seq") { const list = visCuts().filter((c) => c.sid === id).sort((a, b) => a.t0 - b.t0); const s = sessOf(id); const v = $("#vV"); if (!v || !list.length) return; let k = 0; const next = () => { if (k >= list.length) { v.removeEventListener("timeupdate", h); return; } const c = list[k++]; v.currentTime = (c.t0 - s.t0) / 1000; v.play().catch(() => {}); A.ui.seqEnd = (c.t1 - s.t0) / 1000; }; const h = () => { if (v.currentTime >= A.ui.seqEnd) next(); }; if (v._seqH) v.removeEventListener("timeupdate", v._seqH); v._seqH = h; v.addEventListener("timeupdate", h); next(); }
   if (d.v === "del") { if (!(await ask("Apagar o vídeo completo do app?", "Faça isso depois de baixar ou enviar. Os trechos continuam salvos.", "Apagar", true))) return; await trimSession(id); toast("Vídeo completo apagado. Os trechos continuam."); ACT.vBack(); }
 };
 /* Editar o vídeo inteiro: o editor abre com o vídeo todo como uma parte só */
