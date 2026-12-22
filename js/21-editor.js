@@ -540,7 +540,7 @@ ACT.edMake = async () => {
   try {
     const r = await edBuild(step);
     const id = e.id || "e" + Date.now();
-    await VDB.put({ id: "ed:" + id, kind: "ed", blob: r.blob });
+    await VDB.put({ id: "ed:" + id, kind: "ed", blob: r.blob }); await VDB.del("th:e:" + id).catch(() => {}); if (typeof EDTHUMB !== "undefined" && EDTHUMB.mem[id]) { URL.revokeObjectURL(EDTHUMB.mem[id]); delete EDTHUMB.mem[id]; }
     const meta = { id, name: (e.name || "Melhores momentos").trim() || "Melhores momentos", at: Date.now(), sec: Math.round(r.sec), bytes: r.blob.size, n };
     S.set("va_edits", [...edits().filter((x) => x.id !== id), meta]);
     edCleanTmp(e); S.del("va_ed_draft"); A.ui.ed = null; edReset();

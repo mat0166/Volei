@@ -36,9 +36,9 @@ VIEWS.voz = {
           <label class="sw"><span>Sons de ponto e erro</span><input type="checkbox" ${A.settings.sounds ? "checked" : ""} data-c="setS" data-k="sounds"></label>
           <label class="sw"><span>Vibrar ao registrar</span><input type="checkbox" ${A.settings.vibrate ? "checked" : ""} data-c="setS" data-k="vibrate"></label>
         </section>
-        <section class="card"><h3>O que dá para falar</h3>${EXAMPLES.map(([t, x]) => `<div style="margin-top:12px"><b>${t}</b><p class="small mute" style="margin:4px 0 0">${esc(x)}</p></div>`).join("")}</section>
+        <section class="card"><h3>O que dá para falar</h3><p class="small mute" style="margin:4px 0 6px">Toque num assunto para ver as frases.</p>${EXAMPLES.map(([t, x], i) => `<details class="vex" data-k="${i}" ${A.ui.vex?.[i] ? "open" : ""}><summary><b>${t}</b>${ic("back", "vexi")}</summary><p class="small mute">${esc(x)}</p></details>`).join("")}</section>
       </div>
-      <style>.vres{display:grid;gap:4px;padding:12px;border-radius:12px;background:var(--arena)}.vres.exec{border-left:4px solid var(--us)}.vres.none{border-left:4px solid var(--them)}.vres.confirm,.vres.pending{border-left:4px solid var(--ball)}.vres .btn{justify-self:start}</style>
+      <style>.vres{display:grid;gap:4px;padding:12px;border-radius:12px;background:var(--arena)}.vres.exec{border-left:4px solid var(--us)}.vres.none{border-left:4px solid var(--them)}.vres.confirm,.vres.pending{border-left:4px solid var(--ball)}.vres .btn{justify-self:start}.vex{border-top:1px solid var(--edge)}.vex summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px;cursor:pointer}.vex summary::-webkit-details-marker{display:none}.vex .vexi{transform:rotate(-90deg);transition:transform .15s;opacity:.6}.vex[open] .vexi{transform:rotate(90deg)}.vex p{margin:0 0 12px}</style>
     </main>`;
   },
 };
@@ -68,3 +68,6 @@ ACT.vEdit = (d) => { const c = A.settings.custom[+d.i]; if (!c) return; A.ui.ved
 ACT.vEditCancel = () => { A.ui.vedit = null; A.ui.vteach = ""; rerender(); };
 ACT.setS = (d, el) => { A.settings[d.k] = el.checked; saveSettings(); };
 ACT.vtMic = async () => { if (MIC.isOn()) { MIC.stop(); rerender(); return; } if (await MIC.start((alts) => { if (A.route === "voz") vtest(alts[0]); }, (p) => { const i = $("#vin"); if (i && p) i.value = p; })) rerender(); };
+
+/* lembra quais assuntos estão abertos quando a tela é redesenhada */
+document.addEventListener("toggle", (e) => { const d = e.target; if (d.classList?.contains("vex")) (A.ui.vex ||= {})[d.dataset.k] = d.open; }, true);
