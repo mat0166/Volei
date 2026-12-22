@@ -194,6 +194,10 @@ body[data-route=jogo]{overflow:hidden}
 .tool b{position:absolute;top:4px;right:8px;font-size:15px;color:var(--ball)}
 
 .recchip{background:var(--themd)}
+/* celular em pé e baixo: quadra e botões menores para sobrar painel */
+@media (orientation:portrait) and (max-height:900px){.courtwrap{width:min(92%,max(230px,calc(100dvh - 500px)));padding-bottom:4%}.pz{padding:8px 10px}
+  .ctrl .seg{flex-wrap:nowrap}.ctrl .seg button{padding:0 8px}.ctrl .btn.sm{padding:0 8px}}
+@media (orientation:portrait) and (max-height:760px){.ctrl .seg button,.ctrl .btn.sm{min-height:32px}.big{min-height:52px}.tok .tn{font-size:17px}.tok .tl{font-size:9px}}
 @media (orientation:landscape) and (min-width:640px){
   .game{grid-template-columns:96px minmax(0,1fr) minmax(300px,42%) 96px;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"sb sb sb sb" "msg msg msg msg" "bu cz pz bt"}
   .game.lr{grid-template-columns:96px minmax(300px,42%) minmax(0,1fr) 96px;grid-template-areas:"sb sb sb sb" "msg msg msg msg" "bu pz cz bt"}
@@ -277,6 +281,7 @@ function attribReplace(newEv) {
     const p1 = st0.court.us[0]?.pid;
     if (p1 && p1 !== newEv.pid) m.events.splice(i, 0, { id: E.uid(), g: old.g, ts: old.ts - 1, t: "act", side: "us", pid: p1, sk: "Saque", r: "j", auto: 1 });
   }
+  m.events = [...m.events]; // mesma quantidade de lances: a lista nova força recalcular
   saveMatch(m); gs.attrib = null;
   toast(evLabel(m.events.find((e) => e.id === old.id)), "good");
   rerender();
@@ -353,7 +358,7 @@ ACT.menu = () => {
 };
 ACT.lrSwap = () => { G().flipLR = !G().flipLR; closeSheet(); rerender(); };
 ACT.leaveGame = () => { closeSheet(); MIC.stop(); CAM.stop(); SCREEN.release(); go("inicio"); };
-ACT.liveReport = () => { closeSheet(); A.ui.reportIds = [M().id]; A.ui.reportFrom = "jogo"; go("relatorio"); };
+ACT.liveReport = () => { closeSheet(); A.ui.repSide = "us"; A.ui.reportIds = [M().id]; A.ui.reportFrom = "jogo"; go("relatorio"); };
 ACT.log = () => { closeSheet(); A.ui.editId = M().id; A.ui.editFrom = "jogo"; go("lances"); };
 ACT.endSetAsk = async () => { closeSheet(); if (await ask("Encerrar o set agora?", "Vence quem tem mais pontos. Use quando o tempo de quadra acabar.", "Encerrar set")) rec([{ t: "endSet" }]); };
 ACT.endMatchAsk = async () => { closeSheet(); if (await ask("Encerrar a partida?", "O resultado atual fica salvo no histórico.", "Encerrar", true)) { rec([{ t: "end" }], { silent: true }); finishMatch(); } };
@@ -361,7 +366,7 @@ function finishMatch() {
   const m = M(); if (!m) return;
   m.finishedAt = Date.now(); saveMatch(m);
   MIC.stop(); CAM.stop(); SCREEN.release();
-  A.ui.reportIds = [m.id]; A.ui.reportFrom = "inicio";
+  A.ui.repSide = "us"; A.ui.reportIds = [m.id]; A.ui.reportFrom = "inicio";
   A.live = null; A.liveId = null; S.del("va_live");
   closeSheet();
   go("relatorio");

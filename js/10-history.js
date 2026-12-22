@@ -43,8 +43,8 @@ ACT.hq = (d, el) => { A.ui.hq = el.value; clearTimeout(A.ui.hqT); A.ui.hqT = set
 ACT.hf = (d) => { A.ui.hf = d.k; rerender(); };
 ACT.hsel = (d, el) => { A.ui.hsel[d.id] = el.checked; rerender(); };
 ACT.hClear = () => { A.ui.hsel = {}; rerender(); };
-ACT.hAnalyze = () => { A.ui.reportIds = Object.keys(A.ui.hsel).filter((k) => A.ui.hsel[k]); A.ui.reportFrom = "historico"; A.ui.repSet = null; go("relatorio"); };
-ACT.openReport = (d) => { A.ui.reportIds = [d.id]; A.ui.reportFrom = "historico"; A.ui.repSet = null; go("relatorio"); };
+ACT.hAnalyze = () => { A.ui.repSide = "us"; A.ui.reportIds = Object.keys(A.ui.hsel).filter((k) => A.ui.hsel[k]); A.ui.reportFrom = "historico"; A.ui.repSet = null; go("relatorio"); };
+ACT.openReport = (d) => { A.ui.repSide = "us"; A.ui.reportIds = [d.id]; A.ui.reportFrom = "historico"; A.ui.repSet = null; go("relatorio"); };
 ACT.hMore = (d) => {
   const row = A.matches.find((m) => m.id === d.id);
   sheet(`<h3>${esc(row.title)}</h3><div class="mgrid">
