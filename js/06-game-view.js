@@ -84,9 +84,9 @@ VIEWS.jogo = {
     return `<main class="game ${gs.flipLR ? "lr" : ""}">
       <header class="sb">
         <button class="sbb" data-a="menu" aria-label="Menu">${ic("menu")}</button>
-        <div class="team us"><span class="tnm">${st.serving === "us" ? ic("ball", "sv1") : ""}${esc(m.teams.us.name)}</span><div class="scw"><b class="score num">${s.us}</b><button class="mn" data-a="minus" data-side="us" aria-label="Tirar ponto nosso">${ic("minus")}</button></div></div>
+        <div class="team us"><span class="tnm">${st.serving === "us" ? ic("ball", "sv1") : ""}<span class="tnx">${esc(m.teams.us.name)}</span></span><div class="scw"><b class="score num">${s.us}</b><button class="mn" data-a="minus" data-side="us" aria-label="Tirar ponto nosso">${ic("minus")}</button></div></div>
         <div class="mid"><span class="small mute">Set ${st.cur + 1} · ${st.target} pts</span><b class="num sets">${st.won.us}<i>sets</i>${st.won.them}</b><span class="small num mute" id="clock">${fmtClock(Date.now() - m.createdAt)}</span></div>
-        <div class="team them"><span class="tnm">${esc(m.teams.them.name)}${st.serving === "them" ? ic("ball", "sv1") : ""}</span><div class="scw"><button class="mn" data-a="minus" data-side="them" aria-label="Tirar ponto deles">${ic("minus")}</button><b class="score num">${s.them}</b></div></div>
+        <div class="team them"><span class="tnm"><span class="tnx">${esc(m.teams.them.name)}</span>${st.serving === "them" ? ic("ball", "sv1") : ""}</span><div class="scw"><button class="mn" data-a="minus" data-side="them" aria-label="Tirar ponto deles">${ic("minus")}</button><b class="score num">${s.them}</b></div></div>
         <button class="sbb mic ${MIC.isOn() ? "on" : ""}" data-a="mic" data-micstate="${MIC.state()}" aria-label="Voz">${ic(MIC.isOn() ? "mic" : "micoff")}</button>
         <button class="sbb" data-a="undo" aria-label="Desfazer">${ic("undo")}</button>
       </header>
@@ -128,7 +128,7 @@ body[data-route=jogo]{overflow:hidden}
 .sbb{width:44px;height:44px;border-radius:12px;background:var(--arena3);display:grid;place-items:center}
 .sbb.mic.on{background:var(--us);color:#04281A}.sbb.mic[data-micstate=wait]{background:var(--ball);color:#14213F}
 .team{display:grid;position:relative}.team.them{text-align:right}
-.tnm{font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}.team.them .tnm{justify-content:flex-end}.sv1{color:var(--ball);width:18px;height:18px}
+.tnm{font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}.team.them .tnm{justify-content:flex-end}.tnx{min-width:0;overflow:hidden;text-overflow:ellipsis}.tnm .ico{flex:none}.sv1{color:var(--ball);width:18px;height:18px}
 .scw{display:flex;align-items:center;gap:6px}.team.them .scw{justify-content:flex-end}
 .score{font-size:clamp(40px,8vw,64px);font-weight:800;line-height:.95}.team.us .score{color:var(--us)}.team.them .score{color:var(--them)}
 .mn{width:34px;height:34px;border-radius:10px;background:var(--arena3);display:grid;place-items:center;opacity:.8}
@@ -183,7 +183,7 @@ body[data-route=jogo]{overflow:hidden}
 .sks{display:grid;gap:8px}
 .skr{display:grid;gap:4px}.skn{font-size:12px;font-weight:700;color:var(--mute)}
 .skb{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
-.rb{min-height:50px;border-radius:12px;background:var(--arena3);font-weight:800;font-size:14px;padding:0 3px;line-height:1.1;overflow-wrap:anywhere}
+.rb{min-height:50px;border-radius:12px;background:var(--arena3);font-weight:800;font-size:14px;padding:0 3px;line-height:1.1;overflow-wrap:break-word}.skb:has(>:nth-child(5)) .rb{font-size:min(12.5px,2.95vw);letter-spacing:-.2px;padding:0 1px}
 .rb.go{background:var(--us);color:#04281A}.rb.no{background:var(--them);color:#fff}.rb.mid{background:#2E5BB8}
 .rb:active{transform:scale(.96)}
 .det{display:flex;gap:5px;flex-wrap:wrap}.det button{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--arena);border:1px solid var(--edge);font-weight:600}.det button.on{background:var(--ball);color:#14213F}

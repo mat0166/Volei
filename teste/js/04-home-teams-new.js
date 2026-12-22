@@ -95,7 +95,7 @@ VIEWS.times = {
     if (t) return teamEditor(t);
     return `<main class="page">
       <div class="top"><button class="back" data-a="home" aria-label="Voltar">${ic("back")}</button><h2>Times e atletas</h2><button class="btn pri" data-a="teamNew">${ic("plus")} Novo time</button></div>
-      ${A.teams.length ? `<div class="grid2">${A.teams.map((t) => `<button class="card tcard" data-a="teamOpen" data-id="${t.id}"><b class="num" style="font-size:24px">${esc(t.name)}</b><span class="mute small">${t.players.length} atletas · ${POS_OPTS.map(([k, n]) => { const c = t.players.filter((p) => p.pos === k).length; return c ? c + " " + n.toLowerCase() + (c > 1 ? "s" : "") : ""; }).filter(Boolean).join(", ")}</span></button>`).join("")}</div>`
+      ${A.teams.length ? `<div class="grid2">${A.teams.map((t) => `<button class="card tcard" data-a="teamOpen" data-id="${t.id}"><b class="num" style="font-size:24px">${esc(t.name)}</b><span class="mute small">${t.players.length} atletas · ${POS_OPTS.map(([k, n]) => { const c = t.players.filter((p) => p.pos === k).length; return c ? c + " " + (c > 1 ? (k === "MB" ? "centrais" : n.toLowerCase() + "s") : n.toLowerCase()) : ""; }).filter(Boolean).join(", ")}</span></button>`).join("")}</div>`
         : `<div class="empty">Cadastre seu time uma vez e use em todos os treinos e amistosos.<br><br><button class="btn pri" data-a="teamNew">${ic("plus")} Criar o primeiro time</button></div>`}
       <style>.tcard{display:grid;gap:6px;text-align:left}</style>
     </main>`;

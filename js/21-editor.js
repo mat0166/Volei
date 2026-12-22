@@ -48,7 +48,11 @@ const ED = {
   },
 };
 /* partes criadas pelo editor (aparar, dividir, vídeo inteiro) não aparecem como trechos e somem quando a montagem acaba */
-function edCleanTmp(e) { if (!e?.id) return; const cuts = S.get("va_cuts", []); if (cuts.some((c) => c.tmp && c.ed === e.id)) S.set("va_cuts", cuts.filter((c) => !(c.tmp && c.ed === e.id))); }
+function edCleanTmp(e) {
+  if (!e?.id) return; const cuts = S.get("va_cuts", []); const gone = cuts.filter((c) => c.tmp && c.ed === e.id); if (!gone.length) return;
+  S.set("va_cuts", cuts.filter((c) => !(c.tmp && c.ed === e.id)));
+  for (const sid of new Set(gone.map((c) => c.sid).filter(Boolean))) sweepSession(sid); // gravação com o vídeo completo já apagado: libera os pedaços que só a montagem usava
+}
 const visCuts = () => S.get("va_cuts", []).filter((c) => !c.tmp);
 function edStart(ids, name) {
   const cuts = ids.map((id) => ED.cut(id)).filter((c) => c?.sid);
