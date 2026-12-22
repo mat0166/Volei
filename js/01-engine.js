@@ -91,6 +91,8 @@ const E = (() => {
         before: { us: st.sets[st.cur].us, them: st.sets[st.cur].them },
       };
     };
+    /* troca ou ajuste antes da bola em jogo: o rali aberto passa a valer com quem está mesmo em quadra */
+    const syncCourt = () => { if (st.rally && !st.rally.evs.some((e) => e.t === "act")) st.rally.court = { us: safeCourt("us"), them: safeCourt("them") }; };
     const ensureSet = () => {
       if (st.finished) return false;
       if (st.cur < 0 || st.sets[st.cur].done) startSet(st.nextServe);
@@ -162,6 +164,7 @@ const E = (() => {
           lu[role] = ev.in;
           if (!ev.adj) st.subs[st.cur][side] += 1;
           st.rally?.evs.push(ev);
+          syncCourt();
           break;
         }
         case "swap": {
@@ -169,16 +172,19 @@ const E = (() => {
           const ra = findRole(lu, ev.a), rb = findRole(lu, ev.b);
           if (ra && rb) { lu[ra] = ev.b; lu[rb] = ev.a; }
           st.rally?.evs.push(ev);
+          syncCourt();
           break;
         }
         case "rot": { // ajuste manual do rodízio (sem ponto)
           st.rot[side] += ev.n || 1;
           if (st.rally) st.rally.sp[side] = setterPos(st.lu[side].start, st.rot[side]);
+          syncCourt();
           break;
         }
         case "serve": // corrigir quem está sacando
           st.serving = ev.side;
           if (st.rally && !st.rally.evs.length) st.rally.server = ev.side;
+          syncCourt();
           break;
         case "to":
           st.tos[st.cur][side] += 1;
@@ -381,6 +387,26 @@ const E = (() => {
     }
     return z;
   }
+  /** Distribuição do levantamento: para onde foi cada ataque, por rotação e pela bola que chegou. */
+  function setDist(rallies, side, spotOf) {
+    const zero = () => ({ entrada: 0, meio: 0, saida: 0, fundo: 0, segunda: 0, t: 0 });
+    const o = { all: zero(), rot: {}, ball: {}, eff: {} };
+    for (const r of rallies) {
+      let ball = r.server === side ? "Contra-ataque" : "Sem nota";
+      for (const e of r.evs) {
+        if (e.t !== "act" || e.side !== side) continue;
+        if (e.sk === "Passe" && e.r !== "e") { if (ball !== "Contra-ataque") ball = "Passe " + (e.gr || "B"); continue; }
+        if (e.sk !== "Ataque") continue;
+        const k = spotOf(r, e);
+        if (k) {
+          for (const b of [o.all, (o.rot[r.sp[side]] ||= zero()), (o.ball[ball] ||= zero())]) { b[k]++; b.t++; }
+          const f = (o.eff[k] ||= { p: 0, e: 0, t: 0 }); f.t++; if (e.r === "p") f.p++; if (e.r === "e") f.e++;
+        }
+        ball = "Contra-ataque";
+      }
+    }
+    return o;
+  }
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const net = (L) => (L.t ? Math.round(((L.p - L.e) / L.t) * 100) : 0);
   const passIndex = (L) => { const n = L.A + L.B + L.C + L.e; return n ? Math.round(((L.A * 3 + L.B * 2 + L.C) / (n * 3)) * 100) : 0; };
@@ -426,7 +452,7 @@ const E = (() => {
     ROLES, ROLE_NAME, ROLE_SHORT, KIND, POS_LABEL, SKILLS, GRADED, uid, other, clone, mod6,
     setterPos, rolesAt, courtOf, isBack, setTarget, setsNeeded, pointOf, replay, replayCached, eventSets,
     REC, BASEPOS, SERVER_SPOT, formation, overlapFaults,
-    playerLines, teamLine, origins, phases, sideoutByPass, byRotation, highlights, pct, net, passIndex, errorTypes, zones,
+    playerLines, teamLine, origins, phases, sideoutByPass, byRotation, highlights, pct, net, passIndex, errorTypes, zones, setDist,
     newLineup, lineupComplete, autoLineup,
   };
 })();

@@ -43,8 +43,8 @@ ACT.hq = (d, el) => { A.ui.hq = el.value; clearTimeout(A.ui.hqT); A.ui.hqT = set
 ACT.hf = (d) => { A.ui.hf = d.k; rerender(); };
 ACT.hsel = (d, el) => { A.ui.hsel[d.id] = el.checked; rerender(); };
 ACT.hClear = () => { A.ui.hsel = {}; rerender(); };
-ACT.hAnalyze = () => { A.ui.reportIds = Object.keys(A.ui.hsel).filter((k) => A.ui.hsel[k]); A.ui.reportFrom = "historico"; A.ui.repSet = null; go("relatorio"); };
-ACT.openReport = (d) => { A.ui.reportIds = [d.id]; A.ui.reportFrom = "historico"; A.ui.repSet = null; go("relatorio"); };
+ACT.hAnalyze = () => { A.ui.repSide = "us"; A.ui.reportIds = Object.keys(A.ui.hsel).filter((k) => A.ui.hsel[k]); A.ui.reportFrom = "historico"; A.ui.repSet = null; go("relatorio"); };
+ACT.openReport = (d) => { A.ui.repSide = "us"; A.ui.reportIds = [d.id]; A.ui.reportFrom = "historico"; A.ui.repSet = null; go("relatorio"); };
 ACT.hMore = (d) => {
   const row = A.matches.find((m) => m.id === d.id);
   sheet(`<h3>${esc(row.title)}</h3><div class="mgrid">
@@ -75,7 +75,7 @@ const slug = (s) => V.norm(s).replace(/\s+/g, "-").slice(0, 40) || "partida";
 
 /* ------------------------------ CSV ------------------------------ */
 function csvFor(ms) {
-  const head = ["partida", "data", "set", "rali", "placar_nos", "placar_eles", "saque", "rotacao_nos", "lado", "atleta", "numero", "posicao", "fundamento", "resultado", "nota", "detalhe", "ponto_para", "hora"];
+  const head = ["partida", "data", "set", "rali", "placar_nos", "placar_eles", "saque", "rotacao_nos", "lado", "atleta", "numero", "posicao", "fundamento", "resultado", "nota", "detalhe", "ponto_para", "hora", "saiu_de", "zona_onde_caiu"];
   const rows = [head];
   for (const m of ms) {
     const st = E.replay(m);
@@ -85,7 +85,8 @@ function csvFor(ms) {
       const p = e.pid ? m.teams[e.side]?.players.find((x) => x.id === e.pid) : null;
       rows.push([m.title, new Date(m.createdAt).toLocaleDateString("pt-BR"), r.set + 1, r.i + 1, r.before.us, r.before.them, r.server === "us" ? "nos" : "eles", "P" + r.sp.us,
         e.t === "pt" ? (e.to === "us" ? "nos" : "eles") : e.side === "us" ? "nos" : "eles", p?.name || "", p?.num || "", p ? E.POS_LABEL[p.pos] || "" : "",
-        e.sk || (e.why ? e.why : "ponto rápido"), e.t === "pt" ? "ponto" : { p: "ponto", j: "em jogo", e: "erro" }[e.r], e.gr || "", e.d || "", (E.pointOf(e) || "") === "us" ? "nos" : E.pointOf(e) ? "eles" : "", new Date(e.ts).toLocaleTimeString("pt-BR")]);
+        e.sk || (e.why ? e.why : "ponto rápido"), e.t === "pt" ? "ponto" : { p: "ponto", j: "em jogo", e: "erro" }[e.r], e.gr || "", e.d || "", (E.pointOf(e) || "") === "us" ? "nos" : E.pointOf(e) ? "eles" : "", new Date(e.ts).toLocaleTimeString("pt-BR"),
+        e.sk === "Ataque" ? { entrada: "entrada", meio: "meio", saida: "saída", fundo: "fundo", segunda: "de segunda" }[DIR.spotOf(r, e)] || "" : "", e.z ? DIR.zoneOf(e.z) || "fora" : ""]);
     }
   }
   return "\ufeff" + rows.map((r) => r.map((c) => { const s = String(c ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(";")).join("\n");

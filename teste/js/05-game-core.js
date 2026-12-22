@@ -17,7 +17,7 @@ function rec(evs, opts = {}) {
   const st = ST();
   saveMatch(m);
   const gs = G();
-  gs.sel = null; gs.swapFrom = null; gs.manualPhase = null;
+  gs.sel = null; gs.swapFrom = null; gs.manualPhase = null; gs.dir = null;
   if (!opts.keepAttrib) gs.attrib = null;
   if (st.rallies.length > nR) {
     const r = st.rallies[st.rallies.length - 1];
