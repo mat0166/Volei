@@ -324,11 +324,19 @@ async function edThumbFill() {
           const b = await edBlob(id); if (!b) continue;
           const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(b);
           await new Promise((r) => { v.onloadeddata = r; v.onerror = r; setTimeout(r, 4000); });
-          try { v.currentTime = Math.min(0.6, (v.duration || 1) / 2); await new Promise((r) => { v.onseeked = r; setTimeout(r, 2000); }); } catch {}
-          const src = v.src; const ok = v.videoWidth > 0; let blob = null;
-          if (ok) { const cv = document.createElement("canvas"); cv.width = 160; cv.height = Math.round((160 * v.videoHeight) / v.videoWidth) || 90; cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height); blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.7)); }
+          const src = v.src; let blob = null, dark = true;
+          if (v.videoWidth > 0) {
+            const cv = document.createElement("canvas"); cv.width = 160; cv.height = Math.round((160 * v.videoHeight) / v.videoWidth) || 90; const g = cv.getContext("2d");
+            for (const t of [0.6, 2]) { // quadro preto (vídeo ainda não pintado): tenta mais à frente
+              try { v.currentTime = Math.min(t, (v.duration || 1) / 2); await new Promise((r) => { v.onseeked = r; setTimeout(r, 2000); }); } catch {}
+              await new Promise((r) => setTimeout(r, 120));
+              g.drawImage(v, 0, 0, cv.width, cv.height); const px = g.getImageData(0, 0, cv.width, cv.height).data; let sum = 0; for (let i = 0; i < px.length; i += 16) sum += px[i] + px[i + 1] + px[i + 2];
+              dark = sum / (px.length / 16) / 3 < 6; if (!dark) break;
+            }
+            blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.7));
+          }
           v.removeAttribute("src"); v.load(); URL.revokeObjectURL(src);
-          if (!blob) continue;
+          if (!blob || dark) continue; // sem quadro bom: fica o ícone e tenta de novo na próxima vez
           await VDB.put({ id: "th:e:" + id, kind: "th", blob }).catch(() => {});
           u = URL.createObjectURL(blob);
         }

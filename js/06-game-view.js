@@ -196,6 +196,7 @@ body[data-route=jogo]{overflow:hidden}
 .recchip{background:var(--themd)}
 /* celular em pé e baixo: quadra e botões menores para sobrar painel */
 @media (orientation:portrait) and (max-height:900px){.courtwrap{width:min(92%,max(230px,calc(100dvh - 500px)));padding-bottom:4%}.pz{padding:8px 10px}
+  .game:has(.pp) .courtwrap{width:min(78%,max(200px,calc(100dvh - 560px)))} /* atleta escolhido: quadra um pouco menor, painel maior */
   .ctrl .seg{flex-wrap:nowrap}.ctrl .seg button{padding:0 8px}.ctrl .btn.sm{padding:0 8px}}
 @media (orientation:portrait) and (max-height:760px){.ctrl .seg button,.ctrl .btn.sm{min-height:32px}.big{min-height:52px}.tok .tn{font-size:17px}.tok .tl{font-size:9px}}
 @media (orientation:landscape) and (min-width:640px){

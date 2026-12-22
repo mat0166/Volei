@@ -149,7 +149,7 @@ main.page:has(.selbar){padding-bottom:110px}
 /* vídeos montados */
 .edrow{display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;background:var(--arena)}
 .edrow b{display:block}
-.edth{width:78px;height:50px;border-radius:10px;background:#1B3A2A;display:grid;place-items:center;position:relative;color:var(--ball);flex:none;overflow:hidden}
+.edth{width:78px;height:50px;border-radius:10px;background:#1B3A2A center/cover no-repeat;display:grid;place-items:center;position:relative;color:var(--ball);flex:none;overflow:hidden}
 .edth span{position:absolute;right:4px;bottom:3px;font-size:11px;color:#fff;background:rgba(10,23,51,.85);border-radius:5px;padding:0 4px}
 /* editor */
 .edstage{position:relative;border-radius:16px;overflow:hidden;background:#000}
@@ -352,3 +352,5 @@ body[data-route=editor]{overflow:hidden;-webkit-user-select:none;user-select:non
 .ckb.rck.on::before,.ckb.cck.on::before{background:var(--ball) center/14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314213F' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E");border-color:var(--ball)}
 .cutw .cutchip{padding-right:44px;width:100%;box-sizing:border-box}
 .cutw:has(.cck.on) .cutchip{border-color:var(--ball);background:#2A2A1A}
+
+.vqmini summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:700}.vqmini summary::-webkit-details-marker{display:none}.vqmini summary .ico{vertical-align:-3px}.vqmini[open] summary .btn{visibility:hidden}.vqmini .vqbox{margin-top:8px}
