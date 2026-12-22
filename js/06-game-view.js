@@ -3,11 +3,11 @@
 const SK_BTNS = {
   Ataque: [["p", "Ponto", "go"], ["j", "Em jogo", ""], ["e", "Fora", "no", "fora"], ["e", "Rede", "no", "rede"], ["e", "Bloqueado", "no", "bloqueado"]],
   Saque: [["p", "Ace", "go"], ["j", "Em jogo", ""], ["e", "Erro", "no"]],
-  Passe: [["jA", "A", "go"], ["jB", "B", "mid"], ["jC", "C", ""], ["e", "Erro", "no"]],
-  Levantamento: [["jA", "A", "go"], ["jB", "B", "mid"], ["jC", "C", ""], ["e", "Erro", "no"]],
-  Defesa: [["j", "Defendeu", "mid"], ["e", "Erro", "no"]],
-  Bloqueio: [["p", "Ponto", "go"], ["j", "Amorteceu", "mid", "amorteceu"], ["e", "Rede/invasão", "no", "falta"]],
-  Toque: [["j", "Em jogo", "mid"], ["e", "Erro", "no"]],
+  Passe: [["jA", "A", "go"], ["jB", "B", "md"], ["jC", "C", ""], ["e", "Erro", "no"]],
+  Levantamento: [["jA", "A", "go"], ["jB", "B", "md"], ["jC", "C", ""], ["e", "Erro", "no"]],
+  Defesa: [["j", "Defendeu", "md"], ["e", "Erro", "no"]],
+  Bloqueio: [["p", "Ponto", "go"], ["j", "Amorteceu", "md", "amorteceu"], ["e", "Rede/invasão", "no", "falta"]],
+  Toque: [["j", "Em jogo", "md"], ["e", "Erro", "no"]],
 };
 const ATK_DET = [["largada", "Largada"], ["diagonal", "Diagonal"], ["paralela", "Paralela"], ["pipe", "Pipe"], ["rapida", "Rápida"], ["explorou", "Explorou bloqueio"], ["segunda", "De segunda"]];
 function panelPlayer(st, side, pid) {
@@ -184,7 +184,7 @@ body[data-route=jogo]{overflow:hidden}
 .skr{display:grid;gap:4px}.skn{font-size:12px;font-weight:700;color:var(--mute)}
 .skb{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .rb{min-height:50px;border-radius:12px;background:var(--arena3);font-weight:800;font-size:14px;padding:0 3px;line-height:1.1;overflow-wrap:break-word}.skb:has(>:nth-child(5)) .rb{font-size:min(12.5px,2.95vw);letter-spacing:-.2px;padding:0 1px}
-.rb.go{background:var(--us);color:#04281A}.rb.no{background:var(--them);color:#fff}.rb.mid{background:#2E5BB8}
+.rb.go{background:var(--us);color:#04281A}.rb.no{background:var(--them);color:#fff}.rb.md{background:#2E5BB8}
 .rb:active{transform:scale(.96)}
 .det{display:flex;gap:5px;flex-wrap:wrap}.det button{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--arena);border:1px solid var(--edge);font-weight:600}.det button.on{background:var(--ball);color:#14213F}
 .idle{display:grid;gap:10px}

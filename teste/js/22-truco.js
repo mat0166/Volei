@@ -49,6 +49,8 @@ const TR = {
   val() { const t = TR.st(); return TR.lad()[t.r] ?? TR.lad()[0]; },
   mao() { const t = TR.st(); if (t.us === 11 && t.th === 11) return "ferro"; if (t.us === 11) return "us"; if (t.th === 11) return "th"; return null; },
   nm(s) { const t = TR.st(); return s === "us" ? t.a : t.b; },
+  /* verbo que concorda com o nome da dupla: "Nós vencemos", "Eles venceram", "Zé e Tião venceu" */
+  vb(name, um, nos, eles) { const k = String(name || "").trim().toLowerCase(); return k === "nós" || k === "nos" ? nos : k === "eles" || k === "elas" ? eles : um; },
   oth: (s) => (s === "us" ? "th" : "us"),
   snap() { const t = TR.st(); t.h.push(JSON.stringify([t.us, t.th, t.r, t.ask, t.w, t.done, t.end || null])); if (t.h.length > 200) t.h.shift(); },
   fan(cls = "") { return `<div class="trfan ${cls}" aria-hidden="true">${TR.CARDS.map(([r, s, red], i) => `<span class="trcd ${red ? "red" : ""}" style="--i:${i}"><span class="r">${r}<br>${s}</span><span class="c">${s}</span></span>`).join("")}</div>`; },
@@ -142,7 +144,7 @@ VIEWS.truco = {
     }
     if (t.done) {
       const over = TR.over(), multi = t.bo !== 1, lead = TR.lead(), nd = TR.need();
-      const title = !over ? `${esc(TR.nm(t.done))} venceu o jogo` : !multi ? `${esc(TR.nm(t.done))} ganhou a partida` : lead === "tie" ? "Partida empatada" : `${esc(TR.nm(lead))} ganhou a partida`;
+      const title = !over ? `${esc(TR.nm(t.done))} ${TR.vb(TR.nm(t.done), "venceu", "vencemos", "venceram")} o jogo` : !multi ? `${esc(TR.nm(t.done))} ${TR.vb(TR.nm(t.done), "ganhou", "ganhamos", "ganharam")} a partida` : lead === "tie" ? "Partida empatada" : `${esc(TR.nm(lead))} ${TR.vb(TR.nm(lead), "ganhou", "ganhamos", "ganharam")} a partida`;
       const dots = (s, c) => Array.from({ length: nd }, (_, i) => `<i class="${t.w[s] > i ? c : ""}"></i>`).join("");
       const line = `Jogos: ${esc(t.a)} <b>${t.w.us} × ${t.w.th}</b> ${esc(t.b)}`;
       return `${css}<main class="tr"><div class="trw">
@@ -165,18 +167,18 @@ VIEWS.truco = {
     const panel = (s, col) => `<div class="trp"><div style="min-width:0"><div class="trn"><i style="background:${col}"></i><b>${esc(TR.nm(s))}</b>${m === s ? "<span>· mão de 11</span>" : ""}</div><div class="trv">${t[s]}</div></div>
       <div class="trpm"><button class="trplus" data-a="trPt" data-s="${s}" data-d="+" aria-label="Somar ${v} para ${esc(TR.nm(s))}">+<small>${v}</small></button><button class="trminus" data-a="trPt" data-s="${s}" data-d="-" aria-label="Tirar 1 de ${esc(TR.nm(s))}">−</button></div>
       ${TR.sticks(t[s])}
-      <button class="trtb" data-a="trAsk" data-s="${s}" ${canTr ? "" : "disabled"}>${m === "ferro" ? "Mão de ferro: sem truco" : m ? "Mão de 11: sem truco" : t.r >= 4 ? "Já vale 12" : `${esc(TR.nm(s))} pede ${TR.NAMES[t.r]}!`}</button></div>`;
+      <button class="trtb" data-a="trAsk" data-s="${s}" ${canTr ? "" : "disabled"}>${m === "ferro" ? "Mão de ferro: sem truco" : m ? "Mão de 11: sem truco" : t.r >= 4 ? "Já vale 12" : `${esc(TR.nm(s))} ${TR.vb(TR.nm(s), "pede", "pedimos", "pedem")} ${TR.NAMES[t.r]}!`}</button></div>`;
     let al = "";
     if (t.ask) {
       const p = t.ask, q = TR.oth(p);
-      al = `<div class="tral"><b>${esc(TR.nm(p))} pediu ${TR.NAMES[t.r]}!</b><span style="font-size:14px">Vale ${lad[t.r + 1]}. Resposta de ${esc(TR.nm(q))}:</span>
-        <div class="bt"><button data-a="trAcc">${esc(TR.nm(q))} aceitou</button><button class="o" data-a="trRun">${esc(TR.nm(q))} correu (+${v} ${esc(TR.nm(p))})</button>
-        ${lad[t.r + 2] ? `<button class="up" data-a="trRaise">${esc(TR.nm(q))} pediu ${TR.NAMES[t.r + 1]}! (vale ${lad[t.r + 2]})</button>` : ""}<button class="cx" data-a="trCancel">Cancelar pedido</button></div></div>`;
+      al = `<div class="tral"><b>${esc(TR.nm(p))} ${TR.vb(TR.nm(p), "pediu", "pedimos", "pediram")} ${TR.NAMES[t.r]}!</b><span style="font-size:14px">Vale ${lad[t.r + 1]}. Resposta de ${esc(TR.nm(q))}:</span>
+        <div class="bt"><button data-a="trAcc">${esc(TR.nm(q))} ${TR.vb(TR.nm(q), "aceitou", "aceitamos", "aceitaram")}</button><button class="o" data-a="trRun">${esc(TR.nm(q))} ${TR.vb(TR.nm(q), "correu", "corremos", "correram")} (+${v} ${esc(TR.nm(p))})</button>
+        ${lad[t.r + 2] ? `<button class="up" data-a="trRaise">${esc(TR.nm(q))} ${TR.vb(TR.nm(q), "pediu", "pedimos", "pediram")} ${TR.NAMES[t.r + 1]}! (vale ${lad[t.r + 2]})</button>` : ""}<button class="cx" data-a="trCancel">Cancelar pedido</button></div></div>`;
     } else if (m === "ferro") al = `<div class="tral"><b>Mão de ferro</b><span style="font-size:14px">As duas duplas com 11. Cartas viradas, vale ${lad[0]}, sem truco.</span></div>`;
     else if (m && !t.m11) {
       const o = TR.oth(m);
       al = `<div class="tral"><b>Mão de 11 · ${esc(TR.nm(m))}</b><span style="font-size:14px">Olhem as cartas. Sem truco nesta mão.</span>
-        <div class="bt"><button data-a="trM11" data-v="play">${esc(TR.nm(m))} joga (vale ${lad[1]})</button><button class="o" data-a="trM11" data-v="run">${esc(TR.nm(m))} corre (+${lad[0]} ${esc(TR.nm(o))})</button></div></div>`;
+        <div class="bt"><button data-a="trM11" data-v="play">${esc(TR.nm(m))} ${TR.vb(TR.nm(m), "joga", "jogamos", "jogam")} (vale ${lad[1]})</button><button class="o" data-a="trM11" data-v="run">${esc(TR.nm(m))} ${TR.vb(TR.nm(m), "corre", "corremos", "correm")} (+${lad[0]} ${esc(TR.nm(o))})</button></div></div>`;
     }
     const ladH = `<div class="trlad">${lad.map((x, i) => `<span class="${i === t.r ? "on" : ""}">${x}</span>`).join("")}</div>`;
     const tools = `<div class="trtools"><button data-a="trUndo">${ic("undo")} Desfazer</button><button data-a="trReset">${ic("trash")} Zerar</button><button data-a="trMenu">${ic("gear")} Ajustes</button></div>`;
